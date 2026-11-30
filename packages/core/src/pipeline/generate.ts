@@ -347,7 +347,8 @@ function* generationSteps(config: ProjectConfigV1, source: SourceBundleV1, optio
     lineStyle: { ...config.lineStyle },
     verticalExaggeration: ladder.stack.verticalExaggeration,
     horizontalScale: horizontalScaleFor(config.widthMm, source.bounds),
-    minElevationM: realElevation(config.cropShape === "circle" ? Math.max(visibleMin, ladderBase) : modelGrid.min, ladder.seaFitScale),
+    // Started at sea level, nothing below it is shown, whatever the sea sheet sits at.
+    minElevationM: ladder.seaLevelStart ? SEA_LEVEL_M : realElevation(config.cropShape === "circle" ? Math.max(visibleMin, ladderBase) : modelGrid.min, ladder.seaFitScale),
     maxElevationM: config.cropShape === "circle" ? Math.max(visibleMax, ladderBase) : modelGrid.max,
     landReliefM: landMax - landMin,
     waterDepthBelowLandM: ladder.depthBelowLandM,

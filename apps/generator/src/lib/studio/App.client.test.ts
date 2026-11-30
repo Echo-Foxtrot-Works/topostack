@@ -459,6 +459,29 @@ describe("TopoStack Svelte shell", () => {
     expect(saveProject).toHaveBeenLastCalledWith(expect.objectContaining({ fitSeaDepth: true, waterDepthLayerLimit: 3 }));
   });
 
+  it("offers to start the layers at sea level only where terrain dips below it", async () => {
+    const toggle = (target: HTMLElement) => target.querySelector<HTMLButtonElement>('button[role="switch"][aria-label="Start at sea level"]');
+    const inland = document.createElement("div");
+    component = mount(App, { target: inland, props: { initialPreview: structuredClone(initialPreview) } });
+    await tick();
+    expect(toggle(inland)).toBeNull();
+    await unmount(component);
+    const preview = structuredClone(initialPreview);
+    preview.minElevationM = -1400;
+    // A sea sheet, as a stack started at sea level has: its scale tick names the sea.
+    preview.layers[0] = { ...preview.layers[0]!, elevationM: -120, realElevationM: 0 };
+    const target = document.createElement("div");
+    component = mount(App, { target, props: { initialPreview: preview } });
+    await tick();
+    expect(target.querySelector(".layer-scale span")?.textContent).toBe("Sea");
+    expect(toggle(target)?.getAttribute("aria-checked")).toBe("false");
+    toggle(target)!.click();
+    await vi.waitFor(() => expect(toggle(target)?.getAttribute("aria-checked")).toBe("true"));
+    window.dispatchEvent(new Event("pagehide"));
+    const { saveProject } = await import("$lib/storage/storage");
+    expect(saveProject).toHaveBeenLastCalledWith(expect.objectContaining({ startAtSeaLevel: true }));
+  });
+
   it("keeps the fit action visible when other warnings fill the preview", async () => {
     const preview = structuredClone(initialPreview);
     preview.warnings = [

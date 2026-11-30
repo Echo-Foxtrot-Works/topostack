@@ -34,6 +34,8 @@ export interface ElevationLadder {
   thresholds: number[];
   /** Factor sea depth was scaled by to fill the chosen depth sheets; absent when the sea is to scale. */
   seaFitScale?: number;
+  /** Set when `startAtSeaLevel` flattened terrain below sea level onto the bottom sheet. */
+  seaLevelStart?: true;
   /** Carved water after any fit to the ladder floor. */
   water: CarvedWater;
   /** The carved, fitted, and floor-clamped grid actually contoured. */
