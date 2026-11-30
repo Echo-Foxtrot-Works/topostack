@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { elevationLabelTexts } from "./pipeline/annotations.js";
-import { buildProjectPackage, createSyntheticSource, DEFAULT_PROJECT, generateGeometry, planTerrainStack, type ProjectConfigV1, type SourceBundleV1, type WaterAreaV1 } from "./index.js";
+import { buildProjectPackage, createSyntheticSource, DEFAULT_PROJECT, generateGeometry, isSeaSheet, planTerrainStack, type ProjectConfigV1, type SourceBundleV1, type WaterAreaV1 } from "./index.js";
 import { engravingToSvg } from "./export/engraving-svg.js";
+import { assemblyGuideToHtml } from "./export/assembly-guide.js";
 import { carveWaterDepth } from "./water/water.js";
 import { pointInRing, ringFitsInsidePolygon, rotatedPoint, segmentsIntersect } from "./primitives/geometry2d.js";
 import { labelDimensions } from "./annotate/labels.js";
@@ -211,6 +212,59 @@ describe("fabrication geometry regressions", () => {
     expect(marshy.layers.some((layer) => layer.elevationM === 0)).toBe(true);
     // Without a limit there is no sheet count to fit to, so the switch alone changes nothing.
     expect(generateGeometry({ ...config, fitSeaDepth: true }, data).layers.map((layer) => layer.elevationM)).toEqual(plain.layers.map((layer) => layer.elevationM));
+  });
+
+  it("starts the stack at sea level so an island keeps only what stands above the water", async () => {
+    // An island in deep sea: seafloor at -1500 m, rising to a 300 m summit in the middle.
+    const island = (x: number, y: number) => { const r = Math.hypot(x - 15.5, y - 15.5); return r < 8 ? 300 - r * 37 : -1500 + Math.max(0, 16 - r) * 180; };
+    const sea: WaterAreaV1 = { id: "sea", kind: "ocean", polygon: { outer: ring([[-150,-150],[150,-150],[150,150],[-150,150],[-150,-150]]), holes: [ring([[-70,-70],[70,-70],[70,70],[-70,70],[-70,-70]])] } };
+    for (const showWaterDepth of [false, true]) {
+      const config = { ...base, showWaterDepth };
+      const data = source(config, island);
+      data.waterAreas = [sea];
+      const plain = generateGeometry(config, data);
+      // Without the setting most of the stack is seafloor.
+      expect(plain.layers.filter((layer) => layer.elevationM < 0).length).toBeGreaterThan(plain.layers.filter((layer) => layer.elevationM >= 0).length);
+
+      const started = generateGeometry({ ...config, startAtSeaLevel: true }, data);
+      const stepM = started.layers[2]!.elevationM - started.layers[1]!.elevationM;
+      // One sea sheet, then the coastline cut exactly at sea level, then land steps.
+      expect(started.layers[0]!.elevationM).toBeCloseTo(-stepM, 6);
+      expect(started.layers[1]!.elevationM).toBeCloseTo(0, 6);
+      expect(started.layers.filter((layer) => layer.elevationM < 0).length).toBe(1);
+      expect(started.layers[1]!.polygons.length).toBeGreaterThan(0);
+      expect(started.layers.at(-1)!.elevationM).toBeLessThan(300);
+      // The sea sheet stands for the sea: readouts and the plan say sea level, and it
+      // carries no elevation label to repeat the coastline's 0 m.
+      expect(started.layers[0]!.realElevationM).toBe(0);
+      expect(isSeaSheet(started.layers[0])).toBe(true);
+      expect(started.layers.slice(1).some((layer) => isSeaSheet(layer))).toBe(false);
+      expect(elevationLabelTexts(started.layers[0]!, "metric")).toEqual([]);
+      expect(elevationLabelTexts(started.layers[1]!, "metric")[0]).toBe("0 m");
+      expect(started.minElevationM).toBe(0);
+      // Relief is measured from sea level, not from the seafloor.
+      expect(Math.abs(started.landReliefM - started.maxElevationM)).toBeLessThan(1);
+      expect(planTerrainStack({ ...config, startAtSeaLevel: true }, started.landReliefM, started.bounds, started.waterDepthBelowLandM).layerCount).toBe(started.layers.length);
+      expect(started.warnings.some((warning) => warning.code === "WATER_DEPTH_CLAMPED" || warning.code === "SEA_DEPTH_FLAT")).toBe(false);
+      expect(started.layers.length).toBeLessThan(plain.layers.length);
+    }
+    // With labels on, the sea sheet is skipped quietly and the coastline sheet is labelled.
+    const labelled = { ...base, showElevationLabels: true, startAtSeaLevel: true };
+    const islandData = source(labelled, island);
+    islandData.waterAreas = [sea];
+    const withLabels = generateGeometry(labelled, islandData);
+    expect(withLabels.layers[0]!.markings.some((marking) => marking.id === "elevation-0")).toBe(false);
+    expect(withLabels.warnings.find((warning) => warning.code === "LABEL_OMITTED")?.params?.layers ?? []).not.toContain("1");
+    expect(assemblyGuideToHtml(withLabels, labelled, [])).toContain("Sea, and anything below sea level");
+    // Flat engravings draw contours from sea level up instead of across the seafloor.
+    const engraving = { ...base, outputMode: "engraving" as const, startAtSeaLevel: true };
+    const engraved = generateGeometry(engraving, source(engraving, island));
+    expect(engraved.layers[0]!.elevationM).toBe(0);
+    expect(engraved.layers.every((layer) => layer.elevationM >= 0)).toBe(true);
+    // A crop that never dips below sea level is cut exactly as without the setting.
+    const inland = (x: number) => 800 + x * 20;
+    const high = generateGeometry(base, source(base, inland));
+    expect(generateGeometry({ ...base, startAtSeaLevel: true }, source(base, inland)).layers.map((layer) => layer.elevationM)).toEqual(high.layers.map((layer) => layer.elevationM));
   });
 
   it("compresses a deep sea into the chosen depth sheets", () => {
