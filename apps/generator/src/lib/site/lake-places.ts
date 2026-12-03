@@ -26,6 +26,14 @@ const LAKE_PLACES_UPDATED = "2026-09-25";
  * it only once Search Console shows the lakes sitemap being indexed well.
  */
 const PLACE_PAGE_MIN_KM2 = 5;
+/**
+ * The survey area a contour-only lake page needs to be listed in the lakes sitemap. Smaller pages
+ * stay published and linked from their region list; leaving them out of the sitemap points
+ * Google's limited crawling of a young domain at the guides and the larger lakes first. In
+ * December 2026 Search Console showed most guides "Discovered – currently not indexed" while the
+ * lake pages were recrawled daily. Lower it toward PLACE_PAGE_MIN_KM2 once the guides are indexed.
+ */
+const SITEMAP_MIN_KM2 = 15;
 const NEARBY_COUNT = 6;
 /** Piece widths the planning table works out, in millimetres (12, 16 and 24 inches). */
 const PIECE_WIDTHS_MM = [304.8, 406.4, 609.6] as const;
@@ -83,6 +91,10 @@ export function eligibleForPlacePage(lake: LakeDirectoryEntry, source: Pick<Lake
   if (!hasPlaceName(lake.name)) return false;
   const { width, height } = surveyExtentKm(lake.bounds);
   return source.kind === "grid" || width * height >= PLACE_PAGE_MIN_KM2;
+}
+/** Whether a lake page is listed in the lakes sitemap: every surveyed grid, and contour lakes of SITEMAP_MIN_KM2 or more. */
+export function listedInSitemap(page: Pick<LakePlace, "kind" | "extentKm">): boolean {
+  return page.kind === "grid" || page.extentKm.width * page.extentKm.height >= SITEMAP_MIN_KM2;
 }
 /** "Cook County · Minnesota, USA" → "Cook County, Minnesota"; "Ontario, Canada" → "Ontario". */
 function placeLabel(region: string): string {

@@ -116,8 +116,12 @@ export async function verifyHttpSeo(origin, environment, { propagationTimeoutMs 
   assert.equal(robots.status, 200);
   assert.match(robots.headers.get("content-type"), /^text\/plain/);
   const robotsBody = await robots.text();
-  assert.match(robotsBody, /^User-agent: \*\nAllow: \//);
-  assert.match(robotsBody, /^Content-Signal: search=yes, ai-input=yes, ai-train=no$/m);
+  if (production) {
+    assert.match(robotsBody, /^User-agent: \*\nAllow: \//);
+    assert.match(robotsBody, /^Content-Signal: search=yes, ai-input=yes, ai-train=no$/m);
+  } else {
+    assert.match(robotsBody, /^User-agent: \*\nDisallow: \/$/m, "Non-production robots.txt disallows crawling");
+  }
   // Agents asking for Markdown get the page's twin; browsers keep the HTML.
   for (const path of ["/", "/guides/mcp-server"]) {
     const markdown = await get(path, 200, { accept: "text/markdown" });
@@ -128,12 +132,12 @@ export async function verifyHttpSeo(origin, environment, { propagationTimeoutMs 
   const studioForAgent = await get("/studio", 200, { accept: "text/markdown" });
   assert.match(studioForAgent.headers.get("content-type"), /^text\/html/, "Studio opens as HTML");
   const recorded = [...pages].map(([path, page]) => [path, page.updated]);
-  const expectedUrls = production ? recorded.map(([path]) => SITE_ORIGIN + path).sort() : [];
+  const expectedUrls = production ? recorded.filter(([path]) => !pages.get(path).unlisted).map(([path]) => SITE_ORIGIN + path).sort() : [];
   const recordedDates = Object.fromEntries(recorded.map(([path, updated]) => [SITE_ORIGIN + path, updated]));
   const urls = await fetchSitemapUrls(new URL("/sitemap.xml", origin), expectedUrls, {
     deadline, lastmod: production ? recordedDates : undefined, sitemaps: production ? SITEMAPS : [],
   });
-  assert.deepEqual(urls, expectedUrls, "Sitemap must list exactly the public pages");
+  assert.deepEqual(urls, expectedUrls, "Sitemap must list exactly the public pages, less the smaller lakes left to their region lists");
   // Every registered page and example, and a fixed sample of the generated
   // lake pages: there are thousands, and the build verifier checks them all.
   const lakePaths = [...pages].filter(([, page]) => page.lake).map(([path]) => path);
