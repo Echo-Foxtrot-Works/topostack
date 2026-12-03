@@ -14,13 +14,13 @@
   },
   "devDependencies": {
     "@cfworker/json-schema": "^4.1.6",
-    "@cloudflare/vitest-plugin": "^1.9.0",
-    "@cloudflare/workers-types": "^5.20261120.1",
+    "@cloudflare/vitest-plugin": "^1.10.0",
+    "@cloudflare/workers-types": "^5.20261127.1",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@vitest/coverage-istanbul": "^4.1.11",
-    "wrangler": "^4.166.0"
+    "wrangler": "^4.169.0"
   },
   "dependencies": {
-    "pbf": "^5.2.0"
+    "pbf": "^5.2.1"
   }
 }
