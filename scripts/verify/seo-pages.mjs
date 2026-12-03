@@ -2,12 +2,13 @@ import { readFileSync } from "node:fs";
 import { PUBLIC_PAGES, headline, isArticlePage, socialImage } from "../../apps/generator/src/lib/site/seo.ts";
 import { buildLakePages, lakePageSeo } from "../../apps/generator/src/lib/site/lake-pages.ts";
 import { EXAMPLES, exampleImage, exampleMeta, examplePath } from "../../apps/generator/src/lib/site/examples.ts";
-import { buildLakePlaces, lakePlaceSlugs } from "../../apps/generator/src/lib/site/lake-places.ts";
+import { buildLakePlaces, lakePlaceSlugs, listedInSitemap } from "../../apps/generator/src/lib/site/lake-places.ts";
 
 /**
  * Every indexable page the site should publish, with what the verifiers check:
  * the recorded content date, the sharing card, and article metadata where the
  * page is a dated article. Registered pages, generated lake pages and examples.
+ * `unlisted` marks an indexable lake page the lakes sitemap leaves out.
  */
 export function expectedPages() {
   const pages = new Map();
@@ -23,7 +24,7 @@ export function expectedPages() {
   const slugs = lakePlaceSlugs(directory, JSON.parse(readFileSync(new URL("../../apps/generator/src/lib/site/lake-slugs.json", import.meta.url), "utf8")));
   const lakes = buildLakePages(directory, slugs);
   for (const place of buildLakePlaces(directory, slugs, lakes.trails).values()) {
-    pages.set(place.path, { updated: place.updated, image: lakePageSeo(lakes.pages.get(place.trail[1].path)).image, lake: true });
+    pages.set(place.path, { updated: place.updated, image: lakePageSeo(lakes.pages.get(place.trail[1].path)).image, lake: true, ...(listedInSitemap(place) ? {} : { unlisted: true }) });
   }
   return pages;
 }

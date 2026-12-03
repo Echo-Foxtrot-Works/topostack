@@ -116,7 +116,8 @@ for (const [sitemapPath, lakes] of Object.entries(SITEMAPS)) {
   if (production) assert.equal(children.get(origin + sitemapPath), dates.sort().at(-1), sitemapPath + ": index lastmod must be its newest page date");
 }
 assert.equal(new Set(urls).size, urls.length, "No URL may be listed twice across the sitemaps");
-assert.deepEqual(urls.sort(), indexable.sort(), "Sitemaps must list exactly the indexable built pages");
+const listed = indexable.filter((url) => !pages.get(url.slice(origin.length))?.unlisted);
+assert.deepEqual(urls.sort(), listed.sort(), "Sitemaps must list exactly the indexable built pages, less the smaller lakes left to their region lists");
 // The assistant index must describe exactly the pages that are indexable, so
 // it cannot advertise a page that robots and the sitemap exclude. Individual
 // /lake/ pages are too many to list; llms.txt points to the lakes sitemap.
@@ -124,24 +125,28 @@ const llms = await readFile(new URL("llms.txt", dist), "utf8");
 assert.ok(llms.startsWith("# TopoStack\n"), "llms.txt heading");
 assert.ok(!llms.includes("<html"));
 const lakeSitemap = origin + "/sitemap-lakes.xml";
-const listed = [...llms.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map((match) => match[1]).filter((url) => url.startsWith(origin));
-assert.deepEqual(listed.filter((url) => url !== origin + "/studio" && url !== lakeSitemap).sort(), indexable.filter((url) => !url.startsWith(origin + "/lake/")).toSorted(), "llms.txt must list exactly the indexable pages other than /lake/ pages");
-assert.equal(listed.includes(origin + "/studio"), production, "llms.txt names the studio and says why it is excluded");
-assert.equal(listed.includes(lakeSitemap), production, "llms.txt points to the lakes sitemap");
+const advertised = [...llms.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map((match) => match[1]).filter((url) => url.startsWith(origin));
+assert.deepEqual(advertised.filter((url) => url !== origin + "/studio" && url !== lakeSitemap).sort(), indexable.filter((url) => !url.startsWith(origin + "/lake/")).toSorted(), "llms.txt must list exactly the indexable pages other than /lake/ pages");
+assert.equal(advertised.includes(origin + "/studio"), production, "llms.txt names the studio and says why it is excluded");
+assert.equal(advertised.includes(lakeSitemap), production, "llms.txt points to the lakes sitemap");
 if (production) {
   assert.match(llms, /^- TopoStack content pages answer `Accept: text\/markdown` with a Markdown version\.$/m);
   assert.match(llms, /^- \[Studio\]\([^)]+\): the interactive editor opens as HTML/m);
-  for (const url of listed.filter(url => url !== origin + "/studio" && url !== lakeSitemap)) {
+  for (const url of advertised.filter(url => url !== origin + "/studio" && url !== lakeSitemap)) {
     const path = new URL(url).pathname.slice(1) || "index";
     assert.ok(builtPaths.has(path + ".md"), url + ": advertised Markdown page");
   }
 }
 assert.ok(!builtPaths.has("studio.md"), "Studio remains an HTML editor");
 const robots = await readFile(new URL("robots.txt", dist), "utf8");
-assert.ok(robots.startsWith("User-agent: *\nAllow: /\n"));
-assert.equal(robots.includes("Sitemap: " + origin + "/sitemap.xml"), production);
 assert.ok(!robots.includes("<html"));
-assert.match(robots, /^Content-Signal: search=yes, ai-input=yes, ai-train=no$/m, "robots.txt declares content signals inside the User-agent group");
+if (production) {
+  assert.ok(robots.startsWith("User-agent: *\nAllow: /\n"));
+  assert.ok(robots.includes("Sitemap: " + origin + "/sitemap.xml"));
+  assert.match(robots, /^Content-Signal: search=yes, ai-input=yes, ai-train=no$/m, "robots.txt declares content signals inside the User-agent group");
+} else {
+  assert.equal(robots, "User-agent: *\nDisallow: /\n", "Non-production builds ask every crawler to stay out");
+}
 // Every page with reading content has a Markdown twin for agents (routes/pages.ts in the Worker).
 if (environment !== "atomm") for (const file of htmlFiles) {
   if (file === "404.html" || file === "studio.html" || file === "about.html") continue;
