@@ -47,7 +47,9 @@ const budgets = {
   // when an assistant previews a model. It never loads on the site. 117,290 when set;
   // 130,596 once generation gained acrylic water inserts (dev was 128,227).
   // 143,011 once it carried the GEBCO ocean registration (dev was 142,797).
-  mcpAppHtmlGzip: 157_000,
+  // 157,150 once generation could start at sea level (dev was 156,878, 0.1%
+  // under the old 157,000); reset to about 10% headroom.
+  mcpAppHtmlGzip: 172_000,
 };
 
 // Reported, never enforced: totals across every route, lazy tool and worker

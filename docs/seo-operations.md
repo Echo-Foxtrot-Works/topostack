@@ -10,7 +10,9 @@ CI sets the value explicitly per deployment and verifies generated metadata.
 
 - Homepage, both guides, Crater Lake example and privacy page: indexable in production.
 - Studio: prerendered metadata/loading shell, client-loaded editor, always noindex.
-- Development and Atomm artifacts: noindex in HTML and static response headers.
+- Development and Atomm artifacts: noindex in HTML and static response headers,
+  and a robots.txt that disallows every crawler, so Google stops fetching dev
+  pages only to read their noindex.
 - Sitemap: production pages only; non-production builds emit an empty index and
   empty child sitemaps. See [Sitemaps](#sitemaps).
 - Sitemap `lastmod` comes from each page's recorded `updated` date in `PUBLIC_PAGES`.
@@ -47,7 +49,7 @@ prerendered child sitemaps, built by `apps/generator/src/lib/site/sitemap.server
 | Sitemap | Lists | Entries from |
 | --- | --- | --- |
 | `/sitemap-pages.xml` | Every registered page in `PUBLIC_PAGES` (including the `/lakes` hub) and every published example | `pageSitemapEntries()` |
-| `/sitemap-lakes.xml` | Every generated lake page (`/lakes/<region>…`, later `/lake/<slug>`) | `lakeSitemapEntries()` |
+| `/sitemap-lakes.xml` | Every region list (`/lakes/<region>…`) and the `/lake/<slug>` pages that `listedInSitemap()` keeps | `lakeSitemapEntries()` |
 
 The split exists so Search Console reports submitted and indexed counts per
 sitemap. Each index entry's `lastmod` is the newest content date in that child.
@@ -59,8 +61,8 @@ verifier checks every page; the HTTP verifier checks a fixed, evenly spaced
 sample of 20 lake pages (`samplePaths()`) so deploy checks stay fast.
 
 `llms.txt` lists the registered pages, examples and `/lakes/*` region pages,
-and links `/sitemap-lakes.xml` for the complete lake list; individual `/lake/`
-pages are deliberately not listed there.
+and links `/sitemap-lakes.xml`; individual `/lake/` pages are deliberately not
+listed there.
 
 ## Page dates and sharing cards
 
@@ -183,6 +185,14 @@ links to its page, with a small **studio** link beside it. The featured lakes on
   sitemap in Search Console. If Google reports most of them as "Crawled –
   currently not indexed", raise the threshold rather than adding more. Lower it
   (about 5,300 lakes at 1 km²) only once indexing is healthy.
+- The lakes sitemap lists only surveyed grids and contour lakes of 15 km² or
+  more (`SITEMAP_MIN_KM2`, about 1,470 of 2,730 pages). The rest stay published,
+  indexable and linked from their region list. On 2026-12-03 Search Console
+  showed 1.57K pages indexed, nearly all lakes recrawled daily, while 19 of 28
+  guides, including `/guides/laser-cut-topographic-map`, were "Discovered –
+  currently not indexed" and never fetched. The build and HTTP verifiers mark
+  the left-out pages `unlisted` (`scripts/verify/seo-pages.mjs`). Lower the
+  threshold once the guides are indexed.
 
 ## Example projects
 

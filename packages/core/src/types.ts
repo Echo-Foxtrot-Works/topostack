@@ -469,6 +469,13 @@ export interface ProjectConfigV1 {
    * Needs the limit, which is then the sheet count. Absent means off.
    */
   fitSeaDepth?: boolean;
+  /**
+   * Leave out everything below sea level: the ladder starts at sea level, so
+   * the bottom sheet is the sea and the next one is cut along the coastline.
+   * Seafloor and land below sea level are flattened onto that bottom sheet.
+   * Takes precedence over `fitSeaDepth`. Absent means off.
+   */
+  startAtSeaLevel?: boolean;
   /** Per-lake maximum-depth overrides in meters, keyed by HydroLAKES id. */
   waterDepthOverrides: Record<string, number>;
   showAlignmentGuides: boolean;
@@ -1019,6 +1026,15 @@ export interface LayerIR {
 /** The elevation to show for a sheet: the real one where sea depth fitting moved the sheet on the ladder. */
 export function layerElevationM(layer: Pick<LayerIR, "elevationM" | "realElevationM">): number {
   return layer.realElevationM ?? layer.elevationM;
+}
+
+/**
+ * The bottom sheet of a stack started at sea level: cut below sea level but
+ * standing for the sea itself. It carries no elevation label, and readouts
+ * call it the sea rather than repeat the coastline's 0 m.
+ */
+export function isSeaSheet(layer: Pick<LayerIR, "elevationM" | "realElevationM"> | undefined): boolean {
+  return layer !== undefined && layer.realElevationM === SEA_LEVEL_M && layer.elevationM < SEA_LEVEL_M;
 }
 
 export interface FabricationNestCavity {

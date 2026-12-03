@@ -75,12 +75,17 @@ for (const userAgent of assistantCrawlers) {
   }
 }
 
-// A crawl-all robots file is the site's stated policy; a stray Disallow would
-// remove pages from search and assistants alike without any other symptom.
+// Production's crawl-all robots file is the site's stated policy; a stray
+// Disallow would remove pages from search and assistants alike without any
+// other symptom. Development disallows everything, so crawlers skip it.
 const robots = await fetchWithRetry(publicBase, "/robots.txt", { headers: { accept: "text/plain" } });
 const robotsBody = await robots.text();
-if (!(robots.headers.get("content-type") ?? "").includes("text/plain") || !robotsBody.startsWith("User-agent: *\nAllow: /") || /^Disallow: \S/m.test(robotsBody)) {
+const robotsPlain = (robots.headers.get("content-type") ?? "").includes("text/plain");
+if (expectedEnvironment === "production" && (!robotsPlain || !robotsBody.startsWith("User-agent: *\nAllow: /") || /^Disallow: \S/m.test(robotsBody))) {
   throw new Error(`robots.txt is no longer a permissive plain-text file: ${JSON.stringify(robotsBody.slice(0, 200))}`);
+}
+if (expectedEnvironment !== "production" && (!robotsPlain || !/^Disallow: \/$/m.test(robotsBody))) {
+  throw new Error(`Development robots.txt must disallow crawling: ${JSON.stringify(robotsBody.slice(0, 200))}`);
 }
 
 const health = evidence?.publicHealth ?? await revisionJson(publicBase, "/health", expectedCommit, rollout);

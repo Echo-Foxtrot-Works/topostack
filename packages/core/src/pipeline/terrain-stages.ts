@@ -74,11 +74,13 @@ function seaFloorFor(landMin: number, depthLayers: number, stepM: number): numbe
 export function buildLadder(context: GenerationContext, unfitted: CarvedWater, waterAreas: WaterAreaV1[]): ElevationLadder {
   const { config, source, flatEngraving, warnings } = context;
   const hasOcean = !flatEngraving && waterAreas.some((area) => area.kind === "ocean");
+  const seaLevelStart = config.startAtSeaLevel === true;
   // The sea fit runs first: it changes how far below the land the water
   // reaches, which everything after this reads. The step comes from the land
   // alone, so it can be known before the depth is.
   let carved = unfitted;
-  const seaDepthM = hasOcean ? seaFitDepthM(unfitted, config) : undefined;
+  // Starting at sea level leaves no sea depth to fit or to warn about.
+  const seaDepthM = hasOcean && !seaLevelStart ? seaFitDepthM(unfitted, config) : undefined;
   let seaStepM = 0;
   let seaFloorM: number | undefined;
   if (seaDepthM !== undefined) {
@@ -92,13 +94,23 @@ export function buildLadder(context: GenerationContext, unfitted: CarvedWater, w
   // Size the stack from land alone. A coastal map's grid minimum is the abyssal
   // plain, and dividing the whole of that across the sheet budget is what used
   // to squeeze the land into a layer or two.
-  const { landMin, landMax, cuttableWaterMin, min: visibleMin, max: visibleMax, cuttableMin } = cropElevationRange(config, carved.grid, carved.waterMask);
+  const range = cropElevationRange(config, carved.grid, carved.waterMask);
+  const { cuttableWaterMin, min: visibleMin, max: visibleMax, cuttableMin } = range;
+  // Starting at sea level, the land is measured from sea level up: seafloor
+  // and ground below sea level count as sea, however the DEM or the water
+  // mask classed them. A crop that never dips below sea level is unchanged.
+  const belowSea = seaLevelStart && Number.isFinite(visibleMin) && visibleMin < SEA_LEVEL_M;
+  const landMin = belowSea ? Number.isFinite(range.landMin) ? Math.max(range.landMin, SEA_LEVEL_M) : SEA_LEVEL_M : range.landMin;
+  const landMax = belowSea ? Number.isFinite(range.landMax) ? Math.max(range.landMax, landMin) : landMin : range.landMax;
   const landRelief = landMax - landMin;
-  const depthBelowLandM = Math.max(0, landMin - (Number.isFinite(visibleMin) ? visibleMin : carved.grid.min));
+  let depthBelowLandM = belowSea ? 0 : Math.max(0, landMin - (Number.isFinite(visibleMin) ? visibleMin : carved.grid.min));
   const engravedContours = flatEngraving && config.showEngravingContours;
   if (landRelief < LOW_RELIEF_M && (!flatEngraving || config.showEngravingContours)) warnings.push({ code: "LOW_RELIEF", message: flatEngraving ? "This area has very little elevation change; contour lines may be sparse." : "This area has very little elevation change; the layers may look nearly identical.", messageKey: flatEngraving ? "lowReliefContours" : "lowReliefLayers" });
 
-  const stack = planTerrainStack(config, landRelief, source.bounds, depthBelowLandM);
+  let stack = planTerrainStack(config, landRelief, source.bounds, depthBelowLandM);
+  // One sheet below sea level carries the sea, so the coastline cuts at sea
+  // level on the sheet above it rather than one step up the shore.
+  if (belowSea && !flatEngraving && stack.metersPerLayer > 0) stack = planTerrainStack(config, landRelief, source.bounds, stack.metersPerLayer);
   // A sea no deeper than one step cuts as one flat floor. Fitting is the fix,
   // so say so instead of leaving a bay that looks like missing data.
   if (seaDepthM !== undefined && carved === unfitted && seaStepM > 0 && SEA_LEVEL_M - seaDepthM <= seaStepM && SEA_LEVEL_M - seaDepthM >= SEA_DEPTH_NOTICE_M) warnings.push({
@@ -129,6 +141,7 @@ export function buildLadder(context: GenerationContext, unfitted: CarvedWater, w
   if (!flatEngraving && stack.metersPerLayer > 0 && Number.isFinite(cuttableMin)) {
     while (ladderBase + stack.metersPerLayer <= Math.min(cuttableMin, landMin) + 1e-9) ladderBase += stack.metersPerLayer;
   }
+  if (belowSea && !flatEngraving) depthBelowLandM = Math.max(0, landMin - ladderBase);
   // Snapping to sea level slides the whole ladder down by up to a full step, so
   // the sheet count is taken from the span the ladder actually has to cover.
   // Keeping the planned count instead would drop the summit off the top. The
@@ -148,7 +161,10 @@ export function buildLadder(context: GenerationContext, unfitted: CarvedWater, w
   // silently punching through the base sheet.
   const water = config.fitLakeDepth && !flatEngraving ? fitLakesToLadder(carved, config, ladderBase) : carved;
   const { grid: modelGrid, clamped } = clampCarveToLadder(water.grid, ladderBase);
-  if (clamped && !flatEngraving && (water === carved ? cuttableWaterMin : cropElevationRange(config, water.grid, water.waterMask).cuttableWaterMin) < ladderBase) warnings.push({
+  // Starting at sea level flattens the sea on purpose; only a lake cut off
+  // above it is news.
+  const clampedLake = !belowSea || carved.surfaces.some((surface) => surface.kind === "lake" && surface.bedElevationM < ladderBase);
+  if (clamped && clampedLake && !flatEngraving && (water === carved ? cuttableWaterMin : cropElevationRange(config, water.grid, water.waterMask).cuttableWaterMin) < ladderBase) warnings.push({
     code: "WATER_DEPTH_CLAMPED",
     ...(!config.fitLakeDepth && carved.surfaces.some((surface) => surface.kind === "lake" && surface.bedElevationM < ladderBase && surface.surfaceElevationM > ladderBase) ? { action: "fit-lake-depth" as const } : {}),
     message: `Water here is deeper than the ${stack.depthLayerCount} sheet${stack.depthLayerCount === 1 ? "" : "s"} below the shoreline can hold, so its floor is flattened. Increase the depth-layer limit or turn it off for automatic coverage. Fit depth compresses lakes to the chosen allowance.`,
@@ -156,7 +172,7 @@ export function buildLadder(context: GenerationContext, unfitted: CarvedWater, w
     params: { count: stack.depthLayerCount },
   });
   const seaFitScale = carved === unfitted ? undefined : carved.surfaces.find((surface) => surface.kind === "ocean")?.depthFitScale;
-  return { landMin, landMax, visibleMin, visibleMax, depthBelowLandM, stack, ladderBase, thresholds, ...(seaFitScale ? { seaFitScale } : {}), water, modelGrid };
+  return { landMin, landMax, visibleMin, visibleMax, depthBelowLandM, stack, ladderBase, thresholds, ...(seaFitScale ? { seaFitScale } : {}), ...(belowSea ? { seaLevelStart: true } : {}), water, modelGrid };
 }
 
 /** A sea shallower than this has no floor worth showing, so the flat-sea notice stays quiet. */
@@ -238,6 +254,8 @@ export function contourLayers({ config, flatEngraving, clip, warnings }: Generat
   if (ladder.seaFitScale) for (const layer of layers) {
     if (layer.elevationM < SEA_LEVEL_M) layer.realElevationM = SEA_LEVEL_M + (layer.elevationM - SEA_LEVEL_M) / ladder.seaFitScale;
   }
+  // Started at sea level, the bottom sheet is the sea itself, not seafloor.
+  if (ladder.seaLevelStart && layers[0]!.elevationM < SEA_LEVEL_M) layers[0]!.realElevationM = SEA_LEVEL_M;
 
   let omittedCaps = 0;
   while (layers.length > 1 && layers.at(-1)!.polygons.length === 0) { layers.pop(); omittedCaps += 1; }

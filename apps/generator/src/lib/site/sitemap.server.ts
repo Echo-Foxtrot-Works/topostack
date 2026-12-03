@@ -1,5 +1,6 @@
 import { PUBLIC_PAGES, SITE_ORIGIN } from "$lib/site/seo";
 import { LAKE_PAGES, LAKE_PLACES } from "$lib/site/lake-pages.server";
+import { listedInSitemap } from "$lib/site/lake-places";
 import { examplePath } from "$lib/site/examples";
 import { PUBLISHED_EXAMPLES } from "$lib/site/examples.server";
 
@@ -7,6 +8,7 @@ import { PUBLISHED_EXAMPLES } from "$lib/site/examples.server";
  * The sitemap is an index of two child sitemaps so Search Console reports
  * indexing per group: the registered pages and examples, and the generated
  * lake pages, whose indexed share is the early warning for thin content.
+ * Every listed page is indexable, but not every indexable lake page is listed.
  */
 export interface SitemapEntry { path: string; updated: string }
 
@@ -25,9 +27,12 @@ export function pageSitemapEntries(): SitemapEntry[] {
   ];
 }
 
-/** Every generated lake page. Add new generated lake routes here so the lakes sitemap lists them. */
+/**
+ * Every region list and the per-lake pages `listedInSitemap()` keeps; smaller lakes stay
+ * reachable from their region list. Add new generated lake routes here so the lakes sitemap lists them.
+ */
 export function lakeSitemapEntries(): SitemapEntry[] {
-  return [...LAKE_PAGES.values(), ...LAKE_PLACES.values()].map((page) => ({ path: page.path, updated: page.updated }));
+  return [...LAKE_PAGES.values(), ...[...LAKE_PLACES.values()].filter(listedInSitemap)].map((page) => ({ path: page.path, updated: page.updated }));
 }
 
 const ENTRIES: Record<SitemapPath, () => SitemapEntry[]> = {

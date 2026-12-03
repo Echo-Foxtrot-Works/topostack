@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Mountain, PenTool, Waves } from "@lucide/svelte";
+  import { ArrowUpFromLine, Mountain, PenTool, Waves } from "@lucide/svelte";
   import { Field } from "@loidolt/theme-svelte";
   import { displayElevation, MAX_VERTICAL_EXAGGERATION, MIN_VERTICAL_EXAGGERATION } from "@topostack/core";
   import NumberField from "$lib/studio/StudioNumberField.svelte";
@@ -71,6 +71,13 @@
       {/if}
     </span>
   </div>
+  {/if}
+  <!-- Offered where something lies below sea level: an island in deep sea otherwise spends most of its sheets on seafloor. -->
+  {#if (studio.project.outputMode !== "engraving" || studio.project.showEngravingContours) && (studio.project.startAtSeaLevel || studio.geometry.minElevationM < 0)}
+    <div class="toggle-stack">
+      <Switch checked={studio.project.startAtSeaLevel === true} onCheckedChange={(on) => void updateFabrication({ startAtSeaLevel: on || undefined })} aria-label={t("terrain.startAtSeaLevel")}><span class="toggle-label"><ArrowUpFromLine size={16} />{t("terrain.startAtSeaLevel")}</span></Switch>
+      <small class="depth-note">{studio.project.outputMode === "engraving" ? t("terrain.startAtSeaLevelEngravingNote") : t("terrain.startAtSeaLevelNote")}</small>
+    </div>
   {/if}
 </div>
 {#if studio.project.outputMode !== "engraving" || studio.project.showEngravingContours}

@@ -7,7 +7,14 @@ export const prerender = true;
 const CONTENT_SIGNAL = "Content-Signal: search=yes, ai-input=yes, ai-train=no";
 const SIGNAL_NOTE = "# Content-Signal: search=yes allows search indexing and links; ai-input=yes allows using pages to answer questions in AI tools; ai-train=no asks that pages not be used to train or fine-tune AI models.";
 
+// Only production is for crawlers. Development and Atomm builds are noindex too,
+// but Google still fetched about two thousand dev pages a quarter just to read
+// that; disallowing them stops the fetches without changing what is indexed.
+const DISALLOW_ALL = "User-agent: *\nDisallow: /\n";
+
 export function GET(): Response {
-  const sitemap = import.meta.env.VITE_SITE_ENV === "production" ? "\nSitemap: " + SITE_ORIGIN + "/sitemap.xml\n" : "";
-  return new Response("User-agent: *\nAllow: /\n" + CONTENT_SIGNAL + "\n" + sitemap + "\n" + SIGNAL_NOTE + "\n", { headers: { "content-type": "text/plain; charset=utf-8" } });
+  const body = import.meta.env.VITE_SITE_ENV === "production"
+    ? "User-agent: *\nAllow: /\n" + CONTENT_SIGNAL + "\n\nSitemap: " + SITE_ORIGIN + "/sitemap.xml\n\n" + SIGNAL_NOTE + "\n"
+    : DISALLOW_ALL;
+  return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8" } });
 }
