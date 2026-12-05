@@ -45,9 +45,10 @@ LINE_KINDS = {'hole': 'hole', 'cartpath': 'cartpath', 'path': 'cartpath'}
 
 
 def hole_ref(value):
-    """The hole number as printed, or None for anything that is not 1-36."""
+    """The hole number as printed, or None for anything that is not 1-36 in ASCII digits."""
     value = (value or '').strip()
-    return value if value.isdigit() and 1 <= int(value) <= 36 and not value.startswith('0') else None
+    # str.isdigit() also accepts full-width and superscript digits, which int() rejects or the contract refuses.
+    return value if value.isascii() and value.isdigit() and 1 <= int(value) <= 36 and not value.startswith('0') else None
 
 
 def bearing(start, end):

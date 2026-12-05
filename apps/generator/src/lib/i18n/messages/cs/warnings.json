@@ -62,7 +62,7 @@
   "landsFromOpenStreetMap": "Zde pocházejí veřejné pozemky z OpenStreetMap: jen národní parky, přírodní rezervace (jako rezervace) a vojenské pozemky, bez názvů a jen tak úplné, jak jsou zmapované.",
   "landsNotCovered": "PAD-US / CPCAD ani OpenStreetMap zde nemají veřejné pozemky požadovaných druhů, proto tato oblast nemá barvení ani hranice veřejných pozemků.",
   "golfDataPartial": "Byl dosažen limit golfových prvků, proto mohou chybět některé fairwaye, greeny nebo bunkry. Zmenšete oblast mapy.",
-  "golfDataUnavailable": "Data golfových hřišť nejsou k dispozici. Tento projekt nelze exportovat, dokud nebudou data obnovena nebo nebude vypnuta Golfová hřiště.",
+  "golfDataUnavailable": "Data golfových hřišť nejsou k dispozici. Tento projekt nelze exportovat, dokud nebudou data obnovena nebo nebudou vypnuta Golfová hřiště.",
   "golfNotCovered": "Archiv golfových hřišť tuto oblast zatím nepokrývá, proto v ní nejsou žádné golfové detaily.",
   "lowReliefContours": "Tato oblast má velmi malé výškové rozdíly; vrstevnic může být málo.",
   "lowReliefLayers": "Tato oblast má velmi malé výškové rozdíly; vrstvy mohou vypadat téměř stejně.",

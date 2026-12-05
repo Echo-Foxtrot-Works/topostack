@@ -815,7 +815,7 @@ export interface GolfFeatureV1 {
 export interface GolfDetailsV1 {
   /** Dashed play lines from tee to green, with the hole number at the tee. */
   holes: boolean;
-  /** Short ticks just inside each bunker, so sand reads apart from turf. */
+  /** A stippled dot grid inside each bunker, so sand reads apart from turf. */
   bunkerTexture: boolean;
 }
 

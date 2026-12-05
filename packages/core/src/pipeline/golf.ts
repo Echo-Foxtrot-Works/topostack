@@ -1,4 +1,4 @@
-import { distanceToSegment, pointInPolygon, ringBounds } from "../primitives/geometry2d.js";
+import { distanceToSegment, pointInPolygon, ringBounds, signedArea } from "../primitives/geometry2d.js";
 import { DEFAULT_GOLF_WIDTH_MM, type GolfFeatureV1, type GolfLineKind, type LineStyleV1, type MarkingFeature, type Point2D, type Polygon2D, type ProjectConfigV1 } from "../types.js";
 
 /**
@@ -23,13 +23,13 @@ export interface GolfStroke {
  * target, the course outline and rough are left to the terrain, and the
  * secondary lines (play lines, cart paths, driving range) are dashed.
  */
-export function golfStroke(kind: GolfLineKind, style: Pick<LineStyleV1, "golfMm" | "trailMm">): GolfStroke {
+export function golfStroke(kind: GolfLineKind, style: Pick<LineStyleV1, "golfMm">): GolfStroke {
   const width = style.golfMm ?? DEFAULT_GOLF_WIDTH_MM;
   const unit = Math.max(width, 0.2);
   switch (kind) {
     case "green": return { widthMm: width * 1.5 };
     case "hole": return { widthMm: width, dash: [6 * unit, 4 * unit] };
-    case "cartpath": return { widthMm: style.trailMm, dash: [0.01, Math.max(style.trailMm * 4, 0.7)] };
+    case "cartpath": return { widthMm: width, dash: [0.01, Math.max(width * 4, 0.7)] };
     case "driving_range": return { widthMm: width, dash: [3 * unit, 2 * unit] };
     case "course": return { widthMm: width, dash: [12 * unit, 4 * unit] };
     case "bunker-texture": return { widthMm: width };
@@ -58,13 +58,16 @@ export function golfFeatures(features: readonly GolfFeatureV1[], config: Pick<Pr
   const lines: MarkingFeature[] = [];
   const labels: GolfLabelCandidate[] = [];
   const minPerimeter = config.minimumFeatureMm * MIN_RING_PERIMETER_FACTOR;
+  const drawnOutline = outlineIndex(features);
   for (const feature of features) {
     let index = 0;
     const line = (points: Point2D[], golfKind: GolfLineKind = feature.kind): MarkingFeature => ({ id: `golf-${feature.id}-${index++}`, kind: "golf", operation: "engrave", golfKind, points });
     if (OUTLINED.has(feature.kind)) {
       for (const polygon of feature.polygons ?? []) {
         if (perimeter(polygon.outer) < minPerimeter) continue;
-        for (const ring of [polygon.outer, ...polygon.holes]) if (perimeter(ring) >= minPerimeter) lines.push(line(closed(ring)));
+        if (perimeter(polygon.outer) >= minPerimeter) lines.push(line(closed(polygon.outer)));
+        // A fairway's holes are mostly the bunkers and greens inside it, which draw their own outline.
+        for (const hole of polygon.holes) if (perimeter(hole) >= minPerimeter && !drawnOutline(hole, feature.id)) lines.push(line(closed(hole)));
         if (feature.kind === "bunker" && golf.bunkerTexture) {
           for (const dot of stipple(polygon, golfStroke("bunker-texture", config.lineStyle).widthMm)) lines.push(line(dot, "bunker-texture"));
         }
@@ -82,6 +85,27 @@ export function golfFeatures(features: readonly GolfFeatureV1[], config: Pick<Pr
     }
   }
   return { lines, labels };
+}
+
+/** Below this, two rings' bounds and areas are the same shape drawn twice (tile unions and crop clipping move vertices a little). */
+const SAME_OUTLINE_MM = 0.05;
+const SAME_OUTLINE_AREA = 0.02;
+
+/**
+ * Whether a hole is the outer ring of another outlined feature: OSM maps a
+ * fairway's bunker as an inner ring that shares the bunker's ways, so both
+ * would engrave the same path.
+ */
+function outlineIndex(features: readonly GolfFeatureV1[]): (hole: Point2D[], ownerId: string) => boolean {
+  const outlines = features.filter((feature) => OUTLINED.has(feature.kind)).flatMap((feature) => (feature.polygons ?? []).map((polygon) => ({ id: feature.id, box: ringBounds(polygon.outer), area: Math.abs(signedArea(polygon.outer)) })));
+  return (hole, ownerId) => {
+    const box = ringBounds(hole);
+    const area = Math.abs(signedArea(hole));
+    return outlines.some((outline) => outline.id !== ownerId
+      && Math.abs(outline.box.minX - box.minX) <= SAME_OUTLINE_MM && Math.abs(outline.box.maxX - box.maxX) <= SAME_OUTLINE_MM
+      && Math.abs(outline.box.minY - box.minY) <= SAME_OUTLINE_MM && Math.abs(outline.box.maxY - box.maxY) <= SAME_OUTLINE_MM
+      && Math.abs(outline.area - area) <= SAME_OUTLINE_AREA * Math.max(outline.area, area));
+  };
 }
 
 function perimeter(ring: Point2D[]): number {

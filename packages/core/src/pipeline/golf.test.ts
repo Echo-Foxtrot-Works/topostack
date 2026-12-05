@@ -40,6 +40,16 @@ describe("golf features", () => {
     for (const [dot] of dots.map((line) => line.points)) expect(Math.abs(dot!.x - 10)).toBeLessThan(2);
   });
 
+  it("draws a fairway hole once when it is another feature's outline, and keeps a hole that is not", () => {
+    const fairway: GolfFeatureV1 = { id: "r9", kind: "fairway", polygons: [{ outer: square(30), holes: [square(2, 10), square(3, -10)] }] };
+    const bunker: GolfFeatureV1 = { id: "w8", kind: "bunker", polygons: [{ outer: square(2, 10).map(({ x, y }) => ({ x: x + 0.01, y })), holes: [] }] };
+    const lines = golfFeatures([fairway, bunker], { ...config, golf: { holes: false, bunkerTexture: false } }).lines;
+    const fairwayRings = lines.filter((line) => line.golfKind === "fairway");
+    // The outer ring and the unmatched island; the bunker-shaped hole is drawn by the bunker alone.
+    expect(fairwayRings).toHaveLength(2);
+    expect(lines.filter((line) => line.golfKind === "bunker")).toHaveLength(1);
+  });
+
   it("drops play lines and pins when holes are off", () => {
     const kinds = golfFeatures(features, { ...config, golf: { holes: false, bunkerTexture: false } }).lines.map((line) => line.golfKind);
     expect(kinds).not.toContain("hole");

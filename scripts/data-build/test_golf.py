@@ -9,7 +9,7 @@ class HoleNumbers(unittest.TestCase):
     def test_hole_refs_are_plain_numbers_from_one_to_thirty_six(self):
         self.assertEqual(golf.hole_ref(' 7 '), '7')
         self.assertEqual(golf.hole_ref('36'), '36')
-        for value in ['0', '37', '07', '7a', '', None]:
+        for value in ['0', '37', '07', '7a', '', None, '１８', '²', '٣']:
             self.assertIsNone(golf.hole_ref(value))
 
     def test_bearing_is_clockwise_from_north(self):

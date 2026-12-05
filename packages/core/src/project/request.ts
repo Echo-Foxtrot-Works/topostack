@@ -50,9 +50,9 @@ export interface ProjectRequestAirspaceStack {
 }
 
 /**
- * Public land engraved as lines (US only, either output). On a design without
- * it, unset fields are off; on one with it, only the fields given change.
- * `false` in its place, or no kinds left, turns it off.
+ * Golf course detail from OpenStreetMap (either output, where the golf archive
+ * covers the crop). On a design without it, unset fields are on; on one with
+ * it, only the fields given change. `false` in its place turns it off.
  */
 export interface ProjectRequestGolf {
   /** Dashed play lines from tee to green, with pins and the hole number behind each tee (default true). */
@@ -61,6 +61,11 @@ export interface ProjectRequestGolf {
   bunkerTexture?: boolean;
 }
 
+/**
+ * Public land engraved as lines (US only, either output). On a design without
+ * it, unset fields are off; on one with it, only the fields given change.
+ * `false` in its place, or no kinds left, turns it off.
+ */
 export interface ProjectRequestPublicLands {
   /** Kinds whose boundaries are engraved, each in its own dash. Replaces the design's list. */
   boundaries?: LandClass[];

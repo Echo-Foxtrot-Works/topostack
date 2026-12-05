@@ -41,7 +41,7 @@
   "golfNote": "Fairways, Grüns, Abschläge und Bunker aus OpenStreetMap, graviert auf der Schicht, auf der sie liegen. Grüns werden kräftiger gezeichnet.",
   "golfNotCovered": "Das Golfplatz-Archiv deckt diesen Bereich noch nicht ab.",
   "golfNoCourses": "In diesem Gebiet sind keine Golfplätze kartiert.",
-  "golfUnavailable": "Die Golfplatzdaten konnten nicht geladen werden. Neu generieren, um es erneut zu versuchen.",
+  "golfUnavailable": "Die Golfplatzdaten konnten nicht geladen werden. Erzeuge neu, um es erneut zu versuchen.",
   "golfPartial": "Dieses Gebiet enthält mehr Golfdetails, als ein Modell aufnehmen kann; einige Elemente wurden weggelassen.",
   "buildingsHint": "Gebäudeumrisse werden ab Kartenzoom {zoom} graviert.",
   "rail": "Bahnstrecken",

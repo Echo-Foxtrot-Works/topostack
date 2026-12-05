@@ -41,7 +41,7 @@
   "golfNote": "來自 OpenStreetMap 的球道、果嶺、發球台與沙坑，雕刻在其所在的層上。果嶺線條較粗。",
   "golfNotCovered": "高爾夫球場資料檔案尚未涵蓋此區域。",
   "golfNoCourses": "此區域沒有已繪製的高爾夫球場。",
-  "golfUnavailable": "無法載入高爾夫球場資料。請重新產生後再試。",
+  "golfUnavailable": "無法載入高爾夫球場資料。請重新生成後再試。",
   "golfPartial": "此區域的高爾夫細節超出單一模型的容量，部分要素已省略。",
   "buildingsHint": "地圖縮放層級達到 {zoom} 以上時雕刻建築輪廓。",
   "rail": "鐵路",
