@@ -59,6 +59,8 @@ Water, water depth, roads, trails, elevation labels, a north arrow and a scale b
 
 Public land comes from USGS PAD-US in the United States and from CPCAD in Canada (which has no national forests, BLM or military land). \`paintTemplates\` lists the kinds that get a paper paint stencil per panel on a layered model: \`water\`, or \`national-park\`, \`national-monument\`, \`national-forest\`, \`wilderness\`, \`blm\`, \`wildlife-refuge\`, \`state-park\`, \`preserve\`, \`tribal\` and \`military\`. Where kinds overlap, the more specific one paints, so a park inside a forest gets the park's stencil. \`publicLands\` engraves boundaries on either output: \`boundaries\` lists the kinds (each in its own dash), \`names\` prints the largest units' names, and \`hatched\` adds ticks inside each boundary on flat output; \`false\` turns it off. check_coverage lists candidate databases. The studio uses units in the crop. OpenStreetMap supplies unnamed national parks, nature reserves (as \`preserve\`) and military land.
 
+\`golf\` engraves golf courses from OpenStreetMap on either output: fairway, green, tee, bunker and water hazard outlines (greens heavier) and dotted cart paths. \`holes\` adds dashed play lines, pins and the hole number behind each tee; \`bunkerTexture\` stipples the sand. Both default to true; \`false\` turns golf off. The golf archive covers only the regions it has been built for, which check_coverage reports as \`golf\`.
+
 ## Handing over
 
 Share the studio link. Opening it generates the model; the user checks the 3D preview, then chooses Export for per-sheet SVG files, a master layout, an assembly guide, and ATTRIBUTION.txt. Output is decorative, not survey-grade.

@@ -49,6 +49,7 @@ export function layerForEnabledDetail(result: GeometryIRV1, patch: Partial<Proje
     patch.showScaleBar ? (id: string) => id.startsWith("scale-") :
     patch.aviation && AVIATION_DATA_DETAILS.some((detail) => patch.aviation![detail]) ? (id: string, kind: string) => kind === "aviation" :
     patch.lands?.boundaries.length ? (id: string, kind: string) => kind === "land" :
+    patch.golf ? (id: string, kind: string) => kind === "golf" :
     patch.plaque?.enabled ? (id: string) => id.startsWith("plaque-") : undefined;
   if (!matcher) return undefined;
   return result.layers.find((layer) => layer.markings.some((marking) => matcher(marking.id, marking.kind, marking.transportationClass)))?.index;
@@ -57,12 +58,12 @@ export function layerForEnabledDetail(result: GeometryIRV1, patch: Partial<Proje
 export interface DetailCounts {
   building: number; road: number; trail: number; rail: number; transportationLabel: number; water: number; contour: number; alignment: number;
   elevation: number; north: number; scale: number; plaque: number; marker: number; customLine: number; piece: number;
-  aviation: number; aviationLabel: number; land: number; landLabel: number;
+  aviation: number; aviationLabel: number; land: number; landLabel: number; golf: number;
 }
 
 /** Marking counts per detail, exposed on the preview stage for tests and diagnostics. */
 export function countDetailMarkings(layers: readonly LayerIR[], outputMode: ProjectConfigV1["outputMode"]): DetailCounts {
-  const counts: DetailCounts = { building: 0, road: 0, trail: 0, rail: 0, transportationLabel: 0, water: 0, contour: outputMode === "engraving" ? Math.max(0, layers.length - 1) : 0, alignment: 0, elevation: 0, north: 0, scale: 0, plaque: 0, marker: 0, customLine: 0, piece: 0, aviation: 0, aviationLabel: 0, land: 0, landLabel: 0 };
+  const counts: DetailCounts = { building: 0, road: 0, trail: 0, rail: 0, transportationLabel: 0, water: 0, contour: outputMode === "engraving" ? Math.max(0, layers.length - 1) : 0, alignment: 0, elevation: 0, north: 0, scale: 0, plaque: 0, marker: 0, customLine: 0, piece: 0, aviation: 0, aviationLabel: 0, land: 0, landLabel: 0, golf: 0 };
   for (const layer of layers) {
     for (const marking of layer.markings) {
       if (isRailClass(marking.transportationClass)) counts.rail += 1;
@@ -73,6 +74,7 @@ export function countDetailMarkings(layers: readonly LayerIR[], outputMode: Proj
       else if (marking.kind === "contour") counts.contour += 1;
       else if (marking.kind === "aviation") counts.aviation += 1;
       else if (marking.kind === "land") counts.land += 1;
+      else if (marking.kind === "golf" || marking.golfKind) counts.golf += 1;
       if (marking.id.startsWith("custom-data-line-")) counts.customLine += 1;
       else if (marking.id.startsWith("alignment-")) counts.alignment += 1;
       else if (marking.id.startsWith("piece-")) counts.piece += 1;
@@ -183,6 +185,7 @@ export function activeDetailCount(project: ProjectConfigV1): number {
     project.plaque?.enabled === true,
     ...AVIATION_DATA_DETAILS.map((detail) => project.aviation?.[detail] === true),
     Boolean(project.lands?.boundaries.length),
+    Boolean(project.golf),
     project.outputMode === "stack" && project.showWaterDepth,
     project.outputMode === "stack" && project.showAlignmentGuides,
     project.outputMode === "engraving" && project.showEngravingBorder,
@@ -209,7 +212,7 @@ export function panelSummary(panel: DisclosureId, project: ProjectConfigV1, stac
     case "place": return t("app.summaryPlace", { shape: project.cropShape === "circle" ? "circle" : "rectangle", width: shownLength(project.widthMm, project.units), height: shownLength(project.heightMm, project.units), unit });
     case "terrain": return stack ? t("app.summaryTerrainStack", { count: stackLayerCount, thickness: shownLength(project.materialThicknessMm, project.units), unit }) : project.showEngravingContours ? t("app.summaryTerrainContours", { count: project.engravingContourCount, interval: project.engravingIndexInterval }) : t("app.summaryTerrainContoursOff");
     case "features": {
-      const count = [project.showRoads, project.showTrails, project.showRail, buildingOutlinesEnabled(project), project.showTransportationLabels, project.showBoundaries, project.showCoordinateGrid, !stack && project.showEngravingBorder, Boolean(project.lands?.boundaries.length), stack && project.paintTemplates.some((kind) => kind !== "water")].filter(Boolean).length;
+      const count = [project.showRoads, project.showTrails, project.showRail, buildingOutlinesEnabled(project), project.showTransportationLabels, project.showBoundaries, project.showCoordinateGrid, !stack && project.showEngravingBorder, Boolean(project.lands?.boundaries.length), Boolean(project.golf), stack && project.paintTemplates.some((kind) => kind !== "water")].filter(Boolean).length;
       const preset = activeLinePreset(project.lineStyle);
       return t("app.summaryFeatures", { count, preset: preset && LINE_PRESETS.some((option) => option.value === preset) ? preset : "custom" });
     }

@@ -578,4 +578,8 @@ describe("optional HRDEM terrain archive", () => {
     const manifest = await (await exports.default.fetch("http://example.com/v1/manifest")).json() as { sources: unknown[] };
     expect(manifest.sources).toContainEqual(expect.objectContaining({ id: expect.stringMatching(/^public-lands-\d{4}-\d{2}-\d{2}-v\d+$/), archive: "/v1/lands.pmtiles", optional: true, version: "4.1" }));
   });
+  it("advertises the pinned OpenStreetMap golf build as optional", async () => {
+    const manifest = await (await exports.default.fetch("http://example.com/v1/manifest")).json() as { sources: unknown[] };
+    expect(manifest.sources).toContainEqual(expect.objectContaining({ id: expect.stringMatching(/^golf-\d{4}-\d{2}-\d{2}-v\d+$/), archive: "/v1/golf.pmtiles", optional: true, minZoom: 10, maxZoom: 14 }));
+  });
 });

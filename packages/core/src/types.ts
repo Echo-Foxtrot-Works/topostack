@@ -255,10 +255,13 @@ export interface TextStyleV1 {
 /** Show footprint engravings at neighbourhood scale and closer. */
 export const BUILDING_MIN_ZOOM = 13;
 export const DEFAULT_BUILDING_WIDTH_MM = 0.15;
+export const DEFAULT_GOLF_WIDTH_MM = 0.16;
 
 /** Physical stroke hierarchy shared by previews and machine SVGs. */
 export interface LineStyleV1 {
   buildingMm?: number;
+  /** Golf course outlines; absent in every project saved before golf detail. */
+  golfMm?: number;
   contourMm: number;
   indexContourMm: number;
   majorRoadMm: number;
@@ -449,6 +452,11 @@ export interface ProjectConfigV1 {
    * turned it on, which keeps their fingerprints.
    */
   lands?: LandsDetailsV1;
+  /**
+   * Golf course detail from OpenStreetMap, engraved in either output mode.
+   * Absent in every project that never turned it on, which keeps their fingerprints.
+   */
+  golf?: GolfDetailsV1;
   /**
    * Public land units left out of paint templates and engraved boundaries,
    * by unit id (`LandAreaV1.unit`), such as a forest around the park being
@@ -672,10 +680,12 @@ export interface SourceAttribution {
 
 export interface MarkingFeature {
   id: string;
-  kind: "building" | "road" | "trail" | "water" | "boundary" | "grid" | "contour" | "label" | "guide" | "marker" | "aviation" | "land";
+  kind: "building" | "road" | "trail" | "water" | "boundary" | "grid" | "contour" | "label" | "guide" | "marker" | "aviation" | "land" | "golf";
   operation: Exclude<Operation, "cut">;
   points: Point2D[];
   label?: string;
+  /** Golf course detail: the feature this line outlines or follows. */
+  golfKind?: GolfLineKind;
   transportationClass?: TransportationClass;
   /** Relative OSM grade. Untagged surface linework uses zero. */
   transportLevel?: number;
@@ -776,6 +786,41 @@ export interface LandsDetailsV1 {
   /** The names of the largest named units, where one fits inside its unit. */
   labels: boolean;
 }
+
+/**
+ * Golf features read from the golf archive, the same kinds its contract
+ * (`@topostack/data-contracts/golf-tiles`) writes. `pin` and `hole-number`
+ * are points; `hole` and `cartpath` are lines; the rest are areas.
+ */
+export const GOLF_KINDS = ["course", "fairway", "rough", "green", "tee", "bunker", "water_hazard", "driving_range", "hole", "cartpath", "pin", "hole-number"] as const;
+export type GolfKind = (typeof GOLF_KINDS)[number];
+/** What an engraved golf line draws: an area's outline, a line, or the texture inside a bunker. */
+export type GolfLineKind = GolfKind | "bunker-texture";
+
+/** One golf feature, projected to model millimetres like every other source feature. */
+export interface GolfFeatureV1 {
+  id: string;
+  kind: GolfKind;
+  /** Areas only. */
+  polygons?: Polygon2D[];
+  /** Lines (in order), and pins and hole numbers (one point each). */
+  points?: Point2D[];
+  /** Hole numbers only: the number printed. */
+  ref?: string;
+  /** Hole numbers only: direction of play from the tee, degrees clockwise from north (model up). */
+  bearingDeg?: number;
+}
+
+/** Golf course detail engraved on the model. */
+export interface GolfDetailsV1 {
+  /** Dashed play lines from tee to green, with the hole number at the tee. */
+  holes: boolean;
+  /** A stippled dot grid inside each bunker, so sand reads apart from turf. */
+  bunkerTexture: boolean;
+}
+
+/** `not-covered` is outside the golf archive's coverage, where `golfFeatures` is empty. */
+export type GolfStatus = "available" | "partial" | "unavailable" | "not-covered";
 
 /** Most land units a project may leave out. */
 export const MAX_LAND_EXCLUSIONS = 200;
@@ -932,6 +977,12 @@ export interface SourceBundleV1 {
   landsSources?: LandsSource[];
   /** Credit for the lands archive, added to the geometry's attribution only while the project uses public lands. */
   landsAttribution?: SourceAttribution[];
+  /** Golf course features, kept apart from `markings` like public land. Absent when never loaded. */
+  golfFeatures?: GolfFeatureV1[];
+  /** Absent means golf detail was never requested. */
+  golfStatus?: GolfStatus;
+  /** Golf archive dataset the features come from, such as `golf-2026-12-04-v1`. */
+  golfDataset?: string;
   /** Status of the optional HydroLAKES/GLOBathy depth archive. */
   lakeDataStatus: "available" | "unavailable" | "not-requested";
   /** Survey failures retain modeled lake depths and generate a warning. */
@@ -973,6 +1024,7 @@ export interface OperationPath {
   transportationClass?: TransportationClass;
   aviationClass?: AviationClass;
   landClass?: LandClass;
+  golfKind?: GolfLineKind;
   /** Closed engraving paths that should render as solid marker artwork. */
   filled?: boolean;
   /** Interior voids in a filled marking, including areas covered by upper sheets. */
@@ -1334,6 +1386,9 @@ export type GeometryWarningCode =
   | "LANDS_DATA_UNAVAILABLE"
   | "LANDS_NOT_COVERED"
   | "LANDS_FROM_OPENSTREETMAP"
+  | "GOLF_DATA_PARTIAL"
+  | "GOLF_DATA_UNAVAILABLE"
+  | "GOLF_NOT_COVERED"
   | "WATER_INSERT_SKIPPED"
   | "WATER_INSERT_PROUD"
   | "WATER_INSERT_OVERSIZE"
@@ -1383,6 +1438,9 @@ export interface GeometryIRV1 {
   landsStatus?: LandsStatus;
   landsVersion?: string;
   landsSources?: LandsSource[];
+  /** Status of the golf source and its dataset; present only when the project draws golf courses. */
+  golfStatus?: GolfStatus;
+  golfDataset?: string;
   lakeDataStatus: SourceBundleV1["lakeDataStatus"];
   datasetVersion: string;
   bounds: GeoBounds;

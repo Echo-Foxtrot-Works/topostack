@@ -31,7 +31,7 @@ export function exportBlockMessage(geometry: GeometryIRV1, project: ProjectConfi
     return block(`Generate real terrain data before exporting ${files} files.`, "exportBlockNotReal", { files });
   }
   if (geometry.configFingerprint !== (fingerprint ?? projectFingerprint(project))) return block("Project settings changed. Regenerate the terrain before exporting.", "exportBlockStale");
-  const { vectors: needsVectors, lakes: needsLakes, aviation: needsAviation, lands: needsLands } = sourceRequirements(project);
+  const { vectors: needsVectors, lakes: needsLakes, aviation: needsAviation, lands: needsLands, golf: needsGolf } = sourceRequirements(project);
   if (geometry.vectorStatus === "partial" && needsVectors) return block("Map detail data exceeded the safe feature limit. Narrow the map area or disable some map details, then regenerate.", "exportBlockVectorPartial");
   if (geometry.vectorStatus !== "available" && needsVectors) return block("Map detail data is unavailable. Disable those map details or regenerate after the service is restored.", "exportBlockVectorUnavailable");
   if (project.showRail && geometry.railContextIncomplete) return block("Covered railway data is incomplete. Regenerate, narrow the map area, or turn off Railways.", "railContextIncomplete");
@@ -41,6 +41,9 @@ export function exportBlockMessage(geometry: GeometryIRV1, project: ProjectConfi
   // A stencil missing part of a park would leave it unpainted, so incomplete land data blocks export; outside PAD-US there is simply none.
   if (needsLands && geometry.landsStatus === "partial") return block("Public lands data exceeded the safe feature limit. Narrow the map area or turn off some land kinds, then regenerate.", "exportBlockLandsPartial");
   if (needsLands && geometry.landsStatus !== "available" && geometry.landsStatus !== "not-covered") return block("Public lands data is unavailable. Turn off public land paint and boundaries, or regenerate after the service is restored.", "exportBlockLandsUnavailable");
+  // Golf detail missing part of a course would engrave half a hole; outside the archive's coverage there is simply none.
+  if (needsGolf && geometry.golfStatus === "partial") return block("Golf course data exceeded the safe feature limit. Narrow the map area, then regenerate.", "exportBlockGolfPartial");
+  if (needsGolf && geometry.golfStatus !== "available" && geometry.golfStatus !== "not-covered") return block("Golf course data is unavailable. Turn off Golf courses, or regenerate after the service is restored.", "exportBlockGolfUnavailable");
   // A project that asks for airspace never exports without it; an area with none simply has no pieces.
   if (project.outputMode === "stack" && project.airspaceStack) {
     if (geometry.airspaceStatus === "partial") return block("Airspace data exceeded the safe feature limit. Narrow the map area or turn off some airspace classes, then regenerate.", "exportBlockAirspacePartial");

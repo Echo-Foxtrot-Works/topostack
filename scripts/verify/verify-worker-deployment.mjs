@@ -182,5 +182,6 @@ async function verifyOptionalArchive(path, label, provisionScript, requiredSourc
 }
 await verifyOptionalArchive("/v1/aviation.pmtiles", "aviation", "scripts/provision/provision-aviation-data.mjs", requireActiveAviation(manifest, expectedEnvironment));
 await verifyOptionalArchive("/v1/lands.pmtiles", "public lands", "scripts/provision/provision-lands-data.mjs");
+await verifyOptionalArchive("/v1/golf.pmtiles", "golf courses", "scripts/provision/provision-golf-data.mjs");
 
 console.log(`Verified ${expectedEnvironment} TopoStack app and API at ${publicBase.origin} (deployment ${deploymentTarget})`);

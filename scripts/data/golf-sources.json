@@ -1,0 +1,18 @@
+{
+ "dataset": "golf-2026-12-04-v1",
+ "osmDate": "2026-12-04",
+ "name": "OpenStreetMap golf features",
+ "url": "https://www.openstreetmap.org/copyright",
+ "license": "© OpenStreetMap contributors, Open Database License (ODbL)",
+ "minZoom": 10,
+ "maxZoom": 14,
+ "extract": {
+  "url": "https://download.geofabrik.de/north-america/us/colorado/colorado-261204.osm.pbf",
+  "file": "colorado-261204.osm.pbf",
+  "bytes": 390245868,
+  "md5": "a22c910c1f8e3fcddbffd1eff9360e0e"
+ },
+ "coverage": [
+  { "id": "us-colorado", "bounds": [-109.063, 36.9894, -102.035, 41.0039] }
+ ]
+}

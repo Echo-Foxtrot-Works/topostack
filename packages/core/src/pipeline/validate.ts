@@ -128,6 +128,7 @@ export function validateProject(config: ProjectConfigV1): void {
   }
   const lineWidths = [config.lineStyle.contourMm, config.lineStyle.indexContourMm, config.lineStyle.majorRoadMm, config.lineStyle.localRoadMm, config.lineStyle.trailMm, config.lineStyle.waterMm, config.lineStyle.boundaryMm, config.lineStyle.coordinateGridMm, config.lineStyle.annotationMm, config.lineStyle.borderMm];
   if (config.lineStyle.buildingMm !== undefined) lineWidths.push(config.lineStyle.buildingMm);
+  if (config.lineStyle.golfMm !== undefined) lineWidths.push(config.lineStyle.golfMm);
   if (![config.widthMm, config.heightMm, config.verticalExaggeration, config.materialThicknessMm, config.engravingContourCount, config.engravingIndexInterval, config.minimumFeatureMm, config.glueMarginMm, config.laserKerfMm, config.smoothing, config.location.lat, config.location.lon, config.location.zoom, config.elevationLabelPosition.x, config.elevationLabelPosition.y, config.textStyle.sizeMm, config.northArrowSizeMm, config.northArrowPlacement.offset.x, config.northArrowPlacement.offset.y, ...lineWidths].every(Number.isFinite)) throw new Error("Project values must be finite numbers.");
   if (lineWidths.some((width) => width < 0.05 || width > 1.5)) throw new Error("Line widths must be between 0.05 and 1.5 mm.");
   if (config.lineStyle.aviationMm !== undefined && (!Number.isFinite(config.lineStyle.aviationMm) || config.lineStyle.aviationMm < 0.05 || config.lineStyle.aviationMm > 1.5)) throw new Error("Line widths must be between 0.05 and 1.5 mm.");
