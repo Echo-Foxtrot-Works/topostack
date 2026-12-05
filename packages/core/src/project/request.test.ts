@@ -215,6 +215,20 @@ describe("request patches", () => {
     expect(expandProjectRequest(parsed({ ...rainier, paintTemplates: ["blm"], publicLands: { boundaries: ["national-forest"] } }))).toMatchObject({ paintTemplates: ["blm"], lands: { boundaries: ["national-forest"], hatched: false, labels: false } });
   });
 
+  it("turns golf on with both details by default, changes them field by field, and drops it with false", () => {
+    const on = parseProjectRequestPatch({ golf: { bunkerTexture: false } });
+    expect(on.ok).toBe(true);
+    if (!on.ok) return;
+    const patch = requestPatch(DEFAULT_PROJECT, on.value);
+    expect(patch.golf).toEqual({ holes: true, bunkerTexture: false });
+    const withGolf: ProjectConfigV1 = { ...DEFAULT_PROJECT, ...patch };
+    expect(requestPatch(withGolf, { golf: { holes: false } }).golf).toEqual({ holes: false, bunkerTexture: false });
+    expect(requestPatch(withGolf, { golf: false })).toEqual({ golf: undefined });
+    expect(expandProjectRequest(parsed({ ...rainier, golf: {} }))).toMatchObject({ golf: { holes: true, bunkerTexture: true } });
+    const bad = parseProjectRequestPatch({ golf: { holes: "yes", flags: true } });
+    expect(bad.ok).toBe(false);
+  });
+
   it("checks paint and public land kinds", () => {
     const invalid = parseProjectRequestPatch({ paintTemplates: ["water", "lava", "water"], publicLands: { boundaries: ["blm", "blm"], names: "yes", colour: "green" } });
     expect(invalid.ok || invalid.errors.map(({ path }) => path).sort()).toEqual(["paintTemplates[1]", "publicLands.boundaries", "publicLands.colour", "publicLands.names"]);

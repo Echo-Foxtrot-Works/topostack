@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { Building2, Grid3X3, Map as MapIcon, Minus, Square, TrainTrack } from "@lucide/svelte";
+  import { Building2, Flag, Grid3X3, Map as MapIcon, Minus, Square, TrainTrack } from "@lucide/svelte";
   import { ROAD_CAPS, ROAD_STYLES, TRAIL_PATTERNS } from "$lib/studio/options";
   import { LAND_PAINT_OPTIONS, LISTED_LAND_UNITS, PAINT_COLORS, landKindLabel, landUnitLabel, withPaintKind } from "$lib/studio/paint-colors";
-  import { BUILDING_MIN_ZOOM, DEFAULT_BUILDING_WIDTH_MM, landStroke, type LandClass, type LandsDetailsV1 } from "@topostack/core";
+  import { BUILDING_MIN_ZOOM, DEFAULT_BUILDING_WIDTH_MM, DEFAULT_GOLF_WIDTH_MM, landStroke, type GolfDetailsV1, type LandClass, type LandsDetailsV1 } from "@topostack/core";
   import Switch from "$lib/studio/StudioSwitch.svelte";
   import LinePresets from "$lib/studio/panels/LinePresets.svelte";
   import LineWidthField from "$lib/studio/panels/LineWidthField.svelte";
@@ -39,6 +39,12 @@
     if (!kept) next.push(unit);
     void updateMapDetails({ landExclusions: next.length ? next : undefined });
   }
+  /** Golf detail; turning it off drops the setting, as a project that never used it. */
+  const golf = $derived(studio.project.golf);
+  function updateGolf(patch: Partial<GolfDetailsV1> | undefined): void {
+    void updateMapDetails({ golf: patch && { holes: true, bunkerTexture: true, ...golf, ...patch } });
+  }
+  const golfStatus = $derived(studio.activeSource.golfStatus);
   /** A short sample of the class's dash, drawn at a readable scale. */
   const dashSample = (landClass: LandClass) => landStroke(landClass, { boundaryMm: 0.4 }).dash?.join(" ");
 </script>
@@ -103,6 +109,19 @@
           <div class="toggle-settings">
             <small class="depth-note">{t("features.buildingsHint", { zoom: BUILDING_MIN_ZOOM })}</small>
             <div class="field-stack"><LineWidthField label={t("features.width")} fieldLabel={t("features.buildingWidth")} key="buildingMm" fallbackMm={DEFAULT_BUILDING_WIDTH_MM} /></div>
+          </div>
+        {/if}
+      </div>
+      <div class="toggle-control">
+        <Switch checked={Boolean(golf)} onCheckedChange={(on) => updateGolf(on ? {} : undefined)} aria-label={t("features.golfCourses")}><span class="toggle-label"><Flag size={16} />{t("features.golfCourses")}</span></Switch>
+        {#if golf}
+          <div class="toggle-settings">
+            <div class="field-stack"><LineWidthField label={t("features.width")} fieldLabel={t("features.golfWidth")} key="golfMm" fallbackMm={DEFAULT_GOLF_WIDTH_MM} /></div>
+            <div class="toggle-stack">
+              <Switch checked={golf.holes} onCheckedChange={(holes) => updateGolf({ holes })} aria-label={t("features.golfHoles")}><span class="toggle-label">{t("features.golfHoles")}</span></Switch>
+              <Switch checked={golf.bunkerTexture} onCheckedChange={(bunkerTexture) => updateGolf({ bunkerTexture })} aria-label={t("features.golfBunkerTexture")}><span class="toggle-label">{t("features.golfBunkerTexture")}</span></Switch>
+            </div>
+            <small class="depth-note">{golfStatus === "not-covered" ? t("features.golfNotCovered") : golfStatus === "available" && !studio.activeSource.golfFeatures?.length ? t("features.golfNoCourses") : golfStatus === "unavailable" ? t("features.golfUnavailable") : golfStatus === "partial" ? t("features.golfPartial") : t("features.golfNote")}</small>
           </div>
         {/if}
       </div>

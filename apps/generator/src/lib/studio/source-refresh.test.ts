@@ -75,6 +75,7 @@ describe("refreshing map data", () => {
       loadAviation: vi.fn(async () => ({ aviationMarkings: [], aviationStatus: "not-covered" as const })),
       loadAirspace: vi.fn(async () => ({ airspaceVolumes: [], airspaceStatus: "not-covered" as const })),
       loadLands: vi.fn(async () => ({ landAreas: [], landsStatus: "not-covered" as const })),
+      loadGolf: vi.fn(async () => ({ golfFeatures: [], golfStatus: "not-covered" as const })),
       dataZoom,
     };
     const config: ProjectConfigV1 = { ...DEFAULT_PROJECT, showWater: true, showWaterDepth: true, location: { ...DEFAULT_PROJECT.location, zoom: 11.6 } };
@@ -97,6 +98,7 @@ describe("refreshing map data", () => {
       loadAviation: vi.fn(async () => ({ aviationMarkings: [airport], aviationStatus: "available" as const, aviationCycle: "2026-09-03" })),
       loadAirspace: vi.fn(async () => ({ airspaceVolumes: [], airspaceStatus: "not-covered" as const })),
       loadLands: vi.fn(async () => ({ landAreas: [], landsStatus: "not-covered" as const })),
+      loadGolf: vi.fn(async () => ({ golfFeatures: [], golfStatus: "not-covered" as const })),
       dataZoom,
     };
     const config: ProjectConfigV1 = { ...DEFAULT_PROJECT, aviation: { airspace: false, specialUse: false, runways: false, airports: true, navaids: false, obstacles: false, labels: false } };
@@ -265,6 +267,7 @@ function dependencies(overrides: Partial<SourceRefreshDependencies> = {}): Sourc
     loadAviation: vi.fn(async () => ({ aviationMarkings: [], aviationStatus: "not-covered" as const })),
     loadAirspace: vi.fn(async () => ({ airspaceVolumes: [], airspaceStatus: "not-covered" as const })),
     loadLands: vi.fn(async () => ({ landAreas: [], landsStatus: "not-covered" as const })),
+    loadGolf: vi.fn(async () => ({ golfFeatures: [], golfStatus: "not-covered" as const })),
     dataZoom,
     ...overrides,
   };

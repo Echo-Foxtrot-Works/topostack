@@ -131,6 +131,21 @@ const PUBLIC_LANDS_SCHEMA: Schema = {
   ],
 };
 
+const GOLF_SCHEMA: Schema = {
+  description: "Golf course detail from OpenStreetMap, engraved in either output: fairway, green, tee, bunker and water hazard outlines (greens heavier) and dotted cart paths. Covers only the areas the golf archive has been built for (see check_coverage). false turns it off. On a design that has it, only the fields given change.",
+  anyOf: [
+    { const: false },
+    {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        holes: { type: "boolean", description: "Dashed play lines from tee to green, with pins and the hole number behind each tee (default true)." },
+        bunkerTexture: { type: "boolean", description: "Stippled sand inside bunkers (default true)." },
+      },
+    },
+  ],
+};
+
 const SETTINGS_PROPERTIES: Record<string, Schema> = {
   placeLabel: { type: "string", maxLength: LIMITS.placeLabelLength, description: "Human-readable place name, e.g. from search_places." },
   name: { type: "string", maxLength: LIMITS.nameLength, description: "Project name; defaults to the first part of placeLabel." },
@@ -148,6 +163,7 @@ const SETTINGS_PROPERTIES: Record<string, Schema> = {
   airspaceStack: AIRSPACE_STACK_SCHEMA,
   paintTemplates: PAINT_TEMPLATES_SCHEMA,
   publicLands: PUBLIC_LANDS_SCHEMA,
+  golf: GOLF_SCHEMA,
   title: { type: "string", maxLength: LIMITS.titleLines * (LIMITS.titleLineLength + 1), description: `Optional engraved title: up to ${LIMITS.titleLines} lines separated by \\n, ${LIMITS.titleLineLength} characters each.` },
   laser: {
     type: "object",

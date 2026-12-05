@@ -64,6 +64,23 @@ export async function loadLands(bounds: GeoBounds, zoom: number, config: Project
 }
 
 /**
+ * Golf course detail for the golf lines the project asks for. Imported on
+ * demand like public lands; when loading fails the features stay absent and
+ * the status says so.
+ * @public Also passed to the refresh cache by source-preparation.ts, which App.svelte imports lazily.
+ */
+export async function loadGolf(bounds: GeoBounds, zoom: number, config: ProjectConfigV1, signal?: AbortSignal): Promise<Pick<SourceBundleV1, "golfFeatures" | "golfStatus" | "golfDataset">> {
+  try {
+    const { loadGolfFeatures } = await import("$lib/domain/golf-provider");
+    const { features, status, dataset } = await loadGolfFeatures(bounds, zoom, config, signal);
+    return { golfFeatures: features, golfStatus: status, ...(dataset ? { golfDataset: dataset } : {}) };
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return { golfStatus: "unavailable" };
+  }
+}
+
+/**
  * Survey providers first, then the maker's own charts on top: a chart is chosen
  * for one lake, so it answers a provider that is missing or wrong there. Charts
  * come from this browser only, so a project opened elsewhere keeps the survey.
@@ -127,7 +144,7 @@ export async function loadTerrain(config: ProjectConfigV1, signal?: AbortSignal,
   try {
     // Ocean polygons are how geometry separates bathymetry from land relief,
     // so depth modeling needs vectors even when shoreline scoring is hidden.
-    const { lakes: usesWaterDepth, vectors: vectorRequested, water: usesWaterAreas, aviation: aviationRequested, airspace: airspaceRequested, lands: landsRequested } = sourceRequirements(config);
+    const { lakes: usesWaterDepth, vectors: vectorRequested, water: usesWaterAreas, aviation: aviationRequested, airspace: airspaceRequested, lands: landsRequested, golf: golfRequested } = sourceRequirements(config);
     let loaded;
     try {
       // Choose elevation detail from the crop, independently of the camera zoom.
@@ -155,6 +172,7 @@ export async function loadTerrain(config: ProjectConfigV1, signal?: AbortSignal,
         aviationRequested ? loadAviation(bounds, zoom, config, signal) : Promise.resolve(undefined),
         airspaceRequested ? loadAirspace(bounds, zoom, config, signal) : Promise.resolve(undefined),
         landsRequested ? loadLands(bounds, zoom, config, signal) : Promise.resolve(undefined),
+        golfRequested ? loadGolf(bounds, zoom, config, signal) : Promise.resolve(undefined),
       ]);
     } catch (error) {
       if (userSignal?.aborted) throw error;
@@ -163,15 +181,15 @@ export async function loadTerrain(config: ProjectConfigV1, signal?: AbortSignal,
       onStage?.("preparing");
       const source = createSyntheticSource({ ...config, location: { ...config.location, bounds } });
       return {
-        source: { ...source, vectorStatus: vectorRequested ? "unavailable" : "not-requested", lakeDataStatus: usesWaterDepth ? "unavailable" : "not-requested", ...(aviationRequested ? { aviationMarkings: [], aviationStatus: "unavailable" as const } : {}), ...(airspaceRequested ? { airspaceStatus: "unavailable" as const } : {}), ...(landsRequested ? { landsStatus: "unavailable" as const } : {}) },
+        source: { ...source, vectorStatus: vectorRequested ? "unavailable" : "not-requested", lakeDataStatus: usesWaterDepth ? "unavailable" : "not-requested", ...(aviationRequested ? { aviationMarkings: [], aviationStatus: "unavailable" as const } : {}), ...(airspaceRequested ? { airspaceStatus: "unavailable" as const } : {}), ...(landsRequested ? { landsStatus: "unavailable" as const } : {}), ...(golfRequested ? { golfStatus: "unavailable" as const } : {}) },
         fallback: true,
         fallbackReason: errorMessage(error, "The terrain service could not be reached."),
       };
     }
     signal.throwIfAborted();
     onStage?.("preparing");
-    const [{ elevation, elevationRepairCount, imagerySources, datasetVersion, terrainAttribution, terrainSourceUnavailable, terrainSelection }, vector, lakes, aviation, airspace, lands] = loaded;
-    const base: SourceBundleV1 = { schemaVersion: 1, elevation, elevationRepairCount, terrainSourceUnavailable, terrainSelection, markings: vector.markings, waterPatternAreas: [...vector.ocean, ...vector.inland], inlandWaterAreas: vector.inland, vectorStatus: vector.status, ...("buildingDetail" in vector ? { buildingDetail: vector.buildingDetail } : {}), ...("railContextIncomplete" in vector && vector.railContextIncomplete ? { railContextIncomplete: true } : {}), lakeDataStatus: lakes.status, ...aviation, ...airspace, ...lands, datasetVersion, sourceKind: "real", bounds, imagerySources, resolutionM: groundWidthMFor(bounds) / elevation.width, attribution: [...MAP_DATA_ATTRIBUTION, ...terrainAttribution] };
+    const [{ elevation, elevationRepairCount, imagerySources, datasetVersion, terrainAttribution, terrainSourceUnavailable, terrainSelection }, vector, lakes, aviation, airspace, lands, golf] = loaded;
+    const base: SourceBundleV1 = { schemaVersion: 1, elevation, elevationRepairCount, terrainSourceUnavailable, terrainSelection, markings: vector.markings, waterPatternAreas: [...vector.ocean, ...vector.inland], inlandWaterAreas: vector.inland, vectorStatus: vector.status, ...("buildingDetail" in vector ? { buildingDetail: vector.buildingDetail } : {}), ...("railContextIncomplete" in vector && vector.railContextIncomplete ? { railContextIncomplete: true } : {}), lakeDataStatus: lakes.status, ...aviation, ...airspace, ...lands, ...golf, datasetVersion, sourceKind: "real", bounds, imagerySources, resolutionM: groundWidthMFor(bounds) / elevation.width, attribution: [...MAP_DATA_ATTRIBUTION, ...terrainAttribution] };
     try {
       const areas = resolveLakeOutlines([], lakes.areas, usesWaterAreas ? vector.inland : []);
       const bathymetry = usesWaterDepth

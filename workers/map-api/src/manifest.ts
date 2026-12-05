@@ -1,8 +1,9 @@
 import { PROTOMAPS_BASEMAP_VERSION, PROTOMAPS_SNAPSHOT, VECTOR_MAX_ZOOM } from "./dataset";
 import type { SurveySource, TerrainSource } from "@topostack/data-contracts/source-catalog";
 import type { ArchiveRelease } from "@topostack/data-contracts/archive-release";
-import { aviationRegistration, aviationSources, currentAviationRelease, landsSources, servedBathymetryArchives, servedTerrainArchives } from "./routes/archive";
+import { aviationRegistration, aviationSources, currentAviationRelease, golfSources, landsSources, servedBathymetryArchives, servedTerrainArchives } from "./routes/archive";
 import type { LandsSources } from "@topostack/data-contracts/land-tiles";
+import type { GolfSources } from "@topostack/data-contracts/golf-tiles";
 import { MERCATOR_MAX_LATITUDE } from "@topostack/core/project";
 
 interface ManifestSource {
@@ -50,6 +51,10 @@ function landsEntry(sources: LandsSources): ManifestSource {
   return { id: sources.dataset, name: canada ? `${sources.name}; ${canada.name}` : sources.name, url: sources.url, license: canada ? `${sources.license} ${canada.license}` : sources.license, version: sources.padusVersion, archive: "/v1/lands.pmtiles", optional: true, minZoom: sources.minZoom, maxZoom: sources.maxZoom };
 }
 
+function golfEntry(sources: GolfSources): ManifestSource {
+  return { id: sources.dataset, name: sources.name, url: sources.url, license: sources.license, version: sources.osmDate, archive: "/v1/golf.pmtiles", optional: true, minZoom: sources.minZoom, maxZoom: sources.maxZoom };
+}
+
 export async function buildManifest(env: Env) {
   const aviation = await currentAviationRelease(env);
   const terrainSources = servedTerrainArchives(env.ENVIRONMENT);
@@ -71,6 +76,7 @@ export async function buildManifest(env: Env) {
       { name: "OpenStreetMap contributors", url: "https://www.openstreetmap.org/copyright", license: "ODbL" },
       ...(aviation ? [aviationEntry(aviation)] : []),
       landsEntry(landsSources),
+      golfEntry(golfSources),
     ] satisfies ManifestSource[],
   };
 }

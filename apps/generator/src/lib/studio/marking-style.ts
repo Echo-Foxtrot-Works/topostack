@@ -1,9 +1,9 @@
-import { isRailClass, aviationStroke, landStroke, type LineStyleV1, type OperationPath } from "@topostack/core";
+import { isRailClass, aviationStroke, golfStroke, landStroke, type LineStyleV1, type OperationPath } from "@topostack/core";
 
 /** The visual class a marking is drawn with, shared by the 2D, engraving, and 3D previews. */
-export type MarkingStyleKey = "score" | "major-road" | "local-road" | "trail" | "rail" | "covered-rail" | "boundary" | "grid" | "aviation" | "aviation-dashed" | "special-use" | "land" | "building" | "engrave";
+export type MarkingStyleKey = "score" | "major-road" | "local-road" | "trail" | "rail" | "covered-rail" | "boundary" | "grid" | "aviation" | "aviation-dashed" | "special-use" | "land" | "golf" | "building" | "engrave";
 
-type StyledMarking = Pick<OperationPath, "operation" | "kind" | "transportationClass" | "aviationClass" | "landClass">;
+type StyledMarking = Pick<OperationPath, "operation" | "kind" | "transportationClass" | "aviationClass" | "landClass" | "golfKind">;
 
 export function markingStyleKey(marking: StyledMarking): MarkingStyleKey {
   if (marking.operation === "score") return "score";
@@ -15,6 +15,7 @@ export function markingStyleKey(marking: StyledMarking): MarkingStyleKey {
   if (marking.kind === "boundary") return "boundary";
   if (marking.kind === "building") return "building";
   if (marking.kind === "land") return "land";
+  if (marking.kind === "golf") return "golf";
   if (marking.kind === "grid") return "grid";
   return "engrave";
 }
@@ -34,6 +35,7 @@ export const MARKING_COLORS: Record<MarkingStyleKey, string> = {
   "aviation-dashed": "#27415f",
   "special-use": "#5e2f5a",
   land: "#3d5a2c",
+  golf: "#2f6b3a",
   engrave: "#2b2119",
 };
 
@@ -41,8 +43,8 @@ export function markingColor(marking: StyledMarking): string {
   return MARKING_COLORS[markingStyleKey(marking)];
 }
 
-export function markingCap(marking: Pick<OperationPath, "kind" | "transportationClass">, style: LineStyleV1) {
-  if (isRailClass(marking.transportationClass) || marking.kind === "grid") return "round";
+export function markingCap(marking: Pick<OperationPath, "kind" | "transportationClass" | "golfKind">, style: LineStyleV1) {
+  if (isRailClass(marking.transportationClass) || marking.kind === "grid" || marking.kind === "golf") return "round";
   return marking.kind === "road" ? style.roadCap : undefined;
 }
 
@@ -53,7 +55,8 @@ function trailDash(style: LineStyleV1): string | undefined {
 }
 
 /** SVG `stroke-dasharray` in millimetres, or undefined for a solid line. */
-export function markingDash(marking: Pick<OperationPath, "kind" | "transportationClass" | "aviationClass" | "landClass">, style: LineStyleV1): string | undefined {
+export function markingDash(marking: Pick<OperationPath, "kind" | "transportationClass" | "aviationClass" | "landClass" | "golfKind">, style: LineStyleV1): string | undefined {
+  if (marking.kind === "golf" && marking.golfKind) return golfStroke(marking.golfKind, style).dash?.join(" ");
   if (marking.kind === "aviation" && marking.aviationClass) return aviationStroke(marking.aviationClass, style).dash?.join(" ");
   if (marking.kind === "land" && marking.landClass) return landStroke(marking.landClass, style).dash?.join(" ");
   if (marking.kind === "boundary") return `${Math.max(style.boundaryMm * 8, 1.6)} ${Math.max(style.boundaryMm * 5, 1)}`;

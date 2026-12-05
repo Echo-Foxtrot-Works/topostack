@@ -1,5 +1,6 @@
 import { aviationRequested } from "./aviation.js";
 import { landLinesRequested } from "./lands.js";
+import { golfRequested } from "./golf.js";
 import { BUILDING_MIN_ZOOM, LAND_CLASSES, type LandClass, type ProjectConfigV1 } from "../types.js";
 
 /** The land classes a project needs loaded: those it paints (layered models only) and those it engraves. */
@@ -14,7 +15,7 @@ export function buildingOutlinesEnabled(config: ProjectConfigV1): boolean {
 }
 
 /** Source capabilities required by both generation and fabrication exports. */
-export function sourceRequirements(config: ProjectConfigV1): { vectors: boolean; lakes: boolean; water: boolean; aviation: boolean; airspace: boolean; lands: boolean } {
+export function sourceRequirements(config: ProjectConfigV1): { vectors: boolean; lakes: boolean; water: boolean; aviation: boolean; airspace: boolean; lands: boolean; golf: boolean } {
   const lakes = config.outputMode === "stack" && config.showWaterDepth;
   // Water outlines are wanted for drawing, for carving, or for windowing a
   // paint stencil - any of which needs the vector water layer fetched.
@@ -25,5 +26,6 @@ export function sourceRequirements(config: ProjectConfigV1): { vectors: boolean;
     airspace: config.outputMode === "stack" && Boolean(config.airspaceStack),
     // Public land outlines for windowing a paint stencil (layered models) or engraving boundaries.
     lands: landClassesNeeded(config).length > 0 && (config.outputMode === "stack" || landLinesRequested(config)),
+    golf: golfRequested(config),
   };
 }

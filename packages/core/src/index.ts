@@ -51,6 +51,7 @@ export { waterPatternStrokes } from "./water/water-pattern.js";
 export { exportBlockMessage, exportBlockReason, type ExportBlock } from "./export/export-policy.js";
 export { buildingOutlinesEnabled, landClassesNeeded, sourceRequirements } from "./pipeline/source-requirements.js";
 export { landStroke, type LandStroke } from "./pipeline/lands.js";
+export { golfStroke, type GolfStroke } from "./pipeline/golf.js";
 export { AVIATION_DATA_DETAILS, NO_AVIATION, aviationClassEnabled, aviationRequested, aviationStroke, type AviationAltitudeCandidate, type AviationLabelCandidate, type AviationStroke, type AviationSymbolBox } from "./pipeline/aviation.js";
 export { minimumCaliperWidth } from "./primitives/convex-hull.js";
 export { cropBoundary, cropRadiusMm } from "./primitives/crop.js";

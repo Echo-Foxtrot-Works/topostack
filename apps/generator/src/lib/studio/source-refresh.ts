@@ -20,6 +20,8 @@ export interface SourceRefreshDependencies {
   loadAirspace: (bounds: SourceBundleV1["bounds"], zoom: number, config: ProjectConfigV1, signal?: AbortSignal) => Promise<Pick<SourceBundleV1, "airspaceVolumes" | "airspaceStatus" | "airspaceCycle">>;
   /** Never throws: a failed load comes back without areas, as status "unavailable". */
   loadLands: (bounds: SourceBundleV1["bounds"], zoom: number, config: ProjectConfigV1, signal?: AbortSignal) => Promise<Pick<SourceBundleV1, "landAreas" | "landsStatus" | "landsVersion" | "landsSources" | "landsAttribution">>;
+  /** Never throws: a failed load comes back without features, as status "unavailable". */
+  loadGolf: (bounds: SourceBundleV1["bounds"], zoom: number, config: ProjectConfigV1, signal?: AbortSignal) => Promise<Pick<SourceBundleV1, "golfFeatures" | "golfStatus" | "golfDataset">>;
   /** The whole zoom `loadTerrain` gives the same loaders. */
   dataZoom: (zoom: number) => number;
 }
@@ -36,6 +38,7 @@ export function resizeSource(source: SourceBundleV1, from: ProjectConfigV1, to: 
     ...(source.aviationMarkings ? { aviationMarkings: source.aviationMarkings.map((marking) => ({ ...marking, points: scalePoints(marking.points) })) } : {}),
     ...(source.airspaceVolumes ? { airspaceVolumes: source.airspaceVolumes.map((volume) => ({ ...volume, polygons: volume.polygons.map((polygon) => ({ outer: scalePoints(polygon.outer), holes: polygon.holes.map(scalePoints) })) })) } : {}),
     ...(source.landAreas ? { landAreas: source.landAreas.map((area) => ({ ...area, polygons: area.polygons.map((polygon) => ({ outer: scalePoints(polygon.outer), holes: polygon.holes.map(scalePoints) })) })) } : {}),
+    ...(source.golfFeatures ? { golfFeatures: source.golfFeatures.map((feature) => ({ ...feature, ...(feature.polygons ? { polygons: feature.polygons.map((polygon) => ({ outer: scalePoints(polygon.outer), holes: polygon.holes.map(scalePoints) })) } : {}), ...(feature.points ? { points: scalePoints(feature.points) } : {}) })) } : {}),
     ...(source.waterAreas ? { waterAreas: source.waterAreas.map(scaleArea) } : {}),
     ...(source.preChartLakeAreas ? { preChartLakeAreas: source.preChartLakeAreas.map(scaleArea) } : {}),
     ...(source.inlandWaterAreas ? { inlandWaterAreas: source.inlandWaterAreas.map((polygon) => ({ outer: scalePoints(polygon.outer), holes: polygon.holes.map(scalePoints) })) } : {}),
@@ -91,6 +94,8 @@ export function markStaleSourceData(source: SourceBundleV1, patch: Partial<Proje
       next = { ...next, landAreas: undefined, landsStatus: undefined, landsVersion: undefined, landsSources: undefined, landsAttribution: undefined };
     }
   }
+  // Golf areas are filtered at finished size.
+  if (sizeFilterChanged && source.golfFeatures) next = { ...next, golfFeatures: undefined, golfStatus: undefined, golfDataset: undefined };
   // Using or dropping a depth chart changes which depths a lake carves, so the
   // lake depths are loaded again rather than reused from before the change.
   if ("userDepthCharts" in patch) next = { ...next, bathymetryStatus: undefined };
@@ -101,7 +106,7 @@ export async function refreshRequiredMapData(source: SourceBundleV1, config: Pro
   if (source.sourceKind !== "real") return source;
   const { loadVectorMarkings, loadLakeAreas, loadSurveyedLakeDepths, applySurveyProvenance, resolveLakeOutlines, assembleWater } = deps;
   const zoom = deps.dataZoom(config.location.zoom);
-  const { lakes: usesWaterDepth, vectors: needsVectors, water: usesWaterAreas, aviation: needsAviation, airspace: needsAirspace, lands: needsLands } = sourceRequirements(config);
+  const { lakes: usesWaterDepth, vectors: needsVectors, water: usesWaterAreas, aviation: needsAviation, airspace: needsAirspace, lands: needsLands, golf: needsGolf } = sourceRequirements(config);
   let next = source;
   let inland = source.inlandWaterAreas ?? [];
   let ocean = (source.waterAreas ?? []).filter((area) => area.kind === "ocean").map((area) => area.polygon);
@@ -162,6 +167,13 @@ export async function refreshRequiredMapData(source: SourceBundleV1, config: Pro
     const lands = await deps.loadLands(source.bounds, zoom, config, signal);
     signal.throwIfAborted();
     next = { ...next, ...lands };
+  }
+
+  // Empty features away from any course are also complete.
+  if (needsGolf && (!source.golfFeatures || source.golfStatus === "partial" || source.golfStatus === "unavailable")) {
+    const golf = await deps.loadGolf(source.bounds, zoom, config, signal);
+    signal.throwIfAborted();
+    next = { ...next, ...golf };
   }
 
   if (usesWaterAreas && next.lakeDataStatus !== "available") {

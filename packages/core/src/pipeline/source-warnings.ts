@@ -85,6 +85,23 @@ export function addSourceWarnings({ config, source, usesWaterDepth, warnings, av
       messageKey: "landsFromOpenStreetMap",
     });
   }
+  if (sourceRequirements(config).golf) {
+    if (source.golfStatus === "partial") warnings.push({
+      code: "GOLF_DATA_PARTIAL",
+      message: "The golf feature limit was reached, so some fairways, greens or bunkers may be missing. Narrow the map area.",
+      messageKey: "golfDataPartial",
+    });
+    if (source.golfStatus === "unavailable" || source.golfStatus === undefined) warnings.push({
+      code: "GOLF_DATA_UNAVAILABLE",
+      message: "Golf course data is unavailable. This project cannot be exported until the data is restored or Golf courses is turned off.",
+      messageKey: "golfDataUnavailable",
+    });
+    if (source.golfStatus === "not-covered") warnings.push({
+      code: "GOLF_NOT_COVERED",
+      message: "The golf course archive does not cover this area yet, so it has no golf detail.",
+      messageKey: "golfNotCovered",
+    });
+  }
   if (source.lakeDataStatus === "unavailable" && usesWaterDepth) warnings.push({
     code: "LAKE_DATA_UNAVAILABLE",
     message: "Lake depth data is unavailable. Disable water depth or regenerate after the service is restored before exporting.",

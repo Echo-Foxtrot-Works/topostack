@@ -2,7 +2,8 @@ import type { GeoBounds } from "@topostack/core/project";
 import type { SurveySource, TerrainSource } from "@topostack/data-contracts/source-catalog";
 import { aviationCovers, type AviationSources } from "@topostack/data-contracts/aviation-tiles";
 import { landSourcesCovering, type LandsSources } from "@topostack/data-contracts/land-tiles";
-import { aviationSources, landsSources, servedBathymetryArchives, servedTerrainArchives } from "../routes/archive";
+import { golfCovers, type GolfSources } from "@topostack/data-contracts/golf-tiles";
+import { aviationSources, golfSources, landsSources, servedBathymetryArchives, servedTerrainArchives } from "../routes/archive";
 
 /** Candidate sources for a crop. This lookup compares registered extents without reading tiles. */
 export interface AreaCoverage {
@@ -19,6 +20,8 @@ export interface AreaCoverage {
   aviation: { name: string; nasrCycle: string; license: string } | null;
   /** PAD-US and CPCAD candidates selected by their registered search regions. */
   publicLands: Array<{ name: string; version: string; license: string }>;
+  /** The golf archive when the crop touches a region it was built for. */
+  golf: { name: string; version: string; license: string } | null;
   notes: string[];
 }
 
@@ -47,6 +50,7 @@ export function areaCoverage(bounds: GeoBounds, sources: {
   surveys?: ReadonlyArray<{ source: SurveySource }>;
   aviation?: AviationSources;
   lands?: LandsSources;
+  golf?: GolfSources;
 } = {}): AreaCoverage {
   const copies = worldCopies(bounds);
   const touching = (sources.terrain ?? servedTerrainArchives()).filter(({ source }) => copies.some((copy) => intersects(source, copy)))
@@ -63,6 +67,8 @@ export function areaCoverage(bounds: GeoBounds, sources: {
     ...(touched.has("padus") ? [{ name: registration.name, version: registration.padusVersion, license: registration.license }] : []),
     ...(touched.has("cpcad") && registration.canada ? [{ name: registration.canada.name, version: registration.canada.date, license: registration.canada.license }] : []),
   ];
+  const golfRegistration = sources.golf ?? golfSources;
+  const golf = golfCovers(golfRegistration, bounds) ? { name: golfRegistration.name, version: golfRegistration.dataset, license: golfRegistration.license } : null;
   const notes = [
     ocean.length
       ? `${ocean.map(({ name }) => name).join(" and ")} can supply sea floor elevations where it has valid samples. Lakes use survey or modeled depths.`
@@ -77,6 +83,7 @@ export function areaCoverage(bounds: GeoBounds, sources: {
     roadsAndWater: "OpenStreetMap via Protomaps, up to zoom 12. Local mapping and generalization affect detail.",
     aviation,
     publicLands,
+    golf,
     notes,
   };
 }
