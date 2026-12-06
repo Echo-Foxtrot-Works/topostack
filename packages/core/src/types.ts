@@ -815,12 +815,27 @@ export interface GolfFeatureV1 {
 }
 
 /** Golf course detail engraved on the model. */
+/**
+ * How a course is drawn. `yardage` reads like a yardage book: solid greens
+ * and tees, mowing stripes, water ripples. `clean` is smooth outlines only.
+ */
+export const GOLF_STYLES = ["yardage", "clean"] as const;
+export type GolfStyle = (typeof GOLF_STYLES)[number];
+
+/** Play lines, hole numbers, pins and sand: on in a fresh yardage-book course, off in a fresh clean one. */
+export function golfDetailDefaults(style: GolfStyle): Omit<GolfDetailsV1, "style"> {
+  const on = style === "yardage";
+  return { holes: on, holeNumbers: on, pins: on, bunkerTexture: on };
+}
+
 export interface GolfDetailsV1 {
+  /** Projects saved before there was a choice are `yardage`. */
+  style: GolfStyle;
   /** Dashed play lines from tee to green. */
   holes: boolean;
   /** The hole number behind each numbered tee. Projects saved before it was its own switch follow `holes`. */
   holeNumbers: boolean;
-  /** The cup on each green: a dot left clear of the green's fill. Projects saved before it was its own switch follow `holes`. */
+  /** The cup on each green: a dot left clear of a yardage-book green's fill, or a ring on a clean one. Projects saved before it was its own switch follow `holes`. */
   pins: boolean;
   /** A stippled dot grid inside each bunker, so sand reads apart from turf. */
   bunkerTexture: boolean;

@@ -107,11 +107,13 @@ function golfSummary(ir: GeometryIRV1, config: ProjectConfigV1): string {
   const parts = [
     `fairway, tee, bunker and water hazard outlines ${format(outline)} mm`,
     `greens ${format(golfStroke("green", config.lineStyle).widthMm)} mm`,
-    "greens and tees engraved solid on the fill layer",
-    `mowing stripes and water ripples ${format(golfStroke("fairway-stripes", config.lineStyle).widthMm)} mm`,
+    ...(golf.style === "clean" ? [] : [
+      "greens and tees engraved solid on the fill layer",
+      `mowing stripes and water ripples ${format(golfStroke("fairway-stripes", config.lineStyle).widthMm)} mm`,
+    ]),
     "dotted cart paths",
     ...(golf.holes ? ["dashed play lines"] : []),
-    ...(golf.pins ? ["cups left clear in the greens"] : []),
+    ...(golf.pins ? [golf.style === "clean" ? "pins as rings" : "cups left clear in the greens"] : []),
     ...(golf.holeNumbers ? ["hole numbers"] : []),
     ...(golf.bunkerTexture ? ["stippled sand in bunkers"] : []),
   ];

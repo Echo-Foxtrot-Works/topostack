@@ -1,4 +1,4 @@
-import { AIRSPACE_STACK_FORMS, AIRSPACE_STACK_LIMITS, AIRSPACE_STACK_TINTS, DEFAULT_PLAQUE_SIZE_MM, DEFAULT_PROJECT, LAND_CLASSES, PAINT_REGION_KINDS, MAP_MARKER_SIZE_MM, MARKER_SYMBOLS, MAX_CUSTOM_DATA_NAME_LENGTH, MAX_PROJECT_DIMENSION_MM, MAX_PROJECT_NAME_LENGTH, MAX_VERTICAL_EXAGGERATION, MIN_VERTICAL_EXAGGERATION, MIN_WORK_AREA_MM, northArrowMaximumMm, PLAQUE_MAX_LINE_LENGTH, PLAQUE_MAX_LINES, type AirspaceRodSettingsV1, type AirspaceStackForm, type AirspaceStackSettingsV1, type AirspaceStackTint, type AviationDetailsV1, type BuiltInMarkerSymbol, type CropShape, type GeoBounds, type GeoPoint, type GolfDetailsV1, type LandClass, type LandsDetailsV1, type MapMarkerV1, type PaintRegionKind, type ProjectConfigV1, type UnitSystem } from "../types.js";
+import { AIRSPACE_STACK_FORMS, GOLF_STYLES, golfDetailDefaults, AIRSPACE_STACK_LIMITS, AIRSPACE_STACK_TINTS, DEFAULT_PLAQUE_SIZE_MM, DEFAULT_PROJECT, LAND_CLASSES, PAINT_REGION_KINDS, MAP_MARKER_SIZE_MM, MARKER_SYMBOLS, MAX_CUSTOM_DATA_NAME_LENGTH, MAX_PROJECT_DIMENSION_MM, MAX_PROJECT_NAME_LENGTH, MAX_VERTICAL_EXAGGERATION, MIN_VERTICAL_EXAGGERATION, MIN_WORK_AREA_MM, northArrowMaximumMm, PLAQUE_MAX_LINE_LENGTH, PLAQUE_MAX_LINES, type AirspaceRodSettingsV1, type AirspaceStackForm, type AirspaceStackSettingsV1, type AirspaceStackTint, type AviationDetailsV1, type BuiltInMarkerSymbol, type CropShape, type GeoBounds, type GeoPoint, type GolfDetailsV1, type GolfStyle, type LandClass, type LandsDetailsV1, type MapMarkerV1, type PaintRegionKind, type ProjectConfigV1, type UnitSystem } from "../types.js";
 import { fnv1aHex, stableStringify } from "../primitives/hash.js";
 import { DEFAULT_AIRSPACE_STACK } from "../pipeline/airspace-settings.js";
 import { boundsAround, boundsForProject, coverBounds, isMercatorBounds, MERCATOR_MAX_LATITUDE, wrapLongitude, zoomForBounds } from "./bounds.js";
@@ -55,13 +55,15 @@ export interface ProjectRequestAirspaceStack {
  * it, only the fields given change. `false` in its place turns it off.
  */
 export interface ProjectRequestGolf {
-  /** Dashed play lines from tee to green (default true). */
+  /** `yardage` (default): solid greens and tees, mowing stripes, water ripples. `clean`: smooth outlines only. */
+  style?: GolfStyle;
+  /** Dashed play lines from tee to green (default: on for yardage, off for clean). */
   holes?: boolean;
-  /** The hole number behind each tee (default: `holes` when it is given, else true). */
+  /** The hole number behind each tee (default: `holes` when it is given, else as for `holes`). */
   holeNumbers?: boolean;
-  /** The cup on each green, a dot left clear of the green's fill (default: `holes` when it is given, else true). */
+  /** The cup on each green (default: `holes` when it is given, else as for `holes`). */
   pins?: boolean;
-  /** Stippled sand inside bunkers (default true). */
+  /** Stippled sand inside bunkers (default: on for yardage, off for clean). */
   bunkerTexture?: boolean;
 }
 
@@ -331,29 +333,33 @@ function publicLandsValue(value: unknown, issues: Issues): ProjectRequestPublicL
 }
 
 /**
- * Unset fields keep the design's value, or are on for a design without golf.
- * Numbers and pins used to come with play lines, so a request that names only
- * `holes` sets all three.
+ * Unset fields keep the design's value. On a design without golf, or when the
+ * style changes, they take the style's defaults (all on for the yardage book,
+ * all off for clean). Numbers and pins used to come with play lines, so a
+ * request that names only `holes` sets all three.
  */
 function golfPatch(current: GolfDetailsV1 | undefined, change: ProjectRequestGolf): GolfDetailsV1 {
-  const holes = change.holes ?? current?.holes ?? true;
+  const style = change.style ?? current?.style ?? "yardage";
+  const base = current && current.style === style ? current : golfDetailDefaults(style);
   return {
-    holes,
-    holeNumbers: change.holeNumbers ?? change.holes ?? current?.holeNumbers ?? true,
-    pins: change.pins ?? change.holes ?? current?.pins ?? true,
-    bunkerTexture: change.bunkerTexture ?? current?.bunkerTexture ?? true,
+    style,
+    holes: change.holes ?? base.holes,
+    holeNumbers: change.holeNumbers ?? change.holes ?? base.holeNumbers,
+    pins: change.pins ?? change.holes ?? base.pins,
+    bunkerTexture: change.bunkerTexture ?? base.bunkerTexture,
   };
 }
 
 function golfValue(value: unknown, issues: Issues): ProjectRequestGolf | false | undefined {
   if (value === false) return false;
-  if (!isRecord(value)) return issues.add("golf", "Must be false, or an object with holes, holeNumbers, pins and bunkerTexture.");
-  unknownKeys(value, ["holes", "holeNumbers", "pins", "bunkerTexture"], "golf", issues);
-  const flag = (key: keyof ProjectRequestGolf) => {
+  if (!isRecord(value)) return issues.add("golf", "Must be false, or an object with style, holes, holeNumbers, pins and bunkerTexture.");
+  unknownKeys(value, ["style", "holes", "holeNumbers", "pins", "bunkerTexture"], "golf", issues);
+  const style = value.style === undefined ? undefined : GOLF_STYLES.includes(value.style as GolfStyle) ? value.style as GolfStyle : issues.add("golf.style", `Must be one of ${GOLF_STYLES.join(", ")}.`);
+  const flag = (key: Exclude<keyof ProjectRequestGolf, "style">) => {
     if (value[key] === undefined) return undefined;
     return typeof value[key] === "boolean" ? value[key] : issues.add(`golf.${key}`, "Must be true or false.");
   };
-  return defined({ holes: flag("holes"), holeNumbers: flag("holeNumbers"), pins: flag("pins"), bunkerTexture: flag("bunkerTexture") });
+  return defined({ style, holes: flag("holes"), holeNumbers: flag("holeNumbers"), pins: flag("pins"), bunkerTexture: flag("bunkerTexture") });
 }
 
 function laserValue(value: unknown, issues: Issues): ProjectRequestLaser | undefined {

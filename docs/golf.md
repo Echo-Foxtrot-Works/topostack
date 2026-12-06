@@ -1,6 +1,6 @@
 # Golf course data
 
-The studio can engrave golf courses drawn like a yardage book: smooth fairway, green, tee, bunker and water hazard outlines, greens and tees engraved solid, mowing stripes across fairways, ripples inside water hazards and dotted cart paths. Dashed play lines, hole numbers, the cup on each green (a dot left clear of its fill) and stippled sand in bunkers each have their own switch. The features come from OpenStreetMap's `golf=*` and `leisure=golf_course` tags (© OpenStreetMap contributors, ODbL), built into the project's own archive because neither basemap we read keeps them apart: Protomaps stops at zoom 12 with no golf kinds, and OpenFreeMap merges greens, fairways and tees into `grass`. The feasibility measurements are in [reports/golf-spike-2026-12-05.md](reports/golf-spike-2026-12-05.md).
+The studio can engrave golf courses in two styles. Both draw smooth fairway, green, tee, bunker and water hazard outlines and dotted cart paths. The yardage book (the default) adds greens and tees engraved solid, mowing stripes across fairways and ripples inside water hazards; clean stops at the outlines. Dashed play lines, hole numbers, pins and stippled sand in bunkers each have their own switch, on by default in the yardage book and off in clean. The features come from OpenStreetMap's `golf=*` and `leisure=golf_course` tags (© OpenStreetMap contributors, ODbL), built into the project's own archive because neither basemap we read keeps them apart: Protomaps stops at zoom 12 with no golf kinds, and OpenFreeMap merges greens, fairways and tees into `grass`. The feasibility measurements are in [reports/golf-spike-2026-12-05.md](reports/golf-spike-2026-12-05.md).
 
 Detail is as complete as each course is mapped, and decorative, not survey-grade.
 
@@ -33,9 +33,10 @@ Rough and the course outline are in the archive but not engraved, because at mod
 [`packages/core/src/pipeline/golf.ts`](../packages/core/src/pipeline/golf.ts) turns the features into marks:
 
 - Every area outline gets two passes of Chaikin corner cutting. Where the loader cut an area at the crop, the runs between crop-edge vertices are smoothed with their ends held, so the cut stays straight. Play lines stay straight.
-- Greens and tees are filled areas. Routing clips each fill to the part of every layer the layers above leave showing, so a fill stays closed where a step edge crosses it. Exports put fills on the engrave fill layer (LightBurn's Fill mode). A pin that lands well inside a green becomes a hole in the fill; any other pin is drawn as a ring.
-- Fairways get mowing stripes: bands across the fairway's long axis (from the covariance of its outline), with every other band shaded by fine lines that stop short of the outline and of any bunker or green inside.
-- Water hazards get two rings offset inward from the shore.
+- In the yardage-book style, greens and tees are filled areas. Routing clips each fill to the part of every layer the layers above leave showing, so a fill stays closed where a step edge crosses it. Exports put fills on the engrave fill layer (LightBurn's Fill mode). A pin that lands well inside a green becomes a hole in the fill; any other pin is drawn as a ring.
+- In the yardage-book style, fairways get mowing stripes: bands across the fairway's long axis (from the covariance of its outline), with every other band shaded by fine lines that stop short of the outline and of any bunker or green inside.
+- In the yardage-book style, water hazards get two rings offset inward from the shore.
+- The clean style draws none of these. Its pins are always rings.
 
 ## Building and provisioning
 

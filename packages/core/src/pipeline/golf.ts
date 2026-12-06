@@ -3,11 +3,13 @@ import { offsetPolygons } from "../primitives/offset.js";
 import { DEFAULT_GOLF_WIDTH_MM, type GolfFeatureV1, type GolfLineKind, type LineStyleV1, type MarkingFeature, type Point2D, type Polygon2D, type ProjectConfigV1 } from "../types.js";
 
 /**
- * Golf courses drawn like a yardage book: smooth outlines, greens and tees
- * engraved solid with a clear dot for the cup, mowing stripes across
- * fairways, ripples inside water hazards and, optionally, stippled sand,
- * dashed play lines and hole numbers. Like public land, everything lies on
- * the ground wherever it is, so routing drapes it over every layer.
+ * Golf courses in one of two styles. Both draw smooth outlines and dotted
+ * cart paths. The yardage book adds greens and tees engraved solid with a
+ * clear dot for the cup, mowing stripes across fairways and ripples inside
+ * water hazards; the clean style stops at the outlines. Stippled sand, dashed
+ * play lines, hole numbers and pins are switched on their own in either.
+ * Like public land, everything lies on the ground wherever it is, so routing
+ * drapes it over every layer.
  */
 
 export function golfRequested(config: Pick<ProjectConfigV1, "golf">): boolean {
@@ -87,7 +89,8 @@ export function golfFeatures(features: readonly GolfFeatureV1[], config: GolfCon
   const onCropEdge = cropEdge(config);
   const smooth = (polygon: Polygon2D): Polygon2D => ({ outer: smoothRing(polygon.outer, onCropEdge), holes: polygon.holes.map((hole) => smoothRing(hole, onCropEdge)) });
   const width = config.lineStyle.golfMm ?? DEFAULT_GOLF_WIDTH_MM;
-  // Cups are cut out of the green they sit on; one that lands on no green is drawn as a ring.
+  const yardage = golf.style !== "clean";
+  // Cups are cut out of the solid green they sit on; any other pin is drawn as a ring.
   const pins = golf.pins ? features.filter((feature) => feature.kind === "pin" && feature.points?.[0]).map((feature) => ({ id: feature.id, center: feature.points![0]!, used: false })) : [];
   for (const feature of features) {
     let index = 0;
@@ -101,15 +104,15 @@ export function golfFeatures(features: readonly GolfFeatureV1[], config: GolfCon
         polygon.holes.forEach((hole, holeIndex) => {
           if (perimeter(hole) >= minPerimeter && !drawnOutline(raw.holes[holeIndex]!, feature.id)) lines.push(line(closed(hole)));
         });
-        if (FILLED.has(feature.kind)) {
+        if (yardage && FILLED.has(feature.kind)) {
           const cups = feature.kind === "green" ? pins.filter((pin) => !pin.used && cupFits(pin.center, polygon)).map((pin) => {
             pin.used = true;
             return circle(pin.center, PIN_RADIUS_MM).reverse();
           }) : [];
           fills.push({ id: `golf-${feature.id}-fill-${polygonIndex}`, golfKind: feature.kind, polygon: { outer: closed(polygon.outer), holes: [...polygon.holes.map(closed), ...cups] } });
         }
-        if (feature.kind === "fairway") for (const stripe of mowingStripes(polygon, width)) lines.push(line(stripe, "fairway-stripes"));
-        if (feature.kind === "water_hazard") for (const ripple of ripples(polygon, width)) lines.push(line(ripple, "water-ripples"));
+        if (yardage && feature.kind === "fairway") for (const stripe of mowingStripes(polygon, width)) lines.push(line(stripe, "fairway-stripes"));
+        if (yardage && feature.kind === "water_hazard") for (const ripple of ripples(polygon, width)) lines.push(line(ripple, "water-ripples"));
         if (feature.kind === "bunker" && golf.bunkerTexture) {
           for (const dot of stipple(polygon, golfStroke("bunker-texture", config.lineStyle).widthMm)) lines.push(line(dot, "bunker-texture"));
         }

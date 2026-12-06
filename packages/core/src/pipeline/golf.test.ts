@@ -8,8 +8,8 @@ import { DEFAULT_PROJECT, type GolfDetailsV1, type GolfFeatureV1, type Point2D }
 const square = (half: number, cx = 0, cy = 0): Point2D[] => [
   { x: cx - half, y: cy - half }, { x: cx + half, y: cy - half }, { x: cx + half, y: cy + half }, { x: cx - half, y: cy + half }, { x: cx - half, y: cy - half },
 ];
-const allOn: GolfDetailsV1 = { holes: true, holeNumbers: true, pins: true, bunkerTexture: true };
-const allOff: GolfDetailsV1 = { holes: false, holeNumbers: false, pins: false, bunkerTexture: false };
+const allOn: GolfDetailsV1 = { style: "yardage", holes: true, holeNumbers: true, pins: true, bunkerTexture: true };
+const allOff: GolfDetailsV1 = { style: "yardage", holes: false, holeNumbers: false, pins: false, bunkerTexture: false };
 const config = { ...DEFAULT_PROJECT, golf: allOn };
 const features: GolfFeatureV1[] = [
   { id: "w1", kind: "green", polygons: [{ outer: square(3), holes: [] }] },
@@ -67,6 +67,27 @@ describe("golf features", () => {
     expect(golfFeatures(features, { ...config, golf: { ...allOn, pins: false } }).fills.find((fill) => fill.golfKind === "green")!.polygon.holes).toHaveLength(0);
     expect(kindsOf(allOff)).not.toContain("bunker-texture");
     expect(kindsOf(allOff)).not.toContain("hole");
+  });
+
+  it("draws the clean style as smooth outlines only", () => {
+    const fairway: GolfFeatureV1 = { id: "w7", kind: "fairway", polygons: [{ outer: [{ x: -30, y: -5 }, { x: 30, y: -5 }, { x: 30, y: 5 }, { x: -30, y: 5 }, { x: -30, y: -5 }], holes: [] }] };
+    const water: GolfFeatureV1 = { id: "w8", kind: "water_hazard", polygons: [{ outer: square(6, 0, 40), holes: [] }] };
+    const clean = { ...config, golf: { ...allOff, style: "clean" as const } };
+    const { lines, fills, labels } = golfFeatures([...features, fairway, water], clean);
+    expect(fills).toEqual([]);
+    expect(labels).toEqual([]);
+    expect([...new Set(lines.map((line) => line.golfKind))].sort()).toEqual(["bunker", "fairway", "green", "water_hazard"]);
+    // Smoothing is the same in both styles.
+    const green = (golf: GolfDetailsV1) => golfFeatures(features, { ...config, golf }).lines.find((line) => line.golfKind === "green")!.points;
+    expect(green({ ...allOff, style: "clean" })).toEqual(green(allOff));
+  });
+
+  it("draws a clean course's pins as rings, with nothing to cut a cup into", () => {
+    const { lines, fills } = golfFeatures(features, { ...config, golf: { ...allOn, style: "clean" } });
+    expect(fills).toEqual([]);
+    expect(lines.filter((line) => line.golfKind === "pin").map((line) => line.id)).toEqual(["golf-n5-0"]);
+    expect(lines.map((line) => line.golfKind)).toContain("hole");
+    expect(lines.map((line) => line.golfKind)).toContain("bunker-texture");
   });
 
   it("rounds an area's corners into curves", () => {
@@ -136,10 +157,11 @@ describe("golf features", () => {
   });
 
   it("reads a project saved when one switch drew play lines, pins and numbers", () => {
-    expect(parseProject({ ...DEFAULT_PROJECT, golf: { holes: true, bunkerTexture: false } }).golf).toEqual({ holes: true, holeNumbers: true, pins: true, bunkerTexture: false });
-    expect(parseProject({ ...DEFAULT_PROJECT, golf: { holes: false, bunkerTexture: true } }).golf).toEqual({ holes: false, holeNumbers: false, pins: false, bunkerTexture: true });
-    expect(parseProject({ ...DEFAULT_PROJECT, golf: { holes: false, holeNumbers: true, pins: false, bunkerTexture: true } }).golf).toEqual({ holes: false, holeNumbers: true, pins: false, bunkerTexture: true });
+    expect(parseProject({ ...DEFAULT_PROJECT, golf: { holes: true, bunkerTexture: false } }).golf).toEqual({ style: "yardage", holes: true, holeNumbers: true, pins: true, bunkerTexture: false });
+    expect(parseProject({ ...DEFAULT_PROJECT, golf: { holes: false, bunkerTexture: true } }).golf).toEqual({ style: "yardage", holes: false, holeNumbers: false, pins: false, bunkerTexture: true });
+    expect(parseProject({ ...DEFAULT_PROJECT, golf: { style: "clean", holes: false, holeNumbers: true, pins: false, bunkerTexture: true } }).golf).toEqual({ style: "clean", holes: false, holeNumbers: true, pins: false, bunkerTexture: true });
     expect(() => parseProject({ ...DEFAULT_PROJECT, golf: { holes: true, pins: "yes" } })).toThrow(/golf.pins/);
+    expect(() => parseProject({ ...DEFAULT_PROJECT, golf: { style: "rangefinder" } })).toThrow(/golf.style/);
   });
 
   it("uses the golf width when one is set, and the default otherwise", () => {
