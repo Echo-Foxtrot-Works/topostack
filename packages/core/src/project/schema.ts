@@ -132,15 +132,18 @@ const PUBLIC_LANDS_SCHEMA: Schema = {
 };
 
 const GOLF_SCHEMA: Schema = {
-  description: "Golf course detail from OpenStreetMap, engraved in either output: fairway, green, tee, bunker and water hazard outlines (greens heavier) and dotted cart paths. Covers only the areas the golf archive has been built for (see check_coverage). false turns it off. On a design that has it, only the fields given change.",
+  description: "Golf course detail from OpenStreetMap, engraved in either output with smooth fairway, green, tee, bunker and water hazard outlines and dotted cart paths. The yardage-book style adds solid greens and tees, mowing stripes across fairways and ripples in water hazards; the clean style is outlines only. Covers only the areas the golf archive has been built for (see check_coverage). false turns it off. On a design that has it, only the fields given change.",
   anyOf: [
     { const: false },
     {
       type: "object",
       additionalProperties: false,
       properties: {
-        holes: { type: "boolean", description: "Dashed play lines from tee to green, with pins and the hole number behind each tee (default true)." },
-        bunkerTexture: { type: "boolean", description: "Stippled sand inside bunkers (default true)." },
+        style: { enum: ["yardage", "clean"], description: "yardage (default): like a yardage book, with solid greens and tees, mowing stripes across fairways and ripples in water hazards. clean: smooth outlines only." },
+        holes: { type: "boolean", description: "Dashed play lines from tee to green (default: on for yardage, off for clean)." },
+        holeNumbers: { type: "boolean", description: "The hole number behind each tee (default: holes when given, else as for holes)." },
+        pins: { type: "boolean", description: "The cup on each green (default: holes when given, else as for holes)." },
+        bunkerTexture: { type: "boolean", description: "Stippled sand inside bunkers (default: on for yardage, off for clean)." },
       },
     },
   ],

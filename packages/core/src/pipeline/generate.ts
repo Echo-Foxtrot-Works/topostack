@@ -270,7 +270,7 @@ function* generationSteps(config: ProjectConfigV1, source: SourceBundleV1, optio
   // Nesting has finished carving cavities, so layer material is final for routing.
   // Boolean unions pay off when many paths repeatedly query a tall stack.
   // Sparse maps and flat engravings keep the cheap original covering sets.
-  const featureCount = source.markings.filter((feature) => markingEnabled(feature, config)).length + context.aviation.lines.length + context.lands.lines.length + context.golf.lines.length + config.customLines.length;
+  const featureCount = source.markings.filter((feature) => markingEnabled(feature, config)).length + context.aviation.lines.length + context.lands.lines.length + context.golf.lines.length + context.golf.fills.length + config.customLines.length;
   const clips = layerClips(layers, !flatEngraving && featureCount * layers.length >= UNION_COVERING_MIN_WORK);
   const paintWindows = flatEngraving ? [] : paintRegions(config, clips, { waterSurfaces, flatWater: flatWaterAreas(context, grid, ladder), cellPitchMm, landAreas: keptLandAreas(source, config) }, fabricationNests, context.warnings);
   // Map detail treats acrylic as the surface it lies on; hidden marks keep the wood `clips`.

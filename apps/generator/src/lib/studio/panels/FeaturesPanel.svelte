@@ -2,7 +2,7 @@
   import { Building2, Flag, Grid3X3, Map as MapIcon, Minus, Square, TrainTrack } from "@lucide/svelte";
   import { ROAD_CAPS, ROAD_STYLES, TRAIL_PATTERNS } from "$lib/studio/options";
   import { LAND_PAINT_OPTIONS, LISTED_LAND_UNITS, PAINT_COLORS, landKindLabel, landUnitLabel, withPaintKind } from "$lib/studio/paint-colors";
-  import { BUILDING_MIN_ZOOM, DEFAULT_BUILDING_WIDTH_MM, DEFAULT_GOLF_WIDTH_MM, landStroke, type GolfDetailsV1, type LandClass, type LandsDetailsV1 } from "@topostack/core";
+  import { BUILDING_MIN_ZOOM, DEFAULT_BUILDING_WIDTH_MM, DEFAULT_GOLF_WIDTH_MM, GOLF_STYLES, golfDetailDefaults, landStroke, type GolfDetailsV1, type GolfStyle, type LandClass, type LandsDetailsV1 } from "@topostack/core";
   import Switch from "$lib/studio/StudioSwitch.svelte";
   import LinePresets from "$lib/studio/panels/LinePresets.svelte";
   import LineWidthField from "$lib/studio/panels/LineWidthField.svelte";
@@ -42,8 +42,10 @@
   /** Golf detail; turning it off drops the setting, as a project that never used it. */
   const golf = $derived(studio.project.golf);
   function updateGolf(patch: Partial<GolfDetailsV1> | undefined): void {
-    void updateMapDetails({ golf: patch && { holes: true, bunkerTexture: true, ...golf, ...patch } });
+    void updateMapDetails({ golf: patch && { style: "yardage", ...golfDetailDefaults("yardage"), ...golf, ...patch } });
   }
+  /** Picking a style starts its play lines, numbers, pins and sand from that style's defaults; each can be switched back. */
+  const chooseGolfStyle = (style: GolfStyle) => updateGolf({ style, ...golfDetailDefaults(style) });
   const golfStatus = $derived(studio.activeSource.golfStatus);
   /** A short sample of the class's dash, drawn at a readable scale. */
   const dashSample = (landClass: LandClass) => landStroke(landClass, { boundaryMm: 0.4 }).dash?.join(" ");
@@ -116,12 +118,20 @@
         <Switch checked={Boolean(golf)} onCheckedChange={(on) => updateGolf(on ? {} : undefined)} aria-label={t("features.golfCourses")}><span class="toggle-label"><Flag size={16} />{t("features.golfCourses")}</span></Switch>
         {#if golf}
           <div class="toggle-settings">
+            <p class="subgroup-heading">{t("features.golfStyle")}</p>
+            <div class="ldt-toggle-group water-pattern-options golf-style-options" role="radiogroup" aria-label={t("features.golfStyle")}>
+              {#each GOLF_STYLES as style}
+                <button type="button" class="ldt-toggle-group__item" role="radio" aria-checked={golf.style === style} data-state={golf.style === style ? "on" : "off"} tabindex={golf.style === style ? 0 : -1} onclick={() => { if (golf.style !== style) chooseGolfStyle(style); }} onkeydown={navigateChoice}>{t(`features.golfStyleOption.${style}` as MessageKey)}</button>
+              {/each}
+            </div>
             <div class="field-stack"><LineWidthField label={t("features.width")} fieldLabel={t("features.golfWidth")} key="golfMm" fallbackMm={DEFAULT_GOLF_WIDTH_MM} /></div>
             <div class="toggle-stack">
               <Switch checked={golf.holes} onCheckedChange={(holes) => updateGolf({ holes })} aria-label={t("features.golfHoles")}><span class="toggle-label">{t("features.golfHoles")}</span></Switch>
+              <Switch checked={golf.holeNumbers} onCheckedChange={(holeNumbers) => updateGolf({ holeNumbers })} aria-label={t("features.golfHoleNumbers")}><span class="toggle-label">{t("features.golfHoleNumbers")}</span></Switch>
+              <Switch checked={golf.pins} onCheckedChange={(pins) => updateGolf({ pins })} aria-label={t("features.golfPins")}><span class="toggle-label">{t("features.golfPins")}</span></Switch>
               <Switch checked={golf.bunkerTexture} onCheckedChange={(bunkerTexture) => updateGolf({ bunkerTexture })} aria-label={t("features.golfBunkerTexture")}><span class="toggle-label">{t("features.golfBunkerTexture")}</span></Switch>
             </div>
-            <small class="depth-note">{golfStatus === "not-covered" ? t("features.golfNotCovered") : golfStatus === "available" && !studio.activeSource.golfFeatures?.length ? t("features.golfNoCourses") : golfStatus === "unavailable" ? t("features.golfUnavailable") : golfStatus === "partial" ? t("features.golfPartial") : t("features.golfNote")}</small>
+            <small class="depth-note">{golfStatus === "not-covered" ? t("features.golfNotCovered") : golfStatus === "available" && !studio.activeSource.golfFeatures?.length ? t("features.golfNoCourses") : golfStatus === "unavailable" ? t("features.golfUnavailable") : golfStatus === "partial" ? t("features.golfPartial") : golf.style === "clean" ? t("features.golfNoteClean") : t("features.golfNote")}</small>
           </div>
         {/if}
       </div>

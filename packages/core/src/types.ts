@@ -794,8 +794,11 @@ export interface LandsDetailsV1 {
  */
 export const GOLF_KINDS = ["course", "fairway", "rough", "green", "tee", "bunker", "water_hazard", "driving_range", "hole", "cartpath", "pin", "hole-number"] as const;
 export type GolfKind = (typeof GOLF_KINDS)[number];
-/** What an engraved golf line draws: an area's outline, a line, or the texture inside a bunker. */
-export type GolfLineKind = GolfKind | "bunker-texture";
+/** Textures drawn inside an area: stippled sand, mowing stripes across fairways, ripples inside water hazards. */
+export const GOLF_TEXTURES = ["bunker-texture", "fairway-stripes", "water-ripples"] as const;
+export type GolfTexture = (typeof GOLF_TEXTURES)[number];
+/** What an engraved golf mark draws: an area's outline or fill, a line, or a texture inside an area. */
+export type GolfLineKind = GolfKind | GolfTexture;
 
 /** One golf feature, projected to model millimetres like every other source feature. */
 export interface GolfFeatureV1 {
@@ -812,9 +815,28 @@ export interface GolfFeatureV1 {
 }
 
 /** Golf course detail engraved on the model. */
+/**
+ * How a course is drawn. `yardage` reads like a yardage book: solid greens
+ * and tees, mowing stripes, water ripples. `clean` is smooth outlines only.
+ */
+export const GOLF_STYLES = ["yardage", "clean"] as const;
+export type GolfStyle = (typeof GOLF_STYLES)[number];
+
+/** Play lines, hole numbers, pins and sand: on in a fresh yardage-book course, off in a fresh clean one. */
+export function golfDetailDefaults(style: GolfStyle): Omit<GolfDetailsV1, "style"> {
+  const on = style === "yardage";
+  return { holes: on, holeNumbers: on, pins: on, bunkerTexture: on };
+}
+
 export interface GolfDetailsV1 {
-  /** Dashed play lines from tee to green, with the hole number at the tee. */
+  /** Projects saved before there was a choice are `yardage`. */
+  style: GolfStyle;
+  /** Dashed play lines from tee to green. */
   holes: boolean;
+  /** The hole number behind each numbered tee. Projects saved before it was its own switch follow `holes`. */
+  holeNumbers: boolean;
+  /** The cup on each green: a dot left clear of a yardage-book green's fill, or a ring on a clean one. Projects saved before it was its own switch follow `holes`. */
+  pins: boolean;
   /** A stippled dot grid inside each bunker, so sand reads apart from turf. */
   bunkerTexture: boolean;
 }

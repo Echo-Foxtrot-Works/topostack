@@ -26,7 +26,7 @@ function context(config: Partial<ProjectConfigV1> = {}, source: Partial<SourceBu
     warnings: [],
     aviation: { lines: [], labels: [], altitudes: [], symbols: [] },
     lands: { lines: [], labels: [] },
-    golf: { lines: [], labels: [] },
+    golf: { lines: [], fills: [], labels: [] },
     ...flags,
   };
 }

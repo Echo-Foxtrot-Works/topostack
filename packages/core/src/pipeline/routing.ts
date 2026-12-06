@@ -9,7 +9,9 @@ import { placeLinearLabel } from "../annotate/label-placement.js";
 import { projectGeoPath } from "../annotate/markers.js";
 import { offsetPolygons } from "../primitives/offset.js";
 import { WATER_INSERT_SHORE_BAND_MM } from "./water-inserts.js";
-import type { ElevationGrid, LayerIR, MarkingFeature, Point2D, Polygon2D, ProjectConfigV1, TransportationClass, WaterInsertIR } from "../types.js";
+import type { ElevationGrid, LayerIR, MarkingFeature, OperationPath, Point2D, Polygon2D, ProjectConfigV1, TransportationClass, WaterInsertIR } from "../types.js";
+import type { GolfFill } from "./golf.js";
+import { markingsWithin } from "./marking-clip.js";
 import type { ElevationLadder, GenerationContext } from "./generation-context.js";
 import type { LayerClip } from "./layer-clips.js";
 
@@ -243,8 +245,24 @@ export function routeMarkings(context: GenerationContext, clips: LayerClip[], la
     if (flatEngraving) routeFlatMarking(config, feature, featureId, clips[0]!, labels, scores.get(feature));
     else routeStackMarking(config, feature, featureId, clips, layers, ladder, labels, excludedFor(feature), scores.get(feature));
   }
-
+  routeGolfFills(context.golf.fills, flatEngraving ? clips.slice(0, 1) : clips, flatEngraving);
   return labels;
+}
+
+/**
+ * Greens and tees are solid areas: each layer engraves the part of a fill on
+ * its own material that the layers above leave showing, as a polygon, so the
+ * fill stays closed where a step edge cuts it.
+ */
+function routeGolfFills(fills: readonly GolfFill[], clips: LayerClip[], flat: boolean): void {
+  if (!fills.length) return;
+  const marks: OperationPath[] = fills.map((fill) => ({ id: fill.id, operation: "engrave", kind: "golf", golfKind: fill.golfKind, points: fill.polygon.outer, holes: fill.polygon.holes, filled: true }));
+  for (const { layer, material, covering } of clips) {
+    // A flat engraving has one face; nothing stacks on it.
+    const onMaterial = markingsWithin(marks, material.polygons, "inside");
+    const visible = flat ? onMaterial : markingsWithin(onMaterial, covering.polygons, "outside");
+    for (const mark of visible) layer.markings.push(flat ? { ...mark, id: `${mark.id}-flat` } : { ...mark, id: `${mark.id}-${layer.index}` });
+  }
 }
 
 export function placeTransportationLabels(config: ProjectConfigV1, labels: TransportationLabelCandidates): number {

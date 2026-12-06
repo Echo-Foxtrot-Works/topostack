@@ -6,7 +6,7 @@ import { offsetClosedRing } from "../primitives/offset.js";
 import { aviationStroke } from "../pipeline/aviation.js";
 import { landStroke } from "../pipeline/lands.js";
 import { golfStroke } from "../pipeline/golf.js";
-import { coveredRailWidthMm, DEFAULT_BUILDING_WIDTH_MM, GOLF_KINDS, LAND_CLASSES, type GolfLineKind, type AviationClass, type LandClass, type LayerIR, type OperationPath, type LineStyleV1, type Point2D } from "../types.js";
+import { coveredRailWidthMm, DEFAULT_BUILDING_WIDTH_MM, GOLF_KINDS, GOLF_TEXTURES, LAND_CLASSES, type GolfLineKind, type AviationClass, type LandClass, type LayerIR, type OperationPath, type LineStyleV1, type Point2D } from "../types.js";
 
 
 export const CUT = "#FE0002";
@@ -26,7 +26,7 @@ export const MAX_EXPORT_PACKAGE_BYTES = 100_000_000;
 /** Engraving groups in output order; `engravingCategory` maps each marking to one. */
 const LAND_CATEGORIES = LAND_CLASSES.map((landClass) => `land-${landClass}` as const);
 // Hole numbers are text, engraved with the other annotations.
-const GOLF_CATEGORIES = [...GOLF_KINDS.filter((kind) => kind !== "hole-number"), "bunker-texture"].map((kind) => `golf-${kind}` as const) as Array<`golf-${GolfLineKind}`>;
+const GOLF_CATEGORIES = [...GOLF_KINDS.filter((kind) => kind !== "hole-number"), ...GOLF_TEXTURES].map((kind) => `golf-${kind}` as const) as Array<`golf-${GolfLineKind}`>;
 const ENGRAVING_CATEGORIES = ["buildings", "major-roads", "local-roads", "trails", "rail", "covered-rail", "transport-labels", "water", "boundaries", ...LAND_CATEGORIES, ...GOLF_CATEGORIES, "airspace-b", "airspace-c", "airspace-d", "special-use-airspace", "runways", "aviation-symbols", "aviation-labels", "coordinate-grid", "annotations", "assembly-labels", "general"] as const;
 type EngravingCategory = (typeof ENGRAVING_CATEGORIES)[number];
 /** Assembly ids ride in their own top-level group, so the artwork categories exclude them. */
