@@ -183,8 +183,12 @@ function landsValue(value: unknown): LandsDetailsV1 {
 function golfValue(value: unknown): GolfDetailsV1 {
   const record = objectFields(value);
   if (!record || Array.isArray(value)) throw new Error("Golf settings are invalid.");
+  const holes = record.holes === undefined ? false : booleanValue(record.holes, "golf.holes");
   return {
-    holes: record.holes === undefined ? false : booleanValue(record.holes, "golf.holes"),
+    holes,
+    // One switch used to draw play lines, pins and numbers together.
+    holeNumbers: record.holeNumbers === undefined ? holes : booleanValue(record.holeNumbers, "golf.holeNumbers"),
+    pins: record.pins === undefined ? holes : booleanValue(record.pins, "golf.pins"),
     bunkerTexture: record.bunkerTexture === undefined ? false : booleanValue(record.bunkerTexture, "golf.bunkerTexture"),
   };
 }

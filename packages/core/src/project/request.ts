@@ -1,4 +1,4 @@
-import { AIRSPACE_STACK_FORMS, AIRSPACE_STACK_LIMITS, AIRSPACE_STACK_TINTS, DEFAULT_PLAQUE_SIZE_MM, DEFAULT_PROJECT, LAND_CLASSES, PAINT_REGION_KINDS, MAP_MARKER_SIZE_MM, MARKER_SYMBOLS, MAX_CUSTOM_DATA_NAME_LENGTH, MAX_PROJECT_DIMENSION_MM, MAX_PROJECT_NAME_LENGTH, MAX_VERTICAL_EXAGGERATION, MIN_VERTICAL_EXAGGERATION, MIN_WORK_AREA_MM, northArrowMaximumMm, PLAQUE_MAX_LINE_LENGTH, PLAQUE_MAX_LINES, type AirspaceRodSettingsV1, type AirspaceStackForm, type AirspaceStackSettingsV1, type AirspaceStackTint, type AviationDetailsV1, type BuiltInMarkerSymbol, type CropShape, type GeoBounds, type GeoPoint, type LandClass, type LandsDetailsV1, type MapMarkerV1, type PaintRegionKind, type ProjectConfigV1, type UnitSystem } from "../types.js";
+import { AIRSPACE_STACK_FORMS, AIRSPACE_STACK_LIMITS, AIRSPACE_STACK_TINTS, DEFAULT_PLAQUE_SIZE_MM, DEFAULT_PROJECT, LAND_CLASSES, PAINT_REGION_KINDS, MAP_MARKER_SIZE_MM, MARKER_SYMBOLS, MAX_CUSTOM_DATA_NAME_LENGTH, MAX_PROJECT_DIMENSION_MM, MAX_PROJECT_NAME_LENGTH, MAX_VERTICAL_EXAGGERATION, MIN_VERTICAL_EXAGGERATION, MIN_WORK_AREA_MM, northArrowMaximumMm, PLAQUE_MAX_LINE_LENGTH, PLAQUE_MAX_LINES, type AirspaceRodSettingsV1, type AirspaceStackForm, type AirspaceStackSettingsV1, type AirspaceStackTint, type AviationDetailsV1, type BuiltInMarkerSymbol, type CropShape, type GeoBounds, type GeoPoint, type GolfDetailsV1, type LandClass, type LandsDetailsV1, type MapMarkerV1, type PaintRegionKind, type ProjectConfigV1, type UnitSystem } from "../types.js";
 import { fnv1aHex, stableStringify } from "../primitives/hash.js";
 import { DEFAULT_AIRSPACE_STACK } from "../pipeline/airspace-settings.js";
 import { boundsAround, boundsForProject, coverBounds, isMercatorBounds, MERCATOR_MAX_LATITUDE, wrapLongitude, zoomForBounds } from "./bounds.js";
@@ -55,8 +55,12 @@ export interface ProjectRequestAirspaceStack {
  * it, only the fields given change. `false` in its place turns it off.
  */
 export interface ProjectRequestGolf {
-  /** Dashed play lines from tee to green, with pins and the hole number behind each tee (default true). */
+  /** Dashed play lines from tee to green (default true). */
   holes?: boolean;
+  /** The hole number behind each tee (default: `holes` when it is given, else true). */
+  holeNumbers?: boolean;
+  /** The cup on each green, a dot left clear of the green's fill (default: `holes` when it is given, else true). */
+  pins?: boolean;
   /** Stippled sand inside bunkers (default true). */
   bunkerTexture?: boolean;
 }
@@ -326,15 +330,30 @@ function publicLandsValue(value: unknown, issues: Issues): ProjectRequestPublicL
   });
 }
 
+/**
+ * Unset fields keep the design's value, or are on for a design without golf.
+ * Numbers and pins used to come with play lines, so a request that names only
+ * `holes` sets all three.
+ */
+function golfPatch(current: GolfDetailsV1 | undefined, change: ProjectRequestGolf): GolfDetailsV1 {
+  const holes = change.holes ?? current?.holes ?? true;
+  return {
+    holes,
+    holeNumbers: change.holeNumbers ?? change.holes ?? current?.holeNumbers ?? true,
+    pins: change.pins ?? change.holes ?? current?.pins ?? true,
+    bunkerTexture: change.bunkerTexture ?? current?.bunkerTexture ?? true,
+  };
+}
+
 function golfValue(value: unknown, issues: Issues): ProjectRequestGolf | false | undefined {
   if (value === false) return false;
-  if (!isRecord(value)) return issues.add("golf", "Must be false, or an object with holes and bunkerTexture.");
-  unknownKeys(value, ["holes", "bunkerTexture"], "golf", issues);
-  const flag = (key: "holes" | "bunkerTexture") => {
+  if (!isRecord(value)) return issues.add("golf", "Must be false, or an object with holes, holeNumbers, pins and bunkerTexture.");
+  unknownKeys(value, ["holes", "holeNumbers", "pins", "bunkerTexture"], "golf", issues);
+  const flag = (key: keyof ProjectRequestGolf) => {
     if (value[key] === undefined) return undefined;
     return typeof value[key] === "boolean" ? value[key] : issues.add(`golf.${key}`, "Must be true or false.");
   };
-  return defined({ holes: flag("holes"), bunkerTexture: flag("bunkerTexture") });
+  return defined({ holes: flag("holes"), holeNumbers: flag("holeNumbers"), pins: flag("pins"), bunkerTexture: flag("bunkerTexture") });
 }
 
 function laserValue(value: unknown, issues: Issues): ProjectRequestLaser | undefined {
@@ -484,7 +503,7 @@ export function requestPatch(project: ProjectConfigV1, change: ProjectRequestSet
   if (change.airspaceStack !== undefined) patch.airspaceStack = airspaceStackPatch(project.airspaceStack, change.airspaceStack);
   if (change.paintTemplates) patch.paintTemplates = [...change.paintTemplates];
   if (change.publicLands !== undefined) patch.lands = landsPatch(project.lands, change.publicLands);
-  if (change.golf !== undefined) patch.golf = change.golf === false ? undefined : { holes: change.golf.holes ?? project.golf?.holes ?? true, bunkerTexture: change.golf.bunkerTexture ?? project.golf?.bunkerTexture ?? true };
+  if (change.golf !== undefined) patch.golf = change.golf === false ? undefined : golfPatch(project.golf, change.golf);
   if (change.title !== undefined) {
     patch.plaque = change.title
       ? { enabled: true, text: change.title, sizeMm: project.plaque?.sizeMm ?? DEFAULT_PLAQUE_SIZE_MM, placement: project.plaque?.placement ?? { anchor: "bottom-left", offset: { x: 0, y: 0 } }, ...(project.plaque?.font ? { font: project.plaque.font } : {}) }

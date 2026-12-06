@@ -215,16 +215,19 @@ describe("request patches", () => {
     expect(expandProjectRequest(parsed({ ...rainier, paintTemplates: ["blm"], publicLands: { boundaries: ["national-forest"] } }))).toMatchObject({ paintTemplates: ["blm"], lands: { boundaries: ["national-forest"], hatched: false, labels: false } });
   });
 
-  it("turns golf on with both details by default, changes them field by field, and drops it with false", () => {
+  it("turns golf on with every detail by default, changes them field by field, and drops it with false", () => {
     const on = parseProjectRequestPatch({ golf: { bunkerTexture: false } });
     expect(on.ok).toBe(true);
     if (!on.ok) return;
     const patch = requestPatch(DEFAULT_PROJECT, on.value);
-    expect(patch.golf).toEqual({ holes: true, bunkerTexture: false });
+    expect(patch.golf).toEqual({ holes: true, holeNumbers: true, pins: true, bunkerTexture: false });
     const withGolf: ProjectConfigV1 = { ...DEFAULT_PROJECT, ...patch };
-    expect(requestPatch(withGolf, { golf: { holes: false } }).golf).toEqual({ holes: false, bunkerTexture: false });
+    // Naming only holes still sets numbers and pins with it, as when one switch drew all three.
+    expect(requestPatch(withGolf, { golf: { holes: false } }).golf).toEqual({ holes: false, holeNumbers: false, pins: false, bunkerTexture: false });
+    expect(requestPatch(withGolf, { golf: { holeNumbers: false } }).golf).toEqual({ holes: true, holeNumbers: false, pins: true, bunkerTexture: false });
+    expect(requestPatch(withGolf, { golf: { holes: false, pins: true } }).golf).toEqual({ holes: false, holeNumbers: false, pins: true, bunkerTexture: false });
     expect(requestPatch(withGolf, { golf: false })).toEqual({ golf: undefined });
-    expect(expandProjectRequest(parsed({ ...rainier, golf: {} }))).toMatchObject({ golf: { holes: true, bunkerTexture: true } });
+    expect(expandProjectRequest(parsed({ ...rainier, golf: {} }))).toMatchObject({ golf: { holes: true, holeNumbers: true, pins: true, bunkerTexture: true } });
     const bad = parseProjectRequestPatch({ golf: { holes: "yes", flags: true } });
     expect(bad.ok).toBe(false);
   });

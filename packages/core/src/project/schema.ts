@@ -132,14 +132,16 @@ const PUBLIC_LANDS_SCHEMA: Schema = {
 };
 
 const GOLF_SCHEMA: Schema = {
-  description: "Golf course detail from OpenStreetMap, engraved in either output: fairway, green, tee, bunker and water hazard outlines (greens heavier) and dotted cart paths. Covers only the areas the golf archive has been built for (see check_coverage). false turns it off. On a design that has it, only the fields given change.",
+  description: "Golf course detail from OpenStreetMap, engraved in either output like a yardage book: smooth fairway, green, tee, bunker and water hazard outlines, greens and tees engraved solid, mowing stripes across fairways, ripples in water hazards, and dotted cart paths. Covers only the areas the golf archive has been built for (see check_coverage). false turns it off. On a design that has it, only the fields given change.",
   anyOf: [
     { const: false },
     {
       type: "object",
       additionalProperties: false,
       properties: {
-        holes: { type: "boolean", description: "Dashed play lines from tee to green, with pins and the hole number behind each tee (default true)." },
+        holes: { type: "boolean", description: "Dashed play lines from tee to green (default true)." },
+        holeNumbers: { type: "boolean", description: "The hole number behind each tee (default: holes when given, else true)." },
+        pins: { type: "boolean", description: "The cup on each green, a dot left clear of the green's fill (default: holes when given, else true)." },
         bunkerTexture: { type: "boolean", description: "Stippled sand inside bunkers (default true)." },
       },
     },
