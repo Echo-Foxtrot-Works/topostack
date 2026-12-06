@@ -413,7 +413,7 @@
         "covered-rail": engraveMaterial,
         building: burnMaterial({ color: MARKING_COLORS.building }),
         boundary: boundaryMaterial, grid: coordinateGridMaterial, aviation: aviationMaterial, "aviation-dashed": aviationDashedMaterial,
-        "special-use": specialUseMaterial, land: landMaterial, engrave: engraveMaterial,
+        "special-use": specialUseMaterial, land: landMaterial, golf: burnMaterial({ color: MARKING_COLORS.golf }), engrave: engraveMaterial,
       };
       const labelMaterial = burnMaterial({ color: 0x21170f, toneMapped: false });
       const seamMaterial = new THREE.LineBasicMaterial({ color: 0x1a120b, toneMapped: false });

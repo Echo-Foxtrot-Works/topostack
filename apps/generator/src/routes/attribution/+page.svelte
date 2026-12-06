@@ -9,6 +9,7 @@
   import { servedSources } from "$lib/domain/data-environment";
   import aviationSources from "../../../../../scripts/data/faa-aviation-sources.json";
   import landsSources from "../../../../../scripts/data/public-lands-sources.json";
+  import golfSources from "../../../../../scripts/data/golf-sources.json";
   import type { PageData } from "./$types";
   const base = basePath();
 
@@ -71,7 +72,7 @@
 <Article title="Sources and attribution" intro="TopoStack is built on shared geographic data and open-source work. Here is where that work comes from, how we use it, and who to credit.">
   <nav class="contents" aria-label="On this page">
     <span>On this page</span>
-    <a href="#terrain">Terrain</a><a href="#features">Map features</a><a href="#lakes">Lake models</a><a href="#surveys">Lake surveys</a><a href="#aviation">Aviation</a><a href="#public-lands">Public lands</a><a href="#services">Map and search</a><a href="#artwork">Artwork</a><a href="#software">Software</a><a href="#exports">Export credits</a>
+    <a href="#terrain">Terrain</a><a href="#features">Map features</a><a href="#lakes">Lake models</a><a href="#surveys">Lake surveys</a><a href="#aviation">Aviation</a><a href="#public-lands">Public lands</a><a href="#golf">Golf courses</a><a href="#services">Map and search</a><a href="#artwork">Artwork</a><a href="#software">Software</a><a href="#exports">Export credits</a>
   </nav>
 
   {#each sections as section}
@@ -129,6 +130,15 @@
       <p>In Canada, the outlines of national parks, provincial and territorial parks, wilderness areas, national wildlife areas and migratory bird sanctuaries, and ecological, private and Indigenous conservation areas come from Environment and Climate Change Canada's CPCAD ({landsSources.canada.date}).</p>
       <p>Where the official archives supply no matching units, OpenStreetMap can supply national parks, nature reserves and military land. These features carry the same OpenStreetMap credit as the rest of the map data.</p>
       <p class="credit"><strong>Credit / license:</strong> {landsSources.canada.license}</p>
+    </div>
+  </section>
+
+  <section id="golf" aria-labelledby="golf-title">
+    <h2 id="golf-title">Golf courses</h2>
+    <div class="source">
+      <h3><a href={golfSources.url}>{golfSources.name}</a></h3>
+      <p>When golf courses are turned on in an area the golf archive covers, fairway, green, tee, bunker and water hazard outlines, play lines, pins, hole numbers and cart paths come from OpenStreetMap's golf mapping (extract of {golfSources.osmDate}). TopoStack joins the pieces of each area, clips them to your area and leaves out rough and course outlines, which repeat the fairway edges at model scale. Detail is as complete as each course is mapped and is decorative, not a survey of the course.</p>
+      <p class="credit"><strong>Credit / license:</strong> {golfSources.license}</p>
     </div>
   </section>
 

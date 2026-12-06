@@ -11,6 +11,7 @@ import { ringBounds } from "../primitives/geometry2d.js";
 import { horizontalScaleFor } from "../pipeline/stack-plan.js";
 import { displayLength, lengthUnit } from "../primitives/units.js";
 import { landStroke } from "../pipeline/lands.js";
+import { golfStroke } from "../pipeline/golf.js";
 import { PAINT_BLEED_MM, PAINT_PRIORITY } from "../pipeline/paint-regions.js";
 import { alignmentOutlineInsetMm } from "../pipeline/hidden-marks.js";
 import { aviationRequested, aviationStroke } from "../pipeline/aviation.js";
@@ -92,6 +93,31 @@ function landsSummary(ir: GeometryIRV1, config: ProjectConfigV1): string {
       ? "Source: OpenStreetMap protected areas (national parks, nature reserves and military land, unnamed), as completely as they are mapped."
       : `Source: ${sources.filter((entry): entry is "padus" | "cpcad" => entry !== "openstreetmap").map((entry) => named[entry]).join(" and ")}. Boundaries are as published and can lag changes on the ground.`;
   return `Public land boundaries: ${drawn.join(", ")}${extras.length ? `, with ${extras.join(" and ")}` : ""}. ${source}\n`;
+}
+
+/**
+ * README paragraph for golf course detail: the widths and patterns each kind
+ * was drawn with, and the dataset. Empty when the project draws no golf.
+ */
+function golfSummary(ir: GeometryIRV1, config: ProjectConfigV1): string {
+  const golf = config.golf;
+  if (!golf) return "";
+  if (ir.golfStatus === "not-covered") return "Golf courses: the golf archive does not cover this area yet, so it has none.\n";
+  const outline = golfStroke("fairway", config.lineStyle).widthMm;
+  const parts = [
+    `fairway, tee, bunker and water hazard outlines ${format(outline)} mm`,
+    `greens ${format(golfStroke("green", config.lineStyle).widthMm)} mm`,
+    ...(golf.style === "clean" ? [] : [
+      "greens and tees engraved solid on the fill layer",
+      `mowing stripes and water ripples ${format(golfStroke("fairway-stripes", config.lineStyle).widthMm)} mm`,
+    ]),
+    "dotted cart paths",
+    ...(golf.holes ? ["dashed play lines"] : []),
+    ...(golf.pins ? [golf.style === "clean" ? "pins as rings" : "cups left clear in the greens"] : []),
+    ...(golf.holeNumbers ? ["hole numbers"] : []),
+    ...(golf.bunkerTexture ? ["stippled sand in bunkers"] : []),
+  ];
+  return `Golf courses: ${parts.join(", ")}. Source: OpenStreetMap golf features${ir.golfDataset ? ` (${ir.golfDataset})` : ""}, as completely as each course is mapped.\n`;
 }
 
 function attributionText(ir: GeometryIRV1): string {
@@ -497,7 +523,7 @@ export function buildFabricationPackage(generated: GeometryIRV1, config: Project
   const fittedDepths = ir.waterSurfaces.filter((surface) => surface.depthFitScale !== undefined)
     .map((surface) => `${surface.name ?? (surface.kind === "ocean" ? "Sea" : "Lake")}: fitted to ${(surface.depthFitScale! * 100).toFixed(1)}% of requested depth; ${surface.appliedDepthExaggeration!.toFixed(3)}x terrain depth scale.\n`).join("");
   const vertical = `Vertical exaggeration: ${ir.verticalExaggeration.toFixed(1)}x${scale}\n`;
-  const linework = lineworkSummary(config.lineStyle, "Engraved line widths", [], [`labels and guides ${format(config.lineStyle.annotationMm)} mm`]) + aviationSummary(ir, config) + landsSummary(ir, config);
+  const linework = lineworkSummary(config.lineStyle, "Engraved line widths", [], [`labels and guides ${format(config.lineStyle.annotationMm)} mm`]) + aviationSummary(ir, config) + landsSummary(ir, config) + golfSummary(ir, config);
   const seams = ir.splitPlan ? (() => {
     const pieces = ir.layers.reduce((total, layer) => total + layer.pieces.length, 0);
     const perLayer = `${ir.splitPlan!.columns} x ${ir.splitPlan!.rows}`;
@@ -590,7 +616,7 @@ export function buildEngravingPackage(generated: GeometryIRV1, config: ProjectCo
   ].filter(Boolean);
   const linework = lineworkSummary(config.lineStyle, "Line widths",
     [`minor contours ${format(config.lineStyle.contourMm)} mm`, `index contours ${format(config.lineStyle.indexContourMm)} mm`],
-    [`annotations ${format(config.lineStyle.annotationMm)} mm`, `border ${format(config.lineStyle.borderMm)} mm`]) + aviationSummary(ir, config) + landsSummary(ir, config);
+    [`annotations ${format(config.lineStyle.annotationMm)} mm`, `border ${format(config.lineStyle.borderMm)} mm`]) + aviationSummary(ir, config) + landsSummary(ir, config) + golfSummary(ir, config);
   const readme = `${ir.projectName}\n\nFlat topographic engraving\nArtwork size: ${size}\n${config.showEngravingContours ? `Contour lines: ${config.engravingContourCount}\nIndex contour: every ${config.engravingIndexInterval} lines\n` : "Contour lines: none\n"}Water fill: ${config.showWater ? config.waterFillPattern : "none"}\n${linework}Map details: ${details.length ? details.join(", ") : "none"}\nBorder: ${config.showEngravingBorder ? "engraved" : "none"}\n\nThe SVG contains one ENGRAVE operation group and no CUT or SCORE paths. In xTool Studio, choose Score for blue linework. Choose Engrave for filled lettering and graphics. These fills are black in desktop downloads and blue on Atomm. Marker clearances are gaps in the line geometry; there is no white engraving operation. Minor and index contours are separated into named subgroups so their line weights can be assigned independently. Verify physical dimensions, focus, power, speed, and material settings with a small test engraving before processing the final item. Terrain data is decorative and is not survey, navigation, or engineering data.\n\n${EXPORT_CREDIT}\n`;
   const files: ExportFile[] = [
     master,

@@ -89,6 +89,15 @@
   border-top: var(--loidolt-border-width) solid var(--loidolt-border);
 }
 
+/* Style names run long in some languages ("Libro delle distanze"), so they wrap instead of clipping. */
+.golf-style-options .ldt-toggle-group__item {
+  height: auto;
+  min-height: 2.25rem;
+  white-space: normal;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
 .linework-note {
   color: var(--loidolt-text-muted);
   font-size: var(--panel-font-micro);

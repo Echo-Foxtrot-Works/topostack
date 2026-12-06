@@ -116,6 +116,9 @@ function planNotes(project: ProjectConfigV1, plan: ModelPlan, relief: ReliefEsti
   if (projectUsesLands(project)) notes.push(coverage.publicLands.length
     ? `The studio checks ${coverage.publicLands.map(({ name }) => name).join(" and ")} for public land. Boundaries can lag changes on the ground.`
     : "Here public land comes from OpenStreetMap where mapped. It supplies unnamed national parks, nature reserves (as preserves) and military land.");
+  if (project.golf) notes.push(coverage.golf
+    ? "Golf course detail comes from OpenStreetMap, as completely as each course is mapped."
+    : "The golf course archive does not cover this area yet, so it will have no golf detail.");
   if (plan.output === "flat" && project.paintTemplates.length) notes.push("Paint templates are made for layered models only, so flat output leaves them out.");
   notes.push(...airspaceNotes(project, plan));
   const bedWidth = project.workAreaWidthMm || Infinity, bedHeight = project.workAreaHeightMm || Infinity;

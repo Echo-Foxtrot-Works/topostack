@@ -36,6 +36,7 @@ const COVERAGE_SCHEMA: Schema = {
     roadsAndWater: { type: "string" },
     aviation: { type: ["object", "null"], description: "FAA cycle for decorative aviation features.", properties: { name: { type: "string" }, nasrCycle: { type: "string" }, license: { type: "string" } } },
     publicLands: { type: "array", description: "PAD-US and CPCAD search regions.", items: { type: "object", properties: { name: { type: "string" }, version: { type: "string" }, license: { type: "string" } } } },
+    golf: { type: ["object", "null"], description: "The OpenStreetMap golf archive when the crop touches a region it was built for.", properties: { name: { type: "string" }, version: { type: "string" }, license: { type: "string" } } },
     notes: { type: "array", items: { type: "string" } },
   },
 };

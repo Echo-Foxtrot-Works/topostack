@@ -215,6 +215,37 @@ describe("request patches", () => {
     expect(expandProjectRequest(parsed({ ...rainier, paintTemplates: ["blm"], publicLands: { boundaries: ["national-forest"] } }))).toMatchObject({ paintTemplates: ["blm"], lands: { boundaries: ["national-forest"], hatched: false, labels: false } });
   });
 
+  it("turns golf on with every detail by default, changes them field by field, and drops it with false", () => {
+    const on = parseProjectRequestPatch({ golf: { bunkerTexture: false } });
+    expect(on.ok).toBe(true);
+    if (!on.ok) return;
+    const patch = requestPatch(DEFAULT_PROJECT, on.value);
+    expect(patch.golf).toEqual({ style: "yardage", holes: true, holeNumbers: true, pins: true, bunkerTexture: false });
+    const withGolf: ProjectConfigV1 = { ...DEFAULT_PROJECT, ...patch };
+    // Naming only holes still sets numbers and pins with it, as when one switch drew all three.
+    expect(requestPatch(withGolf, { golf: { holes: false } }).golf).toEqual({ style: "yardage", holes: false, holeNumbers: false, pins: false, bunkerTexture: false });
+    expect(requestPatch(withGolf, { golf: { holeNumbers: false } }).golf).toEqual({ style: "yardage", holes: true, holeNumbers: false, pins: true, bunkerTexture: false });
+    expect(requestPatch(withGolf, { golf: { holes: false, pins: true } }).golf).toEqual({ style: "yardage", holes: false, holeNumbers: false, pins: true, bunkerTexture: false });
+    expect(requestPatch(withGolf, { golf: false })).toEqual({ golf: undefined });
+    expect(expandProjectRequest(parsed({ ...rainier, golf: {} }))).toMatchObject({ golf: { style: "yardage", holes: true, holeNumbers: true, pins: true, bunkerTexture: true } });
+  });
+
+  it("starts a clean course with its detail off, and keeps what the request names", () => {
+    expect(requestPatch(DEFAULT_PROJECT, { golf: { style: "clean" } }).golf).toEqual({ style: "clean", holes: false, holeNumbers: false, pins: false, bunkerTexture: false });
+    expect(requestPatch(DEFAULT_PROJECT, { golf: { style: "clean", holeNumbers: true } }).golf).toEqual({ style: "clean", holes: false, holeNumbers: true, pins: false, bunkerTexture: false });
+    const clean: ProjectConfigV1 = { ...DEFAULT_PROJECT, golf: { style: "clean", holes: false, holeNumbers: true, pins: false, bunkerTexture: false } };
+    // The same style keeps the design's switches; a new style starts from its own defaults.
+    expect(requestPatch(clean, { golf: { pins: true } }).golf).toEqual({ style: "clean", holes: false, holeNumbers: true, pins: true, bunkerTexture: false });
+    expect(requestPatch(clean, { golf: { style: "yardage" } }).golf).toEqual({ style: "yardage", holes: true, holeNumbers: true, pins: true, bunkerTexture: true });
+    const bad = parseProjectRequestPatch({ golf: { style: "rangefinder" } });
+    expect(bad.ok || bad.errors.map(({ path }) => path)).toEqual(["golf.style"]);
+  });
+
+  it("rejects malformed golf settings", () => {
+    const bad = parseProjectRequestPatch({ golf: { holes: "yes", flags: true } });
+    expect(bad.ok).toBe(false);
+  });
+
   it("checks paint and public land kinds", () => {
     const invalid = parseProjectRequestPatch({ paintTemplates: ["water", "lava", "water"], publicLands: { boundaries: ["blm", "blm"], names: "yes", colour: "green" } });
     expect(invalid.ok || invalid.errors.map(({ path }) => path).sort()).toEqual(["paintTemplates[1]", "publicLands.boundaries", "publicLands.colour", "publicLands.names"]);

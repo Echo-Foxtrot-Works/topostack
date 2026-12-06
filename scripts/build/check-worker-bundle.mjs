@@ -16,7 +16,8 @@ const bundle = new URL("../../workers/map-api/dist/index.js", import.meta.url);
 // The neighborhood building gateway uses a bounded protobuf reader to send
 // only the footprint layer from each upstream tile (about 87.8 kB gzip).
 // Revision evidence and the active FAA release check bring the script to 89.3 kB gzip.
-const BUDGET_GZIP = 90_000;
+// The golf archive route, its registration and the agent golf field bring it to 91.5 kB gzip.
+const BUDGET_GZIP = 93_000;
 
 // Identifiers that only exist in the geometry engine and its dependencies.
 const FORBIDDEN = ["ClipperLib", "contourDensity", "polygon-clipping", "generateGeometry", "buildFabricationPackage", "planSheets"];

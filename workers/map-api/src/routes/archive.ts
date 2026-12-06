@@ -3,8 +3,10 @@ import rawTerrainCatalog from "../../../../scripts/data/terrain-sources.json";
 import aviationProductionRelease from "../../../../scripts/data/faa-aviation-production-release.json";
 import rawAviationSources from "../../../../scripts/data/faa-aviation-sources.json";
 import rawLandsSources from "../../../../scripts/data/public-lands-sources.json";
+import rawGolfSources from "../../../../scripts/data/golf-sources.json";
 import { validateAviationSources } from "@topostack/data-contracts/aviation-tiles";
 import { validateLandsSources } from "@topostack/data-contracts/land-tiles";
+import { validateGolfSources } from "@topostack/data-contracts/golf-tiles";
 import { sourceAvailableIn, validateSurveyCatalog, validateTerrainCatalog, type SurveySource } from "@topostack/data-contracts/source-catalog";
 import { cachedArchiveHead, evictArchiveHead, type ResolvedArchive } from "../archive-head";
 import { edgeCacheKey, matchEdge, teeToEdge } from "../edge-cache";
@@ -27,6 +29,8 @@ export const LAKE_ARCHIVE_KEY = "lakes/current.pmtiles";
 const AVIATION_ARCHIVE_KEY = "aviation/current.pmtiles";
 // Optional too: requested only when a project paints or draws public lands.
 const LANDS_ARCHIVE_KEY = "lands/current.pmtiles";
+// Optional too: requested only when a project draws golf courses.
+const GOLF_ARCHIVE_KEY = "golf/current.pmtiles";
 
 export interface ArchiveRoute {
   key: string;
@@ -66,6 +70,9 @@ export async function currentAviationRelease(env: Env) {
 /** The pinned PAD-US build this deployment advertises; the archive metadata must match it. */
 export const landsSources = validateLandsSources(rawLandsSources);
 
+/** The pinned OpenStreetMap golf build this deployment advertises; the archive metadata must match it. */
+export const golfSources = validateGolfSources(rawGolfSources);
+
 export const bathymetryArchives = bathymetryCatalog.sources.map((source) => ({ source, path: `/v1/bathymetry/${source.id}.pmtiles`, key: `bathymetry/${source.id}.pmtiles` }));
 
 /**
@@ -99,6 +106,7 @@ export const ARCHIVE_ROUTES: ReadonlyMap<string, ArchiveRoute> = new Map<string,
   ["/v1/lakes.pmtiles", { key: LAKE_ARCHIVE_KEY, label: "Lake bathymetry" }],
   ["/v1/aviation.pmtiles", { key: AVIATION_ARCHIVE_KEY, label: "FAA aviation" }],
   ["/v1/lands.pmtiles", { key: LANDS_ARCHIVE_KEY, label: "Public lands" }],
+  ["/v1/golf.pmtiles", { key: GOLF_ARCHIVE_KEY, label: "Golf courses" }],
   ...terrainArchives.map(({ path, key, source }): [string, ArchiveRoute] => [path, { key, label: "High-resolution terrain", source }]),
   ...bathymetryArchives.map(({ path, key, source }): [string, ArchiveRoute] => [path, { key, label: "Lake survey bathymetry", source }]),
 ]);

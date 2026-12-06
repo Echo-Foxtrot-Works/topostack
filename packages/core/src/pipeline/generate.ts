@@ -23,6 +23,8 @@ import { addAlignmentGuides, addPieceLabels } from "./assembly-marks.js";
 import { cutPlacedGraphics, elevationLabelTexts, placeAnnotations, placeElevationLabels, placeGraphics, placeMarkers, placePlaque } from "./annotations.js";
 import { placeAviationLabels } from "./aviation-labels.js";
 import { landFeatures } from "./lands.js";
+import { golfFeatures } from "./golf.js";
+import { placeGolfLabels } from "./golf-labels.js";
 import { placeLandLabels } from "./land-labels.js";
 import { registeredAirspaceStage, type AirspaceStageMemo } from "./airspace-settings.js";
 
@@ -220,6 +222,7 @@ function* generationSteps(config: ProjectConfigV1, source: SourceBundleV1, optio
     warnings: [],
     aviation: aviationFeatures(source.aviationMarkings ?? [], config, config.widthMm / groundWidthMFor(source.bounds)),
     lands: landFeatures(keptLandAreas(source, config), config),
+    golf: golfFeatures(source.golfFeatures ?? [], config),
   };
   addSourceWarnings(context);
   stage("prepare");
@@ -267,7 +270,7 @@ function* generationSteps(config: ProjectConfigV1, source: SourceBundleV1, optio
   // Nesting has finished carving cavities, so layer material is final for routing.
   // Boolean unions pay off when many paths repeatedly query a tall stack.
   // Sparse maps and flat engravings keep the cheap original covering sets.
-  const featureCount = source.markings.filter((feature) => markingEnabled(feature, config)).length + context.aviation.lines.length + context.lands.lines.length + config.customLines.length;
+  const featureCount = source.markings.filter((feature) => markingEnabled(feature, config)).length + context.aviation.lines.length + context.lands.lines.length + context.golf.lines.length + context.golf.fills.length + config.customLines.length;
   const clips = layerClips(layers, !flatEngraving && featureCount * layers.length >= UNION_COVERING_MIN_WORK);
   const paintWindows = flatEngraving ? [] : paintRegions(config, clips, { waterSurfaces, flatWater: flatWaterAreas(context, grid, ladder), cellPitchMm, landAreas: keptLandAreas(source, config) }, fabricationNests, context.warnings);
   // Map detail treats acrylic as the surface it lies on; hidden marks keep the wood `clips`.
@@ -302,6 +305,7 @@ function* generationSteps(config: ProjectConfigV1, source: SourceBundleV1, optio
   });
   placeAviationLabels(context, surfaceClips);
   placeLandLabels(context, surfaceClips);
+  placeGolfLabels(context, surfaceClips);
   if (config.showElevationLabels) {
     const coverings = labelCoverings(layers, waterInserts, water?.material);
     if (usePool) {
@@ -357,6 +361,7 @@ function* generationSteps(config: ProjectConfigV1, source: SourceBundleV1, optio
     waterPatternAreas,
     fabricationNests,
     paintRegions: paintWindows,
+    ...(sourceRequirements(config).golf ? { golfStatus: source.golfStatus, ...(source.golfDataset ? { golfDataset: source.golfDataset } : {}) } : {}),
     ...(sourceRequirements(config).lands ? { landsStatus: source.landsStatus, landsVersion: source.landsVersion, ...(source.landsSources?.length ? { landsSources: [...source.landsSources] } : {}) } : {}),
     ...(water ? { waterInserts, waterInsertMaterial: water.material } : {}),
     ...(airspaceStack ? { airspaceStack } : {}),
@@ -370,6 +375,9 @@ function* generationSteps(config: ProjectConfigV1, source: SourceBundleV1, optio
       ] : []),
       ...(aviationRequested(config) && source.aviationStatus !== "not-covered" ? source.aviationAttribution ?? [] : []),
       ...(sourceRequirements(config).lands && source.landsStatus !== "not-covered" ? source.landsAttribution ?? [] : []),
+      ...(sourceRequirements(config).golf && source.golfDataset && source.golfStatus !== "not-covered" ? [
+        { name: `OpenStreetMap golf features (${source.golfDataset})`, url: "https://www.openstreetmap.org/copyright", license: "© OpenStreetMap contributors, ODbL" },
+      ] : []),
     ],
     generatedAt: new Date().toISOString(),
   };

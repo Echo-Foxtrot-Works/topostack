@@ -1,6 +1,7 @@
 /** State shared by the generation stages in generate.ts and its sibling stage modules. */
 import type { AviationAltitudeCandidate, AviationLabelCandidate, AviationSymbolBox } from "./aviation.js";
 import type { LandLabelCandidate } from "./lands.js";
+import type { GolfMarks } from "./golf.js";
 import type { CarvedWater } from "../water/water.js";
 import type { ElevationGrid, GeometryWarning, MarkingFeature, Point2D, ProjectConfigV1, SourceBundleV1, TerrainStackPlan } from "../types.js";
 
@@ -18,6 +19,8 @@ export interface GenerationContext {
   aviation: { lines: MarkingFeature[]; labels: AviationLabelCandidate[]; altitudes: AviationAltitudeCandidate[]; symbols: AviationSymbolBox[] };
   /** Public land boundaries (and hatching) as line features, and the unit names placed after routing. */
   lands: { lines: MarkingFeature[]; labels: LandLabelCandidate[] };
+  /** Golf course outlines, textures and play lines as line features, greens and tees as fills, and the hole numbers placed after routing. */
+  golf: GolfMarks;
 }
 
 /** The elevation ladder every layer is contoured from, plus the grid it is cut from. */

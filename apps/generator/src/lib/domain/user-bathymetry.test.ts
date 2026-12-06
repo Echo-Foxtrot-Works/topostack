@@ -238,7 +238,7 @@ it("keeps reviewed land through shoreline assembly and restores the original bas
       applyUserCharts({ areas, status: "not-covered", datasetVersions: [], attribution: [] },
         config?.userDepthCharts ? new Map([["42", loaded(chart, HASH)]]) : new Map(), bounds, elevation, signal, config),
     resolveLakeOutlines, assembleWater, applySurveyProvenance,
-    loadAirspace: async () => ({}), loadLands: async () => ({}),
+    loadAirspace: async () => ({}), loadLands: async () => ({}), loadGolf: async () => ({}),
     loadAviation: async () => ({ aviationStatus: "not-requested" }), dataZoom: Math.round,
   };
   const cache = new SourcePreparationCache(deps);

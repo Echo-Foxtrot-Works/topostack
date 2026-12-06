@@ -1,0 +1,21 @@
+{
+  "pbf": "/Users/chrisloidolt/Documents/GitHub/topostack/.topostack/golf/colorado-261204.osm.pbf",
+  "seconds": 16.8,
+  "counts": {
+    "bunker": 10256,
+    "cartpath": 6108,
+    "clubhouse": 97,
+    "course": 268,
+    "driving_range": 166,
+    "fairway": 4928,
+    "green": 4657,
+    "hole": 3519,
+    "invalid": 1,
+    "pin-point": 2497,
+    "rough": 1779,
+    "tee": 13063,
+    "tee-point": 262,
+    "water_hazard": 787
+  },
+  "bytes": 42857093
+}

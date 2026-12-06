@@ -116,6 +116,19 @@ describe("PMTiles archive releases", () => {
     }
   });
 
+  it("serves the promoted golf archive by range", async () => {
+    const golfKey = "golf/current.pmtiles";
+    await seedRelease(golfKey, 6);
+    try {
+      const ranged = await worker.fetch(request("/v1/golf.pmtiles", { headers: { range: "bytes=0-3" } }), env, context);
+      expect(ranged.status).toBe(206);
+      expect(new Uint8Array(await ranged.arrayBuffer())).toEqual(new Uint8Array(4).fill(6));
+      expectCors(ranged);
+    } finally {
+      await env.VECTOR_DATA.delete(`releases/${golfKey}.json`);
+    }
+  });
+
   it("memoizes release resolution so repeated range reads cost one R2 read", async () => {
     await seedRelease(logicalKey, 3);
     const reads = [];

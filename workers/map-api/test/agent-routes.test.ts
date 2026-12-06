@@ -200,6 +200,14 @@ describe("GET /v1/coverage", () => {
     expect(alps.publicLands).toEqual([]);
   });
 
+  it("reports the golf archive only inside its registered regions", async () => {
+    type Coverage = { golf: { version: string } | null };
+    const springs = await (await worker.fetch(new Request("https://api.topostack.test/v1/coverage?lat=39.05&lon=-104.72&widthKm=3"), env, context)).json<Coverage>();
+    expect(springs.golf).toEqual(expect.objectContaining({ version: expect.stringMatching(/^golf-\d{4}-\d{2}-\d{2}-v\d+$/) }));
+    const alps = await (await worker.fetch(new Request("https://api.topostack.test/v1/coverage?lat=46.55&lon=7.9&widthKm=20"), env, context)).json<Coverage>();
+    expect(alps.golf).toBeNull();
+  });
+
   it("reports FAA aviation data only inside US coverage", async () => {
     const denver = await (await worker.fetch(new Request("https://api.topostack.test/v1/coverage?lat=39.86&lon=-104.67&widthKm=20"), env, context)).json<{ aviation: { nasrCycle: string } | null }>();
     expect(denver.aviation?.nasrCycle).toMatch(/^\d{4}-\d{2}-\d{2}$/);

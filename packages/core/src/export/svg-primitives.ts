@@ -5,7 +5,8 @@ import { labelSvgPaths, roundText } from "../annotate/labels.js";
 import { offsetClosedRing } from "../primitives/offset.js";
 import { aviationStroke } from "../pipeline/aviation.js";
 import { landStroke } from "../pipeline/lands.js";
-import { coveredRailWidthMm, DEFAULT_BUILDING_WIDTH_MM, LAND_CLASSES, type AviationClass, type LandClass, type LayerIR, type OperationPath, type LineStyleV1, type Point2D } from "../types.js";
+import { golfStroke } from "../pipeline/golf.js";
+import { coveredRailWidthMm, DEFAULT_BUILDING_WIDTH_MM, GOLF_KINDS, GOLF_TEXTURES, LAND_CLASSES, type GolfLineKind, type AviationClass, type LandClass, type LayerIR, type OperationPath, type LineStyleV1, type Point2D } from "../types.js";
 
 
 export const CUT = "#FE0002";
@@ -24,7 +25,9 @@ export const ASSEMBLY = "#00A651";
 export const MAX_EXPORT_PACKAGE_BYTES = 100_000_000;
 /** Engraving groups in output order; `engravingCategory` maps each marking to one. */
 const LAND_CATEGORIES = LAND_CLASSES.map((landClass) => `land-${landClass}` as const);
-const ENGRAVING_CATEGORIES = ["buildings", "major-roads", "local-roads", "trails", "rail", "covered-rail", "transport-labels", "water", "boundaries", ...LAND_CATEGORIES, "airspace-b", "airspace-c", "airspace-d", "special-use-airspace", "runways", "aviation-symbols", "aviation-labels", "coordinate-grid", "annotations", "assembly-labels", "general"] as const;
+// Hole numbers are text, engraved with the other annotations.
+const GOLF_CATEGORIES = [...GOLF_KINDS.filter((kind) => kind !== "hole-number"), ...GOLF_TEXTURES].map((kind) => `golf-${kind}` as const) as Array<`golf-${GolfLineKind}`>;
+const ENGRAVING_CATEGORIES = ["buildings", "major-roads", "local-roads", "trails", "rail", "covered-rail", "transport-labels", "water", "boundaries", ...LAND_CATEGORIES, ...GOLF_CATEGORIES, "airspace-b", "airspace-c", "airspace-d", "special-use-airspace", "runways", "aviation-symbols", "aviation-labels", "coordinate-grid", "annotations", "assembly-labels", "general"] as const;
 type EngravingCategory = (typeof ENGRAVING_CATEGORIES)[number];
 /** Assembly ids ride in their own top-level group, so the artwork categories exclude them. */
 export const ARTWORK_CATEGORIES = ENGRAVING_CATEGORIES.filter((category) => category !== "assembly-labels");
@@ -70,6 +73,7 @@ function engravingCategory(mark: LayerIR["markings"][number]): EngravingCategory
   if (mark.id.startsWith("aviation-label-")) return "aviation-labels";
   if (mark.kind === "aviation" && mark.aviationClass) return AVIATION_CATEGORIES[mark.aviationClass];
   if (mark.kind === "land" && mark.landClass) return `land-${mark.landClass}`;
+  if (mark.kind === "golf" && mark.golfKind) return `golf-${mark.golfKind}`;
   if (mark.transportationClass === "major-road") return "major-roads";
   if (mark.transportationClass === "local-road") return "local-roads";
   if (mark.transportationClass === "trail") return "trails";
@@ -99,6 +103,10 @@ function categoryStroke(category: EngravingCategory, style: LineStyleV1): Catego
     category === "boundaries" ? style.boundaryMm :
     category === "coordinate-grid" ? style.coordinateGridMm : style.annotationMm;
   const aviationClass = CATEGORY_AVIATION_CLASS[category];
+  if (category.startsWith("golf-")) {
+    const stroke = golfStroke(category.slice("golf-".length) as GolfLineKind, style);
+    return { ...stroke, cap: stroke.dash || category === "golf-bunker-texture" ? "round" : undefined, roundJoin: true };
+  }
   if (aviationClass || category.startsWith("land-")) {
     const stroke = aviationClass ? aviationStroke(aviationClass, style) : landStroke(category.slice("land-".length) as LandClass, style);
     return { ...stroke, cap: stroke.dash ? "round" : undefined, roundJoin: true };

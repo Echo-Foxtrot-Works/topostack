@@ -145,7 +145,8 @@ export const TOOLS: ToolDefinition[] = [
       const lakes = coverage.lakeSurveys.length ? `Surveyed lake floors: ${coverage.lakeSurveys.map(({ name }) => name).join("; ")}.` : "No surveyed lake floors here; lake depths are modeled.";
       const aviation = coverage.aviation ? `FAA NASR cycle ${coverage.aviation.nasrCycle} may cover this crop. Aviation detail is decorative, never for navigation.` : "This crop is outside the registered FAA regions.";
       const lands = coverage.publicLands.length ? `The studio checks ${coverage.publicLands.map(({ name, version }) => `${name} (${version})`).join(" and ")} for public land outlines.` : "The studio uses OpenStreetMap national parks, nature reserves and military land where mapped.";
-      return { structured: { ...coverage, attribution }, text: [detail, lakes, aviation, lands, ...coverage.notes, `Data: ${attribution.text}`].join("\n") };
+      const golf = coverage.golf ? `Golf course detail: ${coverage.golf.name} (${coverage.golf.version}).` : "The golf course archive does not cover this crop yet.";
+      return { structured: { ...coverage, attribution }, text: [detail, lakes, aviation, lands, golf, ...coverage.notes, `Data: ${attribution.text}`].join("\n") };
     },
   },
   {
