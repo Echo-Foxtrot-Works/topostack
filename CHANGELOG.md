@@ -4,6 +4,12 @@ User-facing changes to TopoStack, newest first. Also at https://topostack.app/ch
 
 Generated from `changelog/releases.json` by `npm run changelog:prepare`; do not edit by hand. See [docs/changelog.md](docs/changelog.md).
 
+## 0.17.0 (2026-12-06)
+
+### New
+
+- **Golf courses**: Turn on **Golf courses** under Features to engrave courses from OpenStreetMap with smooth outlines and dotted cart paths. Pick **Yardage book** for solid greens and tees (on the engrave fill layer), mowing stripes across fairways and rippled water hazards, or **Clean** for outlines only. Play lines, hole numbers, pins and stippled sand in bunkers each have their own switch. The first golf data covers Colorado; the studio tells you when a map is outside it. ([#337](https://github.com/Echo-Foxtrot-Works/topostack/pull/337))
+
 ## 0.16.0 (2026-12-03)
 
 ### New

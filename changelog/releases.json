@@ -2,6 +2,18 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.17.0",
+      "date": "2026-12-06",
+      "entries": [
+        {
+          "type": "feature",
+          "title": "Golf courses",
+          "body": "Turn on **Golf courses** under Features to engrave courses from OpenStreetMap with smooth outlines and dotted cart paths. Pick **Yardage book** for solid greens and tees (on the engrave fill layer), mowing stripes across fairways and rippled water hazards, or **Clean** for outlines only. Play lines, hole numbers, pins and stippled sand in bunkers each have their own switch. The first golf data covers Colorado; the studio tells you when a map is outside it.",
+          "pr": 337
+        }
+      ]
+    },
+    {
       "version": "0.16.0",
       "date": "2026-12-03",
       "entries": [
