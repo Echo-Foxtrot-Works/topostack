@@ -15,14 +15,14 @@
   "dependencies": {
     "@loidolt/theme-styles": "^0.14.1",
     "@loidolt/theme-svelte": "^0.14.1",
-    "@lucide/svelte": "^1.82.0",
+    "@lucide/svelte": "^1.87.0",
     "@mapbox/vector-tile": "^3.0.0",
     "@topostack/core": "*",
     "@topostack/nest-wasm": "*",
     "d3-contour": "^4.0.3",
     "fflate": "^0.8.3",
     "idb-keyval": "^6.2.2",
-    "maplibre-gl": "^6.20.0",
+    "maplibre-gl": "^6.21.0",
     "pbf": "^5.2.1",
     "pdfjs-dist": "^6.5.438",
     "pmtiles": "^4.5.0",
@@ -31,15 +31,15 @@
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^4.0.1",
-    "@sveltejs/kit": "^3.4.1",
-    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "@sveltejs/kit": "^3.5.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/d3-contour": "^3.0.6",
     "@types/three": "^0.187.0",
     "@webgpu/types": "^0.1.74",
     "jsdom": "^31.0.1",
-    "svelte": "^5.59.2",
-    "svelte-check": "^4.7.8",
-    "vite": "^8.4.0",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
+    "vite": "^8.4.1",
     "vitest": "^4.1.0"
   }
 }
