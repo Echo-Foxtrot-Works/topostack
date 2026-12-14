@@ -38,7 +38,7 @@
   import { PreviewMotion } from "$lib/studio/preview-motion";
   import { sharedPieceEdges } from "$lib/studio/seam-lines";
   import { PAINT_COLORS } from "$lib/studio/paint-colors";
-  import { airspaceBody, airspaceBodyKey, airspaceRods, type CachedAirspaceBody, addStacked, appendLabel, appendPolyline, applyExploded, batchSegments, burnMaterial, boundsOverlap, type CachedLayer, disposeContent, disposeLayerCache, landPaintStains, layerGrainTexture, layerKey, type LineBatch, makeWoodTexture, markingLift, polygonBounds, shapeFromPolygon, SURFACE_DEPTH_BIAS, waterStainBands, waterStainMask } from "$lib/studio/three-scene";
+  import { airspaceBody, airspaceBodyKey, airspaceRods, type CachedAirspaceBody, addStacked, appendLabel, appendPolyline, applyExploded, batchSegments, burnMaterial, boundsOverlap, type CachedLayer, disposeContent, disposeLayerCache, landPaintStains, layerEdgeTexture, layerGrainTexture, layerKey, type LineBatch, makeWoodTexture, markingLift, polygonBounds, shapeFromPolygon, SURFACE_DEPTH_BIAS, waterStainBands, waterStainMask } from "$lib/studio/three-scene";
   const isEmbedded = getEmbedded();
   let zoom = $state(1);
   /**
@@ -101,7 +101,9 @@
     /** Top-down camera for placement mode; used once the ease to overhead finishes. */
     topCamera: THREE.OrthographicCamera; topDown: boolean;
     rig: THREE.Group; content: THREE.Group; resizeObserver: ResizeObserver; frame: number;
-    environmentTarget: THREE.WebGLRenderTarget; texture: THREE.CanvasTexture; fitSignature?: string; sourceKind?: string;
+    environmentTarget: THREE.WebGLRenderTarget; texture: THREE.CanvasTexture;
+    /** Cut-edge plywood canvases by ply count; each layer's side material clones one. */
+    plyTextures: Map<number, THREE.CanvasTexture>; fitSignature?: string; sourceKind?: string;
     /** The near plane at fitted distances; `fitNearPlane` lowers it as the camera closes in. */
     farthestNear: number;
     keyLight: THREE.DirectionalLight; detachContextHandlers: () => void; requestRender: () => void;
@@ -337,14 +339,14 @@
       controls.removeEventListener("change", requestRender);
       controls.removeEventListener("change", updateZoom);
     };
-    runtime = { renderer, camera, topCamera, topDown: false, controls, rig, content, resizeObserver, frame: 0, environmentTarget, texture, keyLight, farthestNear: camera.near, detachContextHandlers, requestRender, sceneResources: [], layerMeshes: new Map(), airspaceBodies: new Map(), fitSignature: rememberCamera ? savedCamera?.fitSignature : undefined, sourceKind: rememberCamera ? savedCamera?.sourceKind : undefined };
+    runtime = { renderer, camera, topCamera, topDown: false, controls, rig, content, resizeObserver, frame: 0, environmentTarget, texture, plyTextures: new Map(), keyLight, farthestNear: camera.near, detachContextHandlers, requestRender, sceneResources: [], layerMeshes: new Map(), airspaceBodies: new Map(), fitSignature: rememberCamera ? savedCamera?.fitSignature : undefined, sourceKind: rememberCamera ? savedCamera?.sourceKind : undefined };
     requestRender();
     return () => {
       if (!runtime) return;
       const { position, target } = orbitBeforePlacement ?? { position: runtime.camera.position, target: runtime.controls.target };
       cancelAnimationFrame(easeFrame);
       if (rememberCamera) savedCamera = { position: [position.x, position.y, position.z], target: [target.x, target.y, target.z], fitSignature: runtime.fitSignature, sourceKind: runtime.sourceKind, fitDistance, fitTarget: [fitTarget.x, fitTarget.y, fitTarget.z] };
-      cancelAnimationFrame(runtime.frame); runtime.detachContextHandlers(); runtime.resizeObserver.disconnect(); disposeContent(runtime.content, runtime.sceneResources); disposeLayerCache(runtime.layerMeshes); runtime.texture.dispose(); runtime.environmentTarget.dispose(); scene.environment = null; runtime.keyLight.shadow.dispose(); runtime.controls.dispose(); runtime.renderer.dispose();
+      cancelAnimationFrame(runtime.frame); runtime.detachContextHandlers(); runtime.resizeObserver.disconnect(); disposeContent(runtime.content, runtime.sceneResources); disposeLayerCache(runtime.layerMeshes); runtime.texture.dispose(); for (const ply of runtime.plyTextures.values()) ply.dispose(); runtime.environmentTarget.dispose(); scene.environment = null; runtime.keyLight.shadow.dispose(); runtime.controls.dispose(); runtime.renderer.dispose();
       // Browsers cap live WebGL contexts; release this one now instead of at GC.
       runtime.renderer.forceContextLoss(); runtime.renderer.domElement.remove(); runtime = undefined;
     };
@@ -464,7 +466,9 @@
           // The cut-edge material is per layer, not shared, so a cached layer
           // owns every material its meshes reference and a rebuild that frees
           // the scene's shared materials can never leave one dangling.
-          const side = new THREE.MeshStandardMaterial({ color: 0x8b6039, roughness: 0.82, metalness: 0, ...SURFACE_DEPTH_BIAS });
+          // Its texture shows the sheet's plies, glue lines and laser char.
+          const edge = layerEdgeTexture(runtime!.plyTextures, layer.materialThicknessMm);
+          const side = new THREE.MeshStandardMaterial({ map: edge, bumpMap: edge, bumpScale: 0.1, roughness: 0.86, metalness: 0, ...SURFACE_DEPTH_BIAS });
           const meshes = layer.polygons.map((polygon) => {
             const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shapeFromPolygon(polygon), { depth: layer.materialThicknessMm, bevelEnabled: false, curveSegments: 8 }), [face, side]);
             mesh.castShadow = true;
@@ -475,7 +479,7 @@
           // butted bodies alone showed a curved joint's side walls but hid
           // straight ones, so some joints read as stray outlines.
           const seams = layer.pieces.length ? sharedPieceEdges(layer.polygons).flatMap(([start, end]) => [start.x, start.y, 0, end.x, end.y, 0]) : [];
-          cached = { key: keys.get(layer.id)!, meshes, seams, resources: [grain, face, side] };
+          cached = { key: keys.get(layer.id)!, meshes, seams, resources: [grain, face, edge, side] };
           runtime!.layerMeshes.set(layer.id, cached);
         }
         for (const mesh of cached.meshes) addStacked(runtime!.content, mesh, layer.index, baseZ);

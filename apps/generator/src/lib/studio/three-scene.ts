@@ -139,6 +139,114 @@ export function makeWoodTexture(): THREE.CanvasTexture {
   const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.repeat.set(1 / 45, 1 / 45); return texture;
 }
 
+/** Millimetres of cut edge one ply texture covers before it repeats. */
+export const PLY_EDGE_TILE_MM = 24;
+
+/**
+ * Plies in a birch sheet this thick: always odd, about 1.25 mm each, as Baltic
+ * birch is laid up (3 mm has 3, 6 mm has 5, 12 mm has 9, 18 mm has 13).
+ */
+export function plyCount(thicknessMm: number): number {
+  const odd = 2 * Math.round((thicknessMm / 1.25 - 1) / 2) + 1;
+  return Math.min(Math.max(odd, 3), 13);
+}
+
+/**
+ * A laser-cut plywood edge, one sheet thick and PLY_EDGE_TILE_MM long. Canvas
+ * row 0 is the top of the sheet. Plies alternate between grain running along
+ * the cut (lighter, streaked) and end grain (darker, porous), split by dark
+ * glue lines. The beam leaves faint near-vertical kerf lines, uneven char
+ * along the cut, smoke at the top where it enters and a little at the bottom
+ * where it leaves. Everything wraps left to right so the edge tiles.
+ */
+export function makePlyEdgeTexture(plies: number): THREE.CanvasTexture {
+  const plyPx = 32;
+  const width = 512, height = plies * plyPx;
+  const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
+  const context = canvas.getContext("2d")!;
+  const random = mulberry32(plies * 7919);
+  const wrapped = (x: number, draw: (x: number) => void) => { draw(x); draw(x - width); draw(x + width); };
+  // Real plies are close to even but never ruled: nudge each glue line a little.
+  const joints = [0, ...Array.from({ length: plies - 1 }, (_, index) => (index + 1 + (random() - 0.5) * 0.24) * plyPx), height];
+  for (let ply = 0; ply < plies; ply += 1) {
+    const top = joints[ply]!, depth = joints[ply + 1]! - top;
+    const alongCut = ply % 2 === 0;
+    context.fillStyle = alongCut ? "#8e6540" : "#684530";
+    context.fillRect(0, top, width, depth);
+    if (alongCut) {
+      // Fibres seen from the side: long, thin, slightly lighter or darker streaks.
+      for (let streak = 0; streak < depth * 1.8; streak += 1) {
+        const y = top + 1 + random() * (depth - 2), length = 40 + random() * 180;
+        context.strokeStyle = random() < 0.55 ? `rgba(58,34,18,${0.08 + random() * 0.14})` : `rgba(196,150,100,${0.06 + random() * 0.1})`;
+        context.lineWidth = 0.6 + random() * 1.1;
+        wrapped(random() * width, (x) => { context.beginPath(); context.moveTo(x, y); context.lineTo(x + length, y + (random() - 0.5) * 1.2); context.stroke(); });
+      }
+    } else {
+      // End grain: the cut crosses the fibres, leaving short dark pores.
+      for (let pore = 0; pore < (width * depth) / 36; pore += 1) {
+        const x = random() * width, y = top + 1 + random() * (depth - 2);
+        context.fillStyle = random() < 0.7 ? `rgba(40,22,11,${0.14 + random() * 0.22})` : `rgba(170,122,78,${0.1 + random() * 0.12})`;
+        context.fillRect(x, y, 0.8 + random() * 1.4, 1 + random() * 2.4);
+      }
+    }
+  }
+  // Glue lines: thin, dark, and gently wavy with whole periods across the tile.
+  context.strokeStyle = "rgba(34,19,10,0.9)";
+  for (let joint = 1; joint < plies; joint += 1) {
+    const y = joints[joint]!, periods = 1 + Math.floor(random() * 3), phase = random() * Math.PI * 2, swing = 0.4 + random() * 0.6;
+    context.lineWidth = 1.4 + random() * 0.8;
+    context.beginPath();
+    for (let x = 0; x <= width; x += 8) {
+      const offset = y + Math.sin((x / width) * periods * Math.PI * 2 + phase) * swing;
+      if (x === 0) context.moveTo(x, offset); else context.lineTo(x, offset);
+    }
+    context.stroke();
+  }
+  // Kerf lines the beam drags down the cut face.
+  for (let line = 0; line < 90; line += 1) {
+    const drift = (random() - 0.5) * 10;
+    context.strokeStyle = random() < 0.8 ? `rgba(30,17,9,${0.05 + random() * 0.12})` : `rgba(210,170,120,${0.04 + random() * 0.06})`;
+    context.lineWidth = 0.7 + random() * 1.6;
+    wrapped(random() * width, (x) => { context.beginPath(); context.moveTo(x, 0); context.lineTo(x + drift, height); context.stroke(); });
+  }
+  // Char is uneven along a cut: darker where the head slowed or the wood was denser.
+  for (let band = 0; band < 7; band += 1) {
+    const half = 12 + random() * 40, alpha = 0.08 + random() * 0.14;
+    wrapped(random() * width, (x) => {
+      const gradient = context.createLinearGradient(x - half, 0, x + half, 0);
+      gradient.addColorStop(0, "rgba(24,13,7,0)"); gradient.addColorStop(0.5, `rgba(24,13,7,${alpha})`); gradient.addColorStop(1, "rgba(24,13,7,0)");
+      context.fillStyle = gradient; context.fillRect(x - half, 0, half * 2, height);
+    });
+  }
+  const smoke = context.createLinearGradient(0, 0, 0, height);
+  smoke.addColorStop(0, "rgba(20,11,6,0.5)"); smoke.addColorStop(Math.min(0.3, 0.75 / plies), "rgba(20,11,6,0)");
+  smoke.addColorStop(1 - Math.min(0.2, 0.45 / plies), "rgba(20,11,6,0)"); smoke.addColorStop(1, "rgba(20,11,6,0.3)");
+  context.fillStyle = smoke; context.fillRect(0, 0, width, height);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping; texture.wrapT = THREE.ClampToEdgeWrapping;
+  // Cut faces are mostly seen at a slant; keep the plies crisp there.
+  texture.anisotropy = 8;
+  return texture;
+}
+
+/**
+ * The cut-edge texture for one sheet, from `bases` (one canvas per ply count,
+ * owned by the caller). ExtrudeGeometry gives side walls u = x or y and
+ * v = 1 - z, all in mm; this maps the sheet's bottom to v 0 and its top to
+ * v 1, so a thickness spans the plies exactly once.
+ */
+export function layerEdgeTexture(bases: Map<number, THREE.CanvasTexture>, thicknessMm: number): THREE.Texture {
+  const plies = plyCount(thicknessMm);
+  let base = bases.get(plies);
+  if (!base) { base = makePlyEdgeTexture(plies); bases.set(plies, base); }
+  const edge = base.clone();
+  edge.repeat.set(1 / PLY_EDGE_TILE_MM, -1 / thicknessMm);
+  edge.offset.set(0, 1 / thicknessMm);
+  edge.needsUpdate = true;
+  return edge;
+}
+
 /**
  * Empty `content` and free what this rebuild owned. Objects in `kept` are
  * only detached: they are cached layer bodies the next scene reuses, and
