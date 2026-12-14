@@ -48,7 +48,7 @@ export function flatWaterAreas({ config, source, usesWaterDepth, clip }: Generat
  * fit joined to the sea. Traced at the half-way line between mask cells, the
  * way the sheets trace their thresholds, so it meets the cut edges.
  */
-export function tidalWaterPolygons(mask: Uint8Array, grid: ElevationGrid, config: ProjectConfigV1, clip: Point2D[]): Polygon2D[] {
+function tidalWaterPolygons(mask: Uint8Array, grid: ElevationGrid, config: ProjectConfigV1, clip: Point2D[]): Polygon2D[] {
   const [traced] = contours().size([grid.width, grid.height]).smooth(true).thresholds([0.5])(mask as unknown as number[]);
   if (!traced?.coordinates.length) return [];
   const raw: MultiPolygon = traced.coordinates.map((polygon) => polygon.map((ring) => ring.map((point) => {
