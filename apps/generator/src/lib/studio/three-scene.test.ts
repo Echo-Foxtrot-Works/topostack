@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import type { GeometryIRV1 } from "@topostack/core";
-import { airspaceBody, airspaceRods, type CachedAirspaceBody, addStacked, appendPolyline, applyExploded, batchSegments, boundsOverlap, disposeContent, disposeLayerCache, layerEdgeTexture, layerGrainTexture, layerKey, makePlyEdgeTexture, PLY_EDGE_TILE_MM, plyCount, polygonBounds, waterStainBands, waterStainMask, type CachedLayer, type LineBatch } from "$lib/studio/three-scene";
+import { addGapShadow, airspaceBody, airspaceRods, type CachedAirspaceBody, addStacked, appendPolyline, applyExploded, batchSegments, boundsOverlap, disposeContent, disposeLayerCache, layerEdgeTexture, layerGrainTexture, layerKey, makePlyEdgeTexture, PLY_EDGE_TILE_MM, plyCount, polygonBounds, SHADOW_ONLY_LAYER, waterStainBands, waterStainMask, type CachedLayer, type LineBatch } from "$lib/studio/three-scene";
 
 type Layer = GeometryIRV1["layers"][number];
 const square = (size: number) => [{ x: 0, y: 0 }, { x: size, y: 0 }, { x: size, y: size }, { x: 0, y: size }];
@@ -103,6 +103,31 @@ describe("stacking", () => {
     expect([bottom.position.z, third.position.z]).toEqual([0, 32]);
     applyExploded(content, 0);
     expect([bottom.position.z, third.position.z]).toEqual([0, 6]);
+  });
+
+  it("fills the gap under each raised sheet with a body only the shadow pass sees", () => {
+    const content = new THREE.Group();
+    const sheet = (layerIndex: number) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 3).translate(0, 0, 1.5));
+      addStacked(content, mesh, layerIndex, layerIndex * 3);
+      return { mesh, gapShadow: addGapShadow(mesh, 3, new THREE.MeshBasicMaterial()) };
+    };
+    const bottom = sheet(0), second = sheet(1);
+    expect(second.gapShadow.geometry).toBe(second.mesh.geometry);
+    expect(second.gapShadow.castShadow).toBe(true);
+    expect(second.gapShadow.layers.isEnabled(0)).toBe(false);
+    expect(second.gapShadow.layers.isEnabled(SHADOW_ONLY_LAYER)).toBe(true);
+    applyExploded(content, 0.5);
+    // 6.5 mm of gap: the body spans from the sheet's underside down to the top of the one below.
+    expect(second.gapShadow.visible).toBe(true);
+    expect(second.gapShadow.position.z).toBeCloseTo(-6.5);
+    expect(second.gapShadow.scale.z).toBeCloseTo(6.5 / 3);
+    second.mesh.updateMatrixWorld(true);
+    const span = new THREE.Box3().setFromObject(second.gapShadow);
+    expect(span.min.z).toBeCloseTo(3); expect(span.max.z).toBeCloseTo(9.5);
+    expect(bottom.gapShadow.visible).toBe(false);
+    applyExploded(content, 0);
+    expect(second.gapShadow.visible).toBe(false);
   });
 });
 

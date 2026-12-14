@@ -38,7 +38,7 @@
   import { PreviewMotion } from "$lib/studio/preview-motion";
   import { sharedPieceEdges } from "$lib/studio/seam-lines";
   import { PAINT_COLORS } from "$lib/studio/paint-colors";
-  import { airspaceBody, airspaceBodyKey, airspaceRods, type CachedAirspaceBody, addStacked, appendLabel, appendPolyline, applyExploded, batchSegments, burnMaterial, boundsOverlap, type CachedLayer, disposeContent, disposeLayerCache, landPaintStains, layerEdgeTexture, layerGrainTexture, layerKey, type LineBatch, makeWoodTexture, markingLift, polygonBounds, shapeFromPolygon, SURFACE_DEPTH_BIAS, waterStainBands, waterStainMask } from "$lib/studio/three-scene";
+  import { airspaceBody, airspaceBodyKey, airspaceRods, type CachedAirspaceBody, addStacked, appendLabel, appendPolyline, applyExploded, batchSegments, burnMaterial, boundsOverlap, type CachedLayer, disposeContent, disposeLayerCache, landPaintStains, addGapShadow, layerEdgeTexture, layerGrainTexture, layerKey, type LineBatch, makeWoodTexture, markingLift, polygonBounds, shapeFromPolygon, SHADOW_ONLY_LAYER, SURFACE_DEPTH_BIAS, waterStainBands, waterStainMask } from "$lib/studio/three-scene";
   const isEmbedded = getEmbedded();
   let zoom = $state(1);
   /**
@@ -222,7 +222,7 @@
     // Layer steps read through cast shadows plus a cool fill from the opposite
     // quadrant; the warm key alone left the stepped edges flat. The key light's
     // position and shadow frustum are fitted to the model in the rebuild effect.
-    const keyLight = new THREE.DirectionalLight(0xffe7c2, 3.2); keyLight.position.set(-180, -120, 280); keyLight.castShadow = true; keyLight.shadow.mapSize.set(2048, 2048); keyLight.shadow.bias = -0.0002; scene.add(keyLight);
+    const keyLight = new THREE.DirectionalLight(0xffe7c2, 3.2); keyLight.position.set(-180, -120, 280); keyLight.castShadow = true; keyLight.shadow.mapSize.set(2048, 2048); keyLight.shadow.bias = -0.0002; keyLight.shadow.camera.layers.enable(SHADOW_ONLY_LAYER); scene.add(keyLight);
     const fillLight = new THREE.DirectionalLight(0xa8c6e8, 0.85); fillLight.position.set(210, 150, 120); scene.add(fillLight);
     scene.add(new THREE.HemisphereLight(0x9fb8ad, 0x2d2118, 0.9));
     const rig = new THREE.Group(); const content = new THREE.Group(); content.scale.y = -1; rig.add(content); scene.add(rig);
@@ -469,17 +469,23 @@
           // Its texture shows the sheet's plies, glue lines and laser char.
           const edge = layerEdgeTexture(runtime!.plyTextures, layer.materialThicknessMm);
           const side = new THREE.MeshStandardMaterial({ map: edge, bumpMap: edge, bumpScale: 0.1, roughness: 0.86, metalness: 0, ...SURFACE_DEPTH_BIAS });
+          // Only the shadow pass draws this, so its look never matters. It
+          // casts from its light-facing faces: the default back faces would
+          // put its underside, flush with the sheet below, in the shadow map,
+          // and the edge of that sheet would still catch a lit sliver.
+          const gapShadowMaterial = new THREE.MeshBasicMaterial({ shadowSide: THREE.FrontSide });
           const meshes = layer.polygons.map((polygon) => {
             const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shapeFromPolygon(polygon), { depth: layer.materialThicknessMm, bevelEnabled: false, curveSegments: 8 }), [face, side]);
             mesh.castShadow = true;
             mesh.receiveShadow = true;
+            addGapShadow(mesh, layer.materialThicknessMm, gapShadowMaterial);
             return mesh;
           });
           // Every seam between pieces is drawn, tabs and straight runs alike:
           // butted bodies alone showed a curved joint's side walls but hid
           // straight ones, so some joints read as stray outlines.
           const seams = layer.pieces.length ? sharedPieceEdges(layer.polygons).flatMap(([start, end]) => [start.x, start.y, 0, end.x, end.y, 0]) : [];
-          cached = { key: keys.get(layer.id)!, meshes, seams, resources: [grain, face, edge, side] };
+          cached = { key: keys.get(layer.id)!, meshes, seams, resources: [grain, face, edge, side, gapShadowMaterial] };
           runtime!.layerMeshes.set(layer.id, cached);
         }
         for (const mesh of cached.meshes) addStacked(runtime!.content, mesh, layer.index, baseZ);

@@ -436,6 +436,27 @@ export function appendLabel(batch: LineBatch, label: string, origin: Point2D, ro
   for (const segment of labelLineSegments(label, origin, 0, 0, rotationRad, textStyle)) batch.positions.push(segment.start.x, segment.start.y, 0, segment.end.x, segment.end.y, 0);
 }
 
+/** The object layer the key light's shadow pass draws and no camera does. */
+export const SHADOW_ONLY_LAYER = 1;
+
+/**
+ * Hang a shadow-only body under a sheet that fills the gap the exploded view
+ * opens beneath it. Without it the key light reaches under each sheet and
+ * leaves a thin sunlit sliver along the edge of the cap below, which reads as
+ * a bright line; with it the stack shades the way it does when stacked.
+ * `applyExploded` sizes it to the gap. It shares the sheet's geometry; give
+ * it a material with `shadowSide: THREE.FrontSide`.
+ */
+export function addGapShadow(sheet: THREE.Mesh, thicknessMm: number, material: THREE.Material): THREE.Mesh {
+  const gapShadow = new THREE.Mesh(sheet.geometry, material);
+  gapShadow.layers.set(SHADOW_ONLY_LAYER);
+  gapShadow.castShadow = true;
+  gapShadow.visible = false;
+  gapShadow.userData = { gapShadowThicknessMm: thicknessMm };
+  sheet.add(gapShadow);
+  return gapShadow;
+}
+
 // Fast path for the exploded slider: only mesh z-positions move, so a drag
 // never tears down or re-extrudes the scene.
 export function applyExploded(content: THREE.Group, amount: number): void {
@@ -443,6 +464,15 @@ export function applyExploded(content: THREE.Group, amount: number): void {
   for (const child of content.children) {
     const stacked = child.userData as StackedObject;
     child.position.z = stacked.baseZ + stacked.layerIndex * layerGap;
+    for (const gapShadow of child.children) {
+      const thicknessMm = (gapShadow.userData as { gapShadowThicknessMm?: number }).gapShadowThicknessMm;
+      if (thicknessMm === undefined) continue;
+      // The bottom sheet has nothing under it to shade.
+      gapShadow.visible = stacked.layerIndex > 0 && layerGap > 0;
+      if (!gapShadow.visible) continue;
+      gapShadow.position.z = -layerGap;
+      gapShadow.scale.z = layerGap / thicknessMm;
+    }
   }
 }
 
