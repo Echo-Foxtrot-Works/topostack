@@ -74,7 +74,9 @@ function key(element: Element, name: string, init: KeyboardEventInit = {}): Keyb
 }
 
 function pointer(element: Element, type: string, clientX: number, clientY: number, init: MouseEventInit = {}): MouseEvent {
-  (element as Element & { setPointerCapture(id: number): void }).setPointerCapture ??= vi.fn();
+  // jsdom implements pointer capture and rejects the synthetic pointer id, so
+  // stub it on every element the test drives.
+  if (!vi.isMockFunction(element.setPointerCapture)) element.setPointerCapture = vi.fn();
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX, clientY, ...init });
   Object.defineProperty(event, "pointerId", { value: 7 });
   element.dispatchEvent(event);
