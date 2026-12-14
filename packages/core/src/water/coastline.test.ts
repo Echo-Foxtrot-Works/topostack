@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PROJECT, createSyntheticSource, generateGeometry, type ElevationGrid, type WaterAreaV1 } from "../index.js";
+import { DEFAULT_PROJECT, createSyntheticSource, generateGeometry, type ElevationGrid, type Polygon2D, type WaterAreaV1 } from "../index.js";
 import { COASTLINE_MARGIN_M, TIDAL_WATER_MAX_M, fitSeaToLadder, fitTerrainToCoastline, type CarvedWater } from "./water.js";
 
 // 11 x 11 cells over 100 mm: cell x = (column / 10 - 0.5) * 100, so column 0 sits at -50 mm.
@@ -115,6 +115,36 @@ describe("coastline fit", () => {
     const covers = (point: { x: number; y: number }) => seaLevel.polygons.some((polygon) => inside(point, polygon.outer) && !polygon.holes.some((hole) => inside(point, hole)));
     expect(covers({ x: 0, y: 20 })).toBe(true);
     expect(covers({ x: 0, y: 0 })).toBe(false);
+  });
+
+  it("shows tidal water as sea in the previews and the water stencil", () => {
+    const source = createSyntheticSource({ ...config, outputMode: "stack" });
+    const width = 64, height = 64;
+    const canal: WaterAreaV1 = { id: "osm-lake-0", kind: "lake", outlineSource: "osm", polygon: { outer: rect(-30, -4, 25, 4), holes: [] } };
+    const values = Float32Array.from({ length: width * height }, (_, index) => {
+      const x = ((index % width) / (width - 1) - 0.5) * 100, y = (Math.floor(index / width) / (height - 1) - 0.5) * 100;
+      return x > 20 ? -30 : Math.abs(y) < 4 && x > -30 ? 1 : 2 + (20 - x);
+    });
+    const elevation = { width, height, values, min: -30, max: 72 };
+    const sea: WaterAreaV1 = { id: "sea", kind: "ocean", polygon: { outer: rect(20, -60, 60, 60), holes: [] } };
+    const result = generateGeometry({ ...config, outputMode: "stack" as const, showWaterDepth: true, paintTemplates: ["water"] }, { ...source, elevation, waterAreas: [sea, canal] });
+    const inside = (point: { x: number; y: number }, ring: { x: number; y: number }[]) => {
+      let hit = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const a = ring[i]!, b = ring[j]!;
+        if ((a.y > point.y) !== (b.y > point.y) && point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x) hit = !hit;
+      }
+      return hit;
+    };
+    const covers = (polygons: Polygon2D[], point: { x: number; y: number }) => polygons.some((polygon) => inside(point, polygon.outer) && !polygon.holes.some((hole) => inside(point, hole)));
+    const seaSurface = result.waterSurfaces.find((surface) => surface.kind === "ocean")!;
+    // The canal is part of the sea's surface; the land beside it is not.
+    expect(covers(seaSurface.polygons, { x: 0, y: 0 })).toBe(true);
+    expect(covers(seaSurface.polygons, { x: 0, y: 20 })).toBe(false);
+    expect(seaSurface.polygons).toHaveLength(1);
+    const stencil = (result.paintRegions ?? []).filter((region) => region.kind === "water").flatMap((region) => region.polygons);
+    expect(covers(stencil, { x: 0, y: 0 })).toBe(true);
+    expect(covers(stencil, { x: 0, y: 20 })).toBe(false);
   });
 
   it("cuts a layered model's coast on the vector shore", () => {

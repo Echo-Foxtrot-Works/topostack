@@ -1,8 +1,11 @@
-import { clipContours, layerForElevation } from "./contours.js";
+import { contours } from "d3-contour";
+import type { MultiPolygon, Pair } from "polygon-clipping";
+import { clipContours, contourToMm, layerForElevation } from "./contours.js";
 import { toMultiPolygon } from "../primitives/geometry2d.js";
+import { clipPolygons } from "../primitives/offset.js";
 import { waterSurfaceLevelM } from "../water/water.js";
 import type { FlatWaterArea } from "./paint-regions.js";
-import type { ElevationGrid, MarkingFeature, Point2D, Polygon2D, WaterSurfaceIR } from "../types.js";
+import type { ElevationGrid, MarkingFeature, Point2D, Polygon2D, ProjectConfigV1, WaterSurfaceIR } from "../types.js";
 import type { ElevationLadder, GenerationContext } from "./generation-context.js";
 
 function waterPatternAreasFromShorelines(markings: MarkingFeature[]): Polygon2D[] {
@@ -40,6 +43,21 @@ export function flatWaterAreas({ config, source, usesWaterDepth, clip }: Generat
   });
 }
 
+/**
+ * The outline of tidal water: cells of mapped plain water that the coastline
+ * fit joined to the sea. Traced at the half-way line between mask cells, the
+ * way the sheets trace their thresholds, so it meets the cut edges.
+ */
+function tidalWaterPolygons(mask: Uint8Array, grid: ElevationGrid, config: ProjectConfigV1, clip: Point2D[]): Polygon2D[] {
+  const [traced] = contours().size([grid.width, grid.height]).smooth(true).thresholds([0.5])(mask as unknown as number[]);
+  if (!traced?.coordinates.length) return [];
+  const raw: MultiPolygon = traced.coordinates.map((polygon) => polygon.map((ring) => ring.map((point) => {
+    const mapped = contourToMm([point[0] ?? 0, point[1] ?? 0], grid, config);
+    return [mapped.x, mapped.y] as Pair;
+  })));
+  return clipContours(raw, clip, config.minimumFeatureMm);
+}
+
 export function waterOutputs({ config, source, flatEngraving, clip, warnings }: GenerationContext, ladder: ElevationLadder): { waterSurfaces: WaterSurfaceIR[]; waterPatternAreas: Polygon2D[] } {
   // Surfaces are virtual - never cut, only drawn - so they are clipped to the
   // crop here and carried on the IR for the previews to float over the basin.
@@ -48,6 +66,11 @@ export function waterOutputs({ config, source, flatEngraving, clip, warnings }: 
     if (!polygons.length) return [];
     return [{ ...surface, polygons, layerIndex: layerForElevation(surface.surfaceElevationM, ladder.thresholds) }];
   });
+  // Tidal water has no surface of its own: it is the sea, so the sea's surface
+  // takes its outline and the previews and the water stencil show it as water.
+  const sea = waterSurfaces.find((surface) => surface.kind === "ocean");
+  const tidal = sea && ladder.water.tidalMask ? tidalWaterPolygons(ladder.water.tidalMask, ladder.water.grid, config, clip) : [];
+  if (sea && tidal.length) sea.polygons = clipPolygons(sea.polygons, tidal, "union");
 
   // Report provenance for lakes actually included in the output. A user-set
   // maximum or partial survey does not make the rest of a lake floor measured.
