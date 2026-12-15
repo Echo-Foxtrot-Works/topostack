@@ -5,11 +5,15 @@ test("production generates export-ready real terrain", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/studio", { waitUntil: "domcontentloaded" });
+  // A fresh browser is a first visit, so the start guide covers the settings.
+  await page.locator(".start-guide").getByRole("button", { name: "Skip guide" }).click();
   await expect(page.getByRole("heading", { name: "Build the landscape." })).toBeVisible();
   await page.getByRole("button", { name: /Generate terrain/ }).click();
   await expect(page.locator(".status-line")).toContainText("Real terrain ready", { timeout: 120_000 });
   await expect(page.getByText("Ready to export")).toBeVisible();
   await page.getByRole("button", { name: "Export", exact: true }).click();
+  // Export is a series of steps that depends on the output; the files are on Download.
+  await page.getByRole("navigation", { name: "Export steps" }).getByRole("button", { name: /: Download$/ }).click();
   const button = page.getByRole("button", { name: /Complete project/ });
   await expect(button).toBeEnabled();
   const downloadReady = page.waitForEvent("download");
