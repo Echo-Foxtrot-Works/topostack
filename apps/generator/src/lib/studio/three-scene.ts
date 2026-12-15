@@ -155,9 +155,11 @@ export function plyCount(thicknessMm: number): number {
  * A laser-cut plywood edge, one sheet thick and PLY_EDGE_TILE_MM long. Canvas
  * row 0 is the top of the sheet. Plies alternate between grain running along
  * the cut (lighter, streaked) and end grain (darker, porous), split by dark
- * glue lines. The beam leaves faint near-vertical kerf lines, uneven char
- * along the cut, smoke at the top where it enters and a little at the bottom
- * where it leaves. Everything wraps left to right so the edge tiles.
+ * glue lines. The beam leaves faint near-vertical kerf lines, smoke at the
+ * top where it enters and a little at the bottom where it leaves. Everything
+ * wraps left to right so the edge tiles. Char is not drawn here: a tile's
+ * patches would repeat every PLY_EDGE_TILE_MM, so plyCharVariation lays it
+ * over the material instead.
  */
 export function makePlyEdgeTexture(plies: number): THREE.CanvasTexture {
   const plyPx = 32;
@@ -209,15 +211,6 @@ export function makePlyEdgeTexture(plies: number): THREE.CanvasTexture {
     context.lineWidth = 0.7 + random() * 1.6;
     wrapped(random() * width, (x) => { context.beginPath(); context.moveTo(x, 0); context.lineTo(x + drift, height); context.stroke(); });
   }
-  // Char is uneven along a cut: darker where the head slowed or the wood was denser.
-  for (let band = 0; band < 7; band += 1) {
-    const half = 12 + random() * 40, alpha = 0.08 + random() * 0.14;
-    wrapped(random() * width, (x) => {
-      const gradient = context.createLinearGradient(x - half, 0, x + half, 0);
-      gradient.addColorStop(0, "rgba(24,13,7,0)"); gradient.addColorStop(0.5, `rgba(24,13,7,${alpha})`); gradient.addColorStop(1, "rgba(24,13,7,0)");
-      context.fillStyle = gradient; context.fillRect(x - half, 0, half * 2, height);
-    });
-  }
   const smoke = context.createLinearGradient(0, 0, 0, height);
   smoke.addColorStop(0, "rgba(20,11,6,0.5)"); smoke.addColorStop(Math.min(0.3, 0.75 / plies), "rgba(20,11,6,0)");
   smoke.addColorStop(1 - Math.min(0.2, 0.45 / plies), "rgba(20,11,6,0)"); smoke.addColorStop(1, "rgba(20,11,6,0.3)");
@@ -234,17 +227,63 @@ export function makePlyEdgeTexture(plies: number): THREE.CanvasTexture {
  * The cut-edge texture for one sheet, from `bases` (one canvas per ply count,
  * owned by the caller). ExtrudeGeometry gives side walls u = x or y and
  * v = 1 - z, all in mm; this maps the sheet's bottom to v 0 and its top to
- * v 1, so a thickness spans the plies exactly once.
+ * v 1, so a thickness spans the plies exactly once. Each layer starts the
+ * tile at its own point along the cut, so kerf lines never line up from one
+ * sheet to the next.
  */
-export function layerEdgeTexture(bases: Map<number, THREE.CanvasTexture>, thicknessMm: number): THREE.Texture {
+export function layerEdgeTexture(bases: Map<number, THREE.CanvasTexture>, thicknessMm: number, layerIndex = 0): THREE.Texture {
   const plies = plyCount(thicknessMm);
   let base = bases.get(plies);
   if (!base) { base = makePlyEdgeTexture(plies); bases.set(plies, base); }
   const edge = base.clone();
   edge.repeat.set(1 / PLY_EDGE_TILE_MM, -1 / thicknessMm);
-  edge.offset.set(0, 1 / thicknessMm);
+  edge.offset.set(mulberry32(layerIndex * 104_729 + 17)(), 1 / thicknessMm);
   edge.needsUpdate = true;
   return edge;
+}
+
+/** Millimetres across a typical patch of heavier or lighter char along a cut. */
+const CHAR_PATCH_MM = 16;
+
+const CHAR_NOISE_GLSL = /* glsl */ `
+varying vec2 vCharPlan;
+uniform vec2 charSeed;
+float charHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float charValue(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(charHash(i), charHash(i + vec2(1.0, 0.0)), u.x), mix(charHash(i + vec2(0.0, 1.0)), charHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float charNoise(vec2 p) {
+  float sum = 0.0, amplitude = 0.55;
+  for (int octave = 0; octave < 4; octave++) { sum += amplitude * charValue(p); p = p * 2.03 + vec2(17.1, 9.7); amplitude *= 0.5; }
+  return sum / 1.0328125;
+}
+`;
+
+/**
+ * Uneven laser char on a cut edge: darker where the head slowed or the wood
+ * was denser, lighter where it cut clean. The tone comes from smooth noise
+ * over the sheet's plan position, in mm, so it never repeats along a cut, runs
+ * through the full thickness as real char does, and differs on every layer.
+ */
+export function plyCharVariation(material: THREE.MeshStandardMaterial, layerIndex: number): void {
+  const random = mulberry32(layerIndex * 7_919 + 3);
+  const seed = new THREE.Vector2(random() * 64, random() * 64);
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.charSeed = { value: seed };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vCharPlan;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvCharPlan = position.xy;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\n${CHAR_NOISE_GLSL}`)
+      .replace("#include <map_fragment>", `#include <map_fragment>
+  float charPatch = smoothstep(0.3, 0.72, charNoise(vCharPlan / ${CHAR_PATCH_MM.toFixed(1)} + charSeed));
+  float charFleck = charNoise(vCharPlan / ${(CHAR_PATCH_MM / 5).toFixed(1)} + charSeed.yx) - 0.5;
+  diffuseColor.rgb *= mix(1.1, 0.6, charPatch) * (1.0 - 0.12 * charFleck);`);
+  };
+  // Every layer's program is the same; only the seed uniform differs.
+  material.customProgramCacheKey = () => "ply-char";
 }
 
 /**
