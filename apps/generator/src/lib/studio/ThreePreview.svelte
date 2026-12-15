@@ -38,7 +38,7 @@
   import { PreviewMotion } from "$lib/studio/preview-motion";
   import { sharedPieceEdges } from "$lib/studio/seam-lines";
   import { PAINT_COLORS } from "$lib/studio/paint-colors";
-  import { airspaceBody, airspaceBodyKey, airspaceRods, type CachedAirspaceBody, addStacked, appendLabel, appendPolyline, applyExploded, batchSegments, burnMaterial, boundsOverlap, type CachedLayer, disposeContent, disposeLayerCache, landPaintStains, addGapShadow, layerEdgeTexture, layerGrainTexture, layerKey, type LineBatch, makeWoodTexture, markingLift, polygonBounds, shapeFromPolygon, SHADOW_ONLY_LAYER, SURFACE_DEPTH_BIAS, waterStainBands, waterStainMask } from "$lib/studio/three-scene";
+  import { airspaceBody, airspaceBodyKey, airspaceRods, type CachedAirspaceBody, addStacked, appendLabel, appendPolyline, applyExploded, batchSegments, burnMaterial, boundsOverlap, type CachedLayer, disposeContent, disposeLayerCache, landPaintStains, addGapShadow, layerEdgeTexture, layerGrainTexture, plyCharVariation, layerKey, type LineBatch, makeWoodTexture, markingLift, polygonBounds, shapeFromPolygon, SHADOW_ONLY_LAYER, SURFACE_DEPTH_BIAS, waterStainBands, waterStainMask } from "$lib/studio/three-scene";
   const isEmbedded = getEmbedded();
   let zoom = $state(1);
   /**
@@ -466,9 +466,11 @@
           // The cut-edge material is per layer, not shared, so a cached layer
           // owns every material its meshes reference and a rebuild that frees
           // the scene's shared materials can never leave one dangling.
-          // Its texture shows the sheet's plies, glue lines and laser char.
-          const edge = layerEdgeTexture(runtime!.plyTextures, layer.materialThicknessMm);
+          // Its texture shows the sheet's plies and glue lines; plyCharVariation
+          // lays uneven laser char over them.
+          const edge = layerEdgeTexture(runtime!.plyTextures, layer.materialThicknessMm, layer.index);
           const side = new THREE.MeshStandardMaterial({ map: edge, bumpMap: edge, bumpScale: 0.1, roughness: 0.86, metalness: 0, ...SURFACE_DEPTH_BIAS });
+          plyCharVariation(side, layer.index);
           // Only the shadow pass draws this, so its look never matters. It
           // casts from its light-facing faces: the default back faces would
           // put its underside, flush with the sheet below, in the shadow map,

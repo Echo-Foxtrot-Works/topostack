@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import type { GeometryIRV1 } from "@topostack/core";
-import { addGapShadow, airspaceBody, airspaceRods, type CachedAirspaceBody, addStacked, appendPolyline, applyExploded, batchSegments, boundsOverlap, disposeContent, disposeLayerCache, layerEdgeTexture, layerGrainTexture, layerKey, makePlyEdgeTexture, PLY_EDGE_TILE_MM, plyCount, polygonBounds, SHADOW_ONLY_LAYER, waterStainBands, waterStainMask, type CachedLayer, type LineBatch } from "$lib/studio/three-scene";
+import { addGapShadow, airspaceBody, airspaceRods, type CachedAirspaceBody, addStacked, appendPolyline, applyExploded, batchSegments, boundsOverlap, disposeContent, disposeLayerCache, layerEdgeTexture, layerGrainTexture, layerKey, makePlyEdgeTexture, PLY_EDGE_TILE_MM, plyCharVariation, plyCount, polygonBounds, SHADOW_ONLY_LAYER, waterStainBands, waterStainMask, type CachedLayer, type LineBatch } from "$lib/studio/three-scene";
 
 type Layer = GeometryIRV1["layers"][number];
 const square = (size: number) => [{ x: 0, y: 0 }, { x: size, y: 0 }, { x: size, y: size }, { x: 0, y: size }];
@@ -175,13 +175,33 @@ describe("plywood cut edges", () => {
       const at = (u: number, z: number) => new THREE.Vector2(u, 1 - z).applyMatrix3((edge.updateMatrix(), edge.matrix));
       expect(at(0, 0).y).toBeCloseTo(0);
       expect(at(0, 3).y).toBeCloseTo(1);
-      expect(at(PLY_EDGE_TILE_MM, 1.5).x).toBeCloseTo(1);
+      expect(at(PLY_EDGE_TILE_MM, 1.5).x - at(0, 1.5).x).toBeCloseTo(1);
+      // Each layer starts the tile somewhere else along the cut.
+      const starts = [0, 1, 2, 3].map((index) => layerEdgeTexture(bases, 3, index).offset.x);
+      expect(new Set(starts).size).toBe(4);
+      for (const start of starts) { expect(start).toBeGreaterThanOrEqual(0); expect(start).toBeLessThan(1); }
       expect(layerEdgeTexture(bases, 3.2).source).toBe(edge.source);
       expect(layerEdgeTexture(bases, 6).source).not.toBe(edge.source);
       expect([...bases.keys()]).toEqual([3, 5]);
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("lays char over the edge from plan position, seeded per layer, in one shared program", () => {
+    const compile = (layerIndex: number) => {
+      const material = new THREE.MeshStandardMaterial();
+      plyCharVariation(material, layerIndex);
+      const shader = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+      material.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, undefined as unknown as THREE.WebGLRenderer);
+      return { material, shader };
+    };
+    const first = compile(0), second = compile(1);
+    expect(first.shader.vertexShader).toContain("vCharPlan = position.xy;");
+    expect(first.shader.fragmentShader).toContain("diffuseColor.rgb *= mix(1.1, 0.6, charPatch)");
+    expect(first.shader.fragmentShader.indexOf("charPatch")).toBeGreaterThan(first.shader.fragmentShader.indexOf("#include <map_fragment>"));
+    expect((first.shader.uniforms.charSeed!.value as THREE.Vector2).equals(second.shader.uniforms.charSeed!.value as THREE.Vector2)).toBe(false);
+    expect(first.material.customProgramCacheKey()).toBe(second.material.customProgramCacheKey());
   });
 });
 

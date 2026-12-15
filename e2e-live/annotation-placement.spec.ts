@@ -54,7 +54,8 @@ for (const output of ["Layered relief", "Flat engraving"]) {
     const draftBounds = await Promise.all(kinds.map(async kind => artworkBounds(await page.locator(`[data-placement-draft="${kind}"] path`).evaluateAll(paths => paths.map(path => path.getAttribute("d")!)))));
     const positions = await Promise.all([title, compass, scale].map(item => item.getAttribute("d")));
     await page.locator(".placement-toolbar").getByRole("button", { name: "Done", exact: true }).click();
-    await expect(title).toHaveCount(0);
+    // Done waits up to four seconds for the fabrication update to settle, then fades out.
+    await expect(title).toHaveCount(0, { timeout: 15_000 });
     await expect(page.getByText("Ready to export", { exact: true })).toBeVisible({ timeout: 30_000 });
     await page.getByRole("button", { name: "Export", exact: true }).click();
     // Export is a series of steps that depends on the output; the files are on Download.
