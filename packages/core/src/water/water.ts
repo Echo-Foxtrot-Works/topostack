@@ -326,6 +326,12 @@ export interface CarvedWater {
    * that assemble a `CarvedWater` by hand; it is recomputed when absent.
    */
   surfaceCells?: readonly Int32Array[];
+  /**
+   * Cells of mapped water that the coastline fit joined to the sea: back bays,
+   * tidal rivers and canals a map tags as plain water. They have no surface of
+   * their own, so the sea fit deepens them through this mask along with the ocean.
+   */
+  tidalMask?: Uint8Array;
 }
 
 /**
@@ -593,12 +599,31 @@ function carveModeledLake(run: CarveRun, area: WaterAreaV1, areaIndexes: Int32Ar
 /** How far either side of sea level a coastline fit moves disagreeing cells, in metres. */
 export const COASTLINE_MARGIN_M = 0.5;
 
+/**
+ * The highest DEM value, in metres, at which mapped water joined to the sea
+ * still counts as sea. Terrain grids resolve canals and bayous a few tens of
+ * metres wide as a metre or so of land; a river rising inland passes this
+ * within its estuary and keeps its own level upstream.
+ */
+export const TIDAL_WATER_MAX_M = 2;
+
 export interface CoastlineFit {
   grid: ElevationGrid;
-  /** Cells inside the vector sea that the DEM had above sea level. */
+  /** Cells inside the vector sea, mapped sea or tidal water, that the DEM had above sea level. */
   loweredCells: number;
   /** Low land cells, connected to the sea, that the DEM had at or below sea level. */
   raisedCells: number;
+  /** Cells of mapped water joined to the sea as tidal water; absent when there are none. */
+  tidalMask?: Uint8Array;
+}
+
+/**
+ * Water a map may tag as a lake while it is really part of the sea: an outline
+ * from the map with no survey, chart or published depth. Anything with depth
+ * data is a lake whatever it touches.
+ */
+function couldBeTidal(area: WaterAreaV1): boolean {
+  return area.kind === "lake" && area.outlineSource === "osm" && !area.bathymetry && !(area.maxDepthM && area.maxDepthM > 0) && area.hylakId === undefined;
 }
 
 /**
@@ -614,6 +639,12 @@ export interface CoastlineFit {
  * `+margin` rise to `+margin`, but only where they reach the sea through other
  * such cells: a polder behind a dike the DEM resolves keeps its depth. The
  * contour at sea level then falls between the two margins, on the vector shore.
+ *
+ * Maps tag back bays, tidal rivers and canals as plain water, so the sea also
+ * reaches into depthless mapped water through cells no higher than
+ * `TIDAL_WATER_MAX_M`. Those cells sink like the sea; without this a canal
+ * the DEM shows as a metre of land is cut as land. Low ground beside them is
+ * left alone, since canals also run through polders.
  */
 export function fitTerrainToCoastline(grid: ElevationGrid, config: ProjectConfigV1, areas: readonly WaterAreaV1[], margin = COASTLINE_MARGIN_M): CoastlineFit {
   const oceans = areas.filter((area) => area.kind === "ocean");
@@ -621,27 +652,56 @@ export function fitTerrainToCoastline(grid: ElevationGrid, config: ProjectConfig
   const cellCount = grid.width * grid.height;
   const sea = new Uint8Array(cellCount);
   const water = new Uint8Array(cellCount);
+  // 1 for depthless mapped water, 2 where any water with depth data also lies.
+  const tidalCandidate = new Uint8Array(cellCount);
   for (const area of areas) {
     const cells = polygonCells(area.polygon, grid, config);
+    const tidal = couldBeTidal(area);
     for (const index of cells) {
       water[index] = 1;
       if (area.kind === "ocean") sea[index] = 1;
+      else tidalCandidate[index] = tidal && tidalCandidate[index] !== 2 ? 1 : 2;
     }
   }
+  const width = grid.width;
+  const neighbors = (index: number) => {
+    const column = index % width;
+    return [column > 0 ? index - 1 : -1, column < width - 1 ? index + 1 : -1, index - width, index + width];
+  };
+  const queued = new Uint8Array(cellCount);
+  const queue = new Int32Array(cellCount);
+  let head = 0, tail = 0;
+  // Breadth-first from the sea through low depthless water: the tidal reach.
+  const tidalWater = (index: number) => tidalCandidate[index] === 1 && !sea[index] && grid.values[index]! <= TIDAL_WATER_MAX_M;
+  for (let index = 0; index < cellCount; index += 1) {
+    if (sea[index] !== 1) continue;
+    for (const neighbor of neighbors(index)) {
+      if (neighbor >= 0 && neighbor < cellCount && !queued[neighbor] && tidalWater(neighbor)) { queued[neighbor] = 1; queue[tail++] = neighbor; }
+    }
+  }
+  let tidalCells = 0;
+  while (head < tail) {
+    const index = queue[head++]!;
+    sea[index] = 2;
+    tidalCells += 1;
+    for (const neighbor of neighbors(index)) {
+      if (neighbor >= 0 && neighbor < cellCount && !queued[neighbor] && tidalWater(neighbor)) { queued[neighbor] = 1; queue[tail++] = neighbor; }
+    }
+  }
+  const tidalMask = tidalCells ? Uint8Array.from(sea, (value) => (value === 2 ? 1 : 0)) : undefined;
   const values = Float32Array.from(grid.values);
   let loweredCells = 0;
   for (let index = 0; index < cellCount; index += 1) {
     if (sea[index] && values[index]! > -margin) { values[index] = -margin; loweredCells += 1; }
   }
-  // Breadth-first from the shore through low land only.
-  const queued = new Uint8Array(cellCount);
-  const queue = new Int32Array(cellCount);
-  let head = 0, tail = 0;
+  // Breadth-first from the shore through low land only. Only the mapped sea's
+  // shore counts: canals reach into polders, whose ground keeps its depth.
+  queued.fill(0);
+  head = 0; tail = 0;
   const lowLand = (index: number) => !water[index] && values[index]! <= margin;
   for (let index = 0; index < cellCount; index += 1) {
-    if (!sea[index]) continue;
-    const column = index % grid.width;
-    for (const neighbor of [column > 0 ? index - 1 : -1, column < grid.width - 1 ? index + 1 : -1, index - grid.width, index + grid.width]) {
+    if (sea[index] !== 1) continue;
+    for (const neighbor of neighbors(index)) {
       if (neighbor >= 0 && neighbor < cellCount && !queued[neighbor] && lowLand(neighbor)) { queued[neighbor] = 1; queue[tail++] = neighbor; }
     }
   }
@@ -650,15 +710,15 @@ export function fitTerrainToCoastline(grid: ElevationGrid, config: ProjectConfig
     const index = queue[head++]!;
     values[index] = margin;
     raisedCells += 1;
-    const column = index % grid.width;
-    for (const neighbor of [column > 0 ? index - 1 : -1, column < grid.width - 1 ? index + 1 : -1, index - grid.width, index + grid.width]) {
+    for (const neighbor of neighbors(index)) {
       if (neighbor >= 0 && neighbor < cellCount && !queued[neighbor] && lowLand(neighbor)) { queued[neighbor] = 1; queue[tail++] = neighbor; }
     }
   }
-  if (!loweredCells && !raisedCells) return { grid, loweredCells, raisedCells };
+  const tidal = tidalMask ? { tidalMask } : {};
+  if (!loweredCells && !raisedCells) return { grid, loweredCells, raisedCells, ...tidal };
   let min = Number.POSITIVE_INFINITY, max = Number.NEGATIVE_INFINITY;
   for (const value of values) { if (value < min) min = value; if (value > max) max = value; }
-  return { grid: { ...grid, values, min, max }, loweredCells, raisedCells };
+  return { grid: { ...grid, values, min, max }, loweredCells, raisedCells, ...tidal };
 }
 
 /**
@@ -808,6 +868,13 @@ export function seaFitDepthM(carved: CarvedWater, config: ProjectConfigV1): numb
       if (value < surface.surfaceElevationM) depths.push(value);
     }
   });
+  // Tidal water counts once the sea itself has depth: it is the same water.
+  if (depths.length && carved.tidalMask) {
+    carved.tidalMask.forEach((tidal, index) => {
+      const value = carved.grid.values[index]!;
+      if (tidal && value < 0) depths.push(value);
+    });
+  }
   if (!depths.length) return undefined;
   const sorted = Float32Array.from(depths).sort();
   return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * SEA_FIT_DEEP_SHARE))]!;
@@ -822,11 +889,13 @@ export function seaFitDepthM(carved: CarvedWater, config: ProjectConfigV1): numb
 export function fitSeaToLadder(carved: CarvedWater, config: ProjectConfigV1, floorM: number, deepestM: number): CarvedWater {
   let fitted: Float32Array<ArrayBuffer> | undefined;
   const heldM = floorM + Math.max(1, Math.abs(floorM)) * 2 ** -23;
+  let seaFactor: number | undefined;
   const surfaces = carved.surfaces.map((surface, surfaceIndex) => {
     const depth = surface.surfaceElevationM - deepestM;
     const available = surface.surfaceElevationM - floorM;
     if (surface.kind !== "ocean" || !(depth > 0 && available > 0)) return surface;
     const factor = available / depth;
+    seaFactor ??= factor;
     const values = fitted ??= Float32Array.from(carved.grid.values);
     for (const index of carved.surfaceCells?.[surfaceIndex] ?? surfaceIndexes(surface.polygons, carved.grid, config)) {
       const original = carved.grid.values[index]!;
@@ -842,6 +911,14 @@ export function fitSeaToLadder(carved: CarvedWater, config: ProjectConfigV1, flo
     };
   });
   if (!fitted) return carved;
+  // Tidal water lies at the sea's own level and deepens with it.
+  if (seaFactor !== undefined && carved.tidalMask) {
+    const factor = seaFactor;
+    carved.tidalMask.forEach((tidal, index) => {
+      const original = carved.grid.values[index]!;
+      if (tidal && original < 0) fitted![index] = Math.max(heldM, original * factor);
+    });
+  }
   let min = Infinity;
   let max = -Infinity;
   for (const value of fitted) { min = Math.min(min, value); max = Math.max(max, value); }

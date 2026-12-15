@@ -1,5 +1,18 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { unzipSync } from "fflate";
+
+/**
+ * The title's switch and text commit asynchronously, and Move on preview does
+ * nothing until the project has a title to place, so retry until it opens.
+ */
+async function placeTitle(page: Page) {
+  const start = page.locator(".plaque-settings .placement-start");
+  await expect(async () => {
+    await start.click();
+    await expect(start).toHaveAttribute("aria-pressed", "true", { timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(page.locator('[data-placeable="plaque"]')).toBeVisible({ timeout: 30_000 });
+}
 
 /** Model coordinates in millimetres, before the master lays layers out on panels. */
 function artworkBounds(paths: string[]) {
@@ -17,13 +30,15 @@ for (const output of ["Layered relief", "Flat engraving"]) {
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.goto("/studio", { waitUntil: "domcontentloaded" });
+    // A fresh browser is a first visit, so the start guide covers the settings.
+    await page.locator(".start-guide").getByRole("button", { name: "Skip guide" }).click();
     await page.getByRole("radio", { name: output, exact: true }).click();
     await page.getByRole("button", { name: /Generate terrain/ }).click();
     await expect(page.locator(".status-line")).toContainText(readyStatus, { timeout: 120_000 });
     await page.getByRole("tab", { name: "Labels", exact: true }).click();
     await page.getByRole("switch", { name: "Title", exact: true }).click();
     await page.locator(".plaque-settings textarea").fill("Release placement check");
-    await page.locator(".plaque-settings .placement-start").click();
+    await placeTitle(page);
     const title = page.locator('[data-placeable="plaque"]');
     const compass = page.locator('[data-placeable="north"]');
     const scale = page.locator('[data-placeable="scale"]');
@@ -42,6 +57,8 @@ for (const output of ["Layered relief", "Flat engraving"]) {
     await expect(title).toHaveCount(0);
     await expect(page.getByText("Ready to export", { exact: true })).toBeVisible({ timeout: 30_000 });
     await page.getByRole("button", { name: "Export", exact: true }).click();
+    // Export is a series of steps that depends on the output; the files are on Download.
+    await page.getByRole("navigation", { name: "Export steps" }).getByRole("button", { name: /: Download$/ }).click();
     const downloadReady = page.waitForEvent("download");
     await page.getByRole("button", { name: /Complete project/ }).click();
     const stream = await (await downloadReady).createReadStream();
@@ -74,7 +91,7 @@ for (const output of ["Layered relief", "Flat engraving"]) {
     await page.getByRole("button", { name: /Generate terrain/ }).click();
     await expect(page.locator(".status-line")).toContainText(readyStatus, { timeout: 120_000 });
     await page.getByRole("tab", { name: "Labels", exact: true }).click();
-    await page.locator(".plaque-settings .placement-start").click();
+    await placeTitle(page);
     for (const [index, item] of [title, compass, scale].entries()) {
       await expect(item).toHaveAttribute("d", positions[index]!);
     }

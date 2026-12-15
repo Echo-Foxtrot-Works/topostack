@@ -1,6 +1,6 @@
 {
   "name": "@topostack/map-api",
-  "version": "0.17.0",
+  "version": "0.17.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,12 +13,12 @@
     "coverage": "WRANGLER_LOG_PATH=/tmp/topostack-wrangler-test.log vitest run --coverage"
   },
   "devDependencies": {
-    "@cfworker/json-schema": "^4.1.6",
-    "@cloudflare/vitest-plugin": "^1.10.0",
+    "@cfworker/json-schema": "^4.1.8",
+    "@cloudflare/vitest-plugin": "^1.11.3",
     "@cloudflare/workers-types": "^5.20261127.1",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@vitest/coverage-istanbul": "^4.1.11",
-    "wrangler": "^4.169.0"
+    "wrangler": "^4.173.1"
   },
   "dependencies": {
     "pbf": "^5.2.1"

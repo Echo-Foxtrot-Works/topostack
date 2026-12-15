@@ -45,7 +45,8 @@ export function carveWater(context: GenerationContext, input: ElevationGrid): { 
   // A layered model's coast is its sea-level cut, so it follows the vector
   // coastline rather than wherever the DEM puts sea level. Engravings draw the
   // shore from the vector outline already and keep the DEM as supplied.
-  const grid = context.flatEngraving ? input : fitTerrainToCoastline(input, config, source.waterAreas ?? []).grid;
+  const coastline = context.flatEngraving ? undefined : fitTerrainToCoastline(input, config, source.waterAreas ?? []);
+  const grid = coastline?.grid ?? input;
   const waterAreas: WaterAreaV1[] = context.usesWaterDepth
     ? (source.waterAreas ?? []).map((area) => {
         const override = area.hylakId === undefined ? undefined : config.waterDepthOverrides[String(area.hylakId)];
@@ -60,7 +61,7 @@ export function carveWater(context: GenerationContext, input: ElevationGrid): { 
   const groundHeightM = groundWidthM * mercatorHeight / ((source.bounds.east - source.bounds.west) * radians);
   const carved = carveWaterDepth(grid, config, waterAreas, groundWidthM, groundHeightM);
   context.warnings.push(...carved.warnings);
-  return { waterAreas, carved };
+  return { waterAreas, carved: coastline?.tidalMask ? { ...carved, tidalMask: coastline.tidalMask } : carved };
 }
 
 /**

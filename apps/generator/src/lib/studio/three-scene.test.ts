@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import type { GeometryIRV1 } from "@topostack/core";
-import { airspaceBody, airspaceRods, type CachedAirspaceBody, addStacked, appendPolyline, applyExploded, batchSegments, boundsOverlap, disposeContent, disposeLayerCache, layerGrainTexture, layerKey, polygonBounds, waterStainBands, waterStainMask, type CachedLayer, type LineBatch } from "$lib/studio/three-scene";
+import { addGapShadow, airspaceBody, airspaceRods, type CachedAirspaceBody, addStacked, appendPolyline, applyExploded, batchSegments, boundsOverlap, disposeContent, disposeLayerCache, layerEdgeTexture, layerGrainTexture, layerKey, makePlyEdgeTexture, PLY_EDGE_TILE_MM, plyCount, polygonBounds, SHADOW_ONLY_LAYER, waterStainBands, waterStainMask, type CachedLayer, type LineBatch } from "$lib/studio/three-scene";
 
 type Layer = GeometryIRV1["layers"][number];
 const square = (size: number) => [{ x: 0, y: 0 }, { x: size, y: 0 }, { x: size, y: size }, { x: 0, y: size }];
@@ -104,6 +104,31 @@ describe("stacking", () => {
     applyExploded(content, 0);
     expect([bottom.position.z, third.position.z]).toEqual([0, 6]);
   });
+
+  it("fills the gap under each raised sheet with a body only the shadow pass sees", () => {
+    const content = new THREE.Group();
+    const sheet = (layerIndex: number) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 3).translate(0, 0, 1.5));
+      addStacked(content, mesh, layerIndex, layerIndex * 3);
+      return { mesh, gapShadow: addGapShadow(mesh, 3, new THREE.MeshBasicMaterial()) };
+    };
+    const bottom = sheet(0), second = sheet(1);
+    expect(second.gapShadow.geometry).toBe(second.mesh.geometry);
+    expect(second.gapShadow.castShadow).toBe(true);
+    expect(second.gapShadow.layers.isEnabled(0)).toBe(false);
+    expect(second.gapShadow.layers.isEnabled(SHADOW_ONLY_LAYER)).toBe(true);
+    applyExploded(content, 0.5);
+    // 6.5 mm of gap: the body spans from the sheet's underside down to the top of the one below.
+    expect(second.gapShadow.visible).toBe(true);
+    expect(second.gapShadow.position.z).toBeCloseTo(-6.5);
+    expect(second.gapShadow.scale.z).toBeCloseTo(6.5 / 3);
+    second.mesh.updateMatrixWorld(true);
+    const span = new THREE.Box3().setFromObject(second.gapShadow);
+    expect(span.min.z).toBeCloseTo(3); expect(span.max.z).toBeCloseTo(9.5);
+    expect(bottom.gapShadow.visible).toBe(false);
+    applyExploded(content, 0);
+    expect(second.gapShadow.visible).toBe(false);
+  });
 });
 
 describe("layerGrainTexture", () => {
@@ -114,6 +139,49 @@ describe("layerGrainTexture", () => {
     expect(layerGrainTexture(base, 4).rotation).not.toBe(first.rotation);
     expect(first.rotation).toBeGreaterThanOrEqual(0);
     expect(first.rotation).toBeLessThan(Math.PI * 2);
+  });
+});
+
+describe("plywood cut edges", () => {
+  // jsdom-free canvas: the texture only needs its drawing calls to exist.
+  const stubCanvas = () => {
+    const canvas = { width: 0, height: 0, getContext: () => new Proxy({}, { get: (_target, key) => key === "createLinearGradient" ? () => ({ addColorStop() {} }) : () => undefined, set: () => true }) };
+    vi.stubGlobal("document", { createElement: () => canvas });
+    return canvas;
+  };
+
+  it("lays up an odd number of plies, about 1.25 mm each", () => {
+    expect([1.5, 3, 4, 6, 9, 12, 18, 30].map(plyCount)).toEqual([3, 3, 3, 5, 7, 9, 13, 13]);
+  });
+
+  it("draws one row band per ply across a tile that repeats along the cut", () => {
+    try {
+      const canvas = stubCanvas();
+      const texture = makePlyEdgeTexture(5);
+      expect([canvas.width, canvas.height]).toEqual([512, 160]);
+      expect(texture.wrapS).toBe(THREE.RepeatWrapping);
+      expect(texture.wrapT).toBe(THREE.ClampToEdgeWrapping);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("spans one sheet thickness from bottom to top and shares a canvas per ply count", () => {
+    try {
+      stubCanvas();
+      const bases = new Map<number, THREE.CanvasTexture>();
+      const edge = layerEdgeTexture(bases, 3);
+      // Side-wall UVs are (x or y, 1 - z) in mm.
+      const at = (u: number, z: number) => new THREE.Vector2(u, 1 - z).applyMatrix3((edge.updateMatrix(), edge.matrix));
+      expect(at(0, 0).y).toBeCloseTo(0);
+      expect(at(0, 3).y).toBeCloseTo(1);
+      expect(at(PLY_EDGE_TILE_MM, 1.5).x).toBeCloseTo(1);
+      expect(layerEdgeTexture(bases, 3.2).source).toBe(edge.source);
+      expect(layerEdgeTexture(bases, 6).source).not.toBe(edge.source);
+      expect([...bases.keys()]).toEqual([3, 5]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

@@ -19,6 +19,17 @@ A layered model's coast is its sea-level cut. Before slicing, `fitTerrainToCoast
 
 The sea-level contour then runs between the two margins, on the vector shore. At Hiroshima Bay this moved the coast for 19% of the mapped sea and 1.8% of the land. Flat engravings draw the shore from the outline already and keep the DEM unchanged.
 
+### Tidal water mapped as plain water
+
+OpenStreetMap tags lagoons, sounds, tidal rivers and canals as plain water, so they arrive as lakes rather than as ocean. The fit also reaches them:
+
+- **Which water:** a lake outline from the map that has no survey, chart or published depth. Water with depth data stays a lake whatever it touches.
+- **How far:** the sea spreads into such water cell by cell through cells the DEM has at or below `TIDAL_WATER_MAX_M` (2 m). A river rising inland is sea up to that height and keeps its own level beyond it.
+- **What changes:** those cells drop to −0.5 m like mapped sea, and **Fit sea depth** scales them with the sea (`tidalMask` on `CarvedWater`). Low land beside them is not raised, because canals also run through polders.
+- **Limit:** a canal narrower than a few DEM cells shows as land in the DEM, often 2–8 m, so it stays above the limit and is cut as land. At Perdido Key (Mapzen at about 9 m per cell) the finger canals are also narrower than the minimum feature size.
+
+A sweep of twelve coasts (Perdido Key, Tampa, Oregon Inlet, Charleston, Galveston, Carquinez, Hiroshima, Venice, Den Helder, the Walton County dune lakes, New Orleans and Biscayne Bay) left every layer ladder unchanged. Only the tidal cells moved.
+
 ## The archive
 
 - **Contents:**

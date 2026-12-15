@@ -4,6 +4,16 @@ User-facing changes to TopoStack, newest first. Also at https://topostack.app/ch
 
 Generated from `changelog/releases.json` by `npm run changelog:prepare`; do not edit by hand. See [docs/changelog.md](docs/changelog.md).
 
+## 0.17.1 (2026-12-15)
+
+### Improved
+
+- **The 3D preview shows cut edges as laser-cut plywood**: Sheet edges in the 3D preview now show the plies of your sheet, with glue lines, laser char and the faint lines the beam leaves, instead of a flat brown. The number of plies follows your material thickness, as Baltic birch is laid up: 3 mm shows three, 6 mm five. In the exploded view, the thin bright line along the front edge of each sheet is gone: light no longer slips under a raised sheet onto the one below. ([#346](https://github.com/Echo-Foxtrot-Works/topostack/pull/346))
+
+### Fixed
+
+- **Back bays, lagoons and tidal rivers a map tags as plain water now cut below sea level with the sea**: Layered models used to treat water joined to the sea but mapped as plain water, such as lagoons, sounds and tidal rivers, as a lake. Its edges could end up on the land sheet, and **Fit sea depth** left it as one flat floor. That water now sits below sea level, deepens along with the sea, and shows as water in the previews and on the water paint stencil. Canals narrower than the terrain data can resolve still cut as land. ([#344](https://github.com/Echo-Foxtrot-Works/topostack/pull/344))
+
 ## 0.17.0 (2026-12-06)
 
 ### New
