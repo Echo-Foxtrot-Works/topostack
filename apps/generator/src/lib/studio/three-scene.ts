@@ -127,16 +127,121 @@ export function shapeFromPolygon(polygon: Polygon2D): THREE.Shape {
   return shape;
 }
 
+/** Millimetres of sheet face one wood texture covers before it repeats. */
+const WOOD_TILE_MM = { along: 180, across: 90 } as const;
+const WOOD_TILE_PX = { along: 1024, across: 512 } as const;
+
+// Lattice value noise that wraps every `periodX` by `periodY` cells, so any
+// sum of it tiles with no seam.
+function latticeHash(x: number, y: number, seed: number): number {
+  let h = (Math.imul(x, 374_761_393) + Math.imul(y, 668_265_263) + Math.imul(seed, 1_442_695_041)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1_274_126_177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4_294_967_296;
+}
+function wrappedNoise(x: number, y: number, periodX: number, periodY: number, seed: number): number {
+  const x0 = Math.floor(x), y0 = Math.floor(y);
+  const fx = x - x0, fy = y - y0;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const ix = ((x0 % periodX) + periodX) % periodX, iy = ((y0 % periodY) + periodY) % periodY;
+  const jx = (ix + 1) % periodX, jy = (iy + 1) % periodY;
+  const top = latticeHash(ix, iy, seed) + (latticeHash(jx, iy, seed) - latticeHash(ix, iy, seed)) * sx;
+  const bottom = latticeHash(ix, jy, seed) + (latticeHash(jx, jy, seed) - latticeHash(ix, jy, seed)) * sx;
+  return top + (bottom - top) * sy;
+}
+/** Seamless fractal noise in 0..1 over the unit tile (u, v), `cellsX` by `cellsY` cells at the coarsest octave. */
+function tileFbm(u: number, v: number, cellsX: number, cellsY: number, octaves: number, seed: number): number {
+  let sum = 0, amplitude = 1, total = 0;
+  for (let octave = 0; octave < octaves; octave += 1) {
+    const scale = 2 ** octave;
+    sum += amplitude * wrappedNoise(u * cellsX * scale, v * cellsY * scale, cellsX * scale, cellsY * scale, seed + octave * 101);
+    total += amplitude; amplitude *= 0.5;
+  }
+  return sum / total;
+}
+const smoothstep = (edge0: number, edge1: number, x: number) => { const t = Math.min(Math.max((x - edge0) / (edge1 - edge0), 0), 1); return t * t * (3 - 2 * t); };
+
+/**
+ * RGBA pixels of a rotary-cut birch face veneer, grain running along x. The
+ * peeler cuts across growth rings at a shallow angle, so they show as broad,
+ * soft, wandering bands that pinch into long ovals where the log was uneven,
+ * over fine fibre streaks and a gentle drift in tone. Every term wraps at the
+ * tile edges, so the texture repeats without seams. Width and height must be
+ * multiples of 4.
+ */
+export function woodFacePixels(width: number = WOOD_TILE_PX.along, height: number = WOOD_TILE_PX.across): Uint8ClampedArray {
+  // The broad figure is smooth, so it is sampled on a grid a quarter of the
+  // size and interpolated; only the fibres are worked out per pixel. That
+  // keeps a full tile to a few tens of milliseconds on the main thread.
+  const coarse = 4;
+  const gridX = Math.ceil(width / coarse), gridY = Math.ceil(height / coarse);
+  const ringShift = new Float32Array(gridX * gridY), tone = new Float32Array(gridX * gridY), mineral = new Float32Array(gridX * gridY);
+  for (let gy = 0; gy < gridY; gy += 1) {
+    const v = (gy * coarse) / height;
+    for (let gx = 0; gx < gridX; gx += 1) {
+      const u = (gx * coarse) / width, cell = gy * gridX + gx;
+      // Rings wander slowly along the grain and a little across it.
+      ringShift[cell] = (tileFbm(u, v, 3, 2, 3, 11) - 0.5) * 3.4 + (tileFbm(u, v, 9, 5, 2, 29) - 0.5) * 0.45;
+      tone[cell] = tileFbm(u, v, 4, 3, 3, 83) - 0.5;
+      mineral[cell] = smoothstep(0.62, 0.8, tileFbm(u, v, 2, 7, 3, 97)) * 0.35;
+    }
+  }
+  // Bilinear lookup that wraps, so the coarse fields stay seamless too.
+  const sample = (field: Float32Array, x: number, y: number) => {
+    const fx = x / coarse, fy = y / coarse;
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+    const x1 = (x0 + 1) % gridX, y1 = (y0 + 1) % gridY;
+    const top = field[y0 * gridX + x0]! + (field[y0 * gridX + x1]! - field[y0 * gridX + x0]!) * tx;
+    const bottom = field[y1 * gridX + x0]! + (field[y1 * gridX + x1]! - field[y1 * gridX + x0]!) * tx;
+    return top + (bottom - top) * ty;
+  };
+  // Fibres, long along the grain and fine across it, with scattered pores.
+  // Too fine to notice repeating, so one small tile of them is reused.
+  const detailX = Math.max(1, Math.floor(width / 2)), detailY = Math.max(1, Math.floor(height / 4));
+  const detail = new Float32Array(detailX * detailY);
+  for (let y = 0; y < detailY; y += 1) {
+    for (let x = 0; x < detailX; x += 1) {
+      const u = x / detailX, v = y / detailY;
+      const fibre = tileFbm(u, v, 20, 40, 2, 47) - 0.5;
+      const pore = wrappedNoise(u * 80, v * 64, 80, 64, 61);
+      detail[y * detailX + x] = fibre * 0.16 - (pore > 0.9 ? (pore - 0.9) * 0.6 : 0);
+    }
+  }
+  const pixels = new Uint8ClampedArray(width * height * 4);
+  // Earlywood, latewood and the occasional darker mineral streak, in sRGB.
+  const light = [221, 177, 120], late = [190, 142, 88], streak = [166, 120, 74];
+  const rings = 11;
+  for (let y = 0; y < height; y += 1) {
+    const v = y / height;
+    for (let x = 0; x < width; x += 1) {
+      const ring = v * rings + sample(ringShift, x, y);
+      const phase = ring - Math.floor(ring);
+      // Earlywood darkens gradually into latewood, which ends sharply.
+      const latewood = smoothstep(0.35, 0.88, phase) * (1 - smoothstep(0.9, 0.99, phase));
+      const streakMix = sample(mineral, x, y);
+      const shade = 1 + detail[(y % detailY) * detailX + (x % detailX)]! + sample(tone, x, y) * 0.12;
+      const index = (y * width + x) * 4;
+      for (let channel = 0; channel < 3; channel += 1) {
+        const wood = light[channel]! + (late[channel]! - light[channel]!) * latewood * 0.55;
+        pixels[index + channel] = (wood + (streak[channel]! - wood) * streakMix) * shade;
+      }
+      pixels[index + 3] = 255;
+    }
+  }
+  return pixels;
+}
+
 export function makeWoodTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas"); canvas.width = 256; canvas.height = 256;
+  const canvas = document.createElement("canvas"); canvas.width = WOOD_TILE_PX.along; canvas.height = WOOD_TILE_PX.across;
   const context = canvas.getContext("2d")!;
-  const gradient = context.createLinearGradient(0, 0, 256, 0); gradient.addColorStop(0, "#d7b587"); gradient.addColorStop(0.45, "#edcf9f"); gradient.addColorStop(1, "#c99f6c");
-  context.fillStyle = gradient; context.fillRect(0, 0, 256, 256);
-  for (let y = 0; y < 256; y += 3) { const alpha = 0.04 + ((Math.sin(y * 0.18) + 1) / 2) * 0.05; context.strokeStyle = `rgba(70,42,22,${alpha})`; context.beginPath(); context.moveTo(0, y); for (let x = 0; x <= 256; x += 16) context.lineTo(x, y + Math.sin(x * 0.04 + y * 0.09) * 2.5); context.stroke(); }
-  // A few heavier growth lines so the grain direction stays legible once the
-  // per-layer rotation is applied.
-  for (let line = 0; line < 7; line += 1) { const y = 18 + line * 37.5; context.strokeStyle = "rgba(96,58,30,0.16)"; context.lineWidth = 1.6; context.beginPath(); context.moveTo(0, y); for (let x = 0; x <= 256; x += 8) context.lineTo(x, y + Math.sin(x * 0.03 + line * 2.1) * 4.5); context.stroke(); }
-  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.repeat.set(1 / 45, 1 / 45); return texture;
+  const image = context.createImageData(WOOD_TILE_PX.along, WOOD_TILE_PX.across);
+  image.data.set(woodFacePixels());
+  context.putImageData(image, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  // ExtrudeGeometry gives sheet faces uv = x, y in mm.
+  texture.repeat.set(1 / WOOD_TILE_MM.along, 1 / WOOD_TILE_MM.across);
+  // Most of the stack is seen at a slant; keep the grain from smearing there.
+  texture.anisotropy = 8;
+  return texture;
 }
 
 /** Millimetres of cut edge one ply texture covers before it repeats. */

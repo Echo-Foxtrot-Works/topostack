@@ -462,7 +462,7 @@
         let cached = runtime!.layerMeshes.get(layer.id);
         if (!cached) {
           const grain = layerGrainTexture(runtime!.texture, layer.index);
-          const face = new THREE.MeshStandardMaterial({ color: 0xe2bd88, map: grain, bumpMap: grain, bumpScale: 0.22, roughness: 0.7, metalness: 0.02, ...SURFACE_DEPTH_BIAS });
+          const face = new THREE.MeshStandardMaterial({ map: grain, bumpMap: grain, bumpScale: 0.22, roughness: 0.7, metalness: 0.02, ...SURFACE_DEPTH_BIAS });
           // The cut-edge material is per layer, not shared, so a cached layer
           // owns every material its meshes reference and a rebuild that frees
           // the scene's shared materials can never leave one dangling.
