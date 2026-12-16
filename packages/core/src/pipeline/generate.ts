@@ -217,7 +217,7 @@ function* generationSteps(config: ProjectConfigV1, source: SourceBundleV1, optio
     config,
     source,
     flatEngraving,
-    usesWaterDepth: !flatEngraving && config.showWaterDepth,
+    usesWaterDepth: sourceRequirements(config).lakes,
     clip: boundary(config),
     warnings: [],
     aviation: aviationFeatures(source.aviationMarkings ?? [], config, config.widthMm / groundWidthMFor(source.bounds)),

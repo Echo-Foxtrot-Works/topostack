@@ -1,4 +1,12 @@
 {
+  "thresholds": "Elevasi potongan",
+  "thresholdNote": "Lapisan 1 utuh. Atur ulang potongan untuk memulihkan jarak otomatis.",
+  "manual": "Atur lapisan secara manual",
+  "total": "Total lapisan",
+  "floor": "Dasar laut atau danau",
+  "waterLayers": "Lapisan air",
+  "landLayers": "Lapisan darat",
+  "manualNote": "Total mengatur lapisan darat. Lembaran terbawah utuh. Lapisan air tambahan mengikuti kontur kedalaman.",
   "contourDesign": "Desain kontur",
   "terrainLayers": "Lapisan medan",
   "contourLines": "Garis kontur",

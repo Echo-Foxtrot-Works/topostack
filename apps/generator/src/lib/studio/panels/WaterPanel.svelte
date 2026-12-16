@@ -70,6 +70,9 @@
     <p class="subgroup-heading">{t("water.depth")}</p>
     <div class="toggle-stack">
       <div class="toggle-control">
+        {#if studio.project.manualLayers}
+          <small class="depth-note">{t("terrain.terrainLayers")} · {t("terrain.waterLayers")} ({studio.project.manualLayers.water})</small>
+        {:else}
         <Switch checked={studio.project.showWaterDepth} onCheckedChange={(showWaterDepth) => void updateMapDetails({ showWaterDepth })} aria-label={t("water.waterDepth")}><span class="toggle-label"><Waves size={16} />{t("water.waterDepth")}</span></Switch>
         {#if studio.project.showWaterDepth}
           <div class="toggle-settings">
@@ -102,6 +105,7 @@
               <small class="depth-note">{t("water.lakeDepthFitted", { name: lake.name ?? t("water.lakeFallbackName"), exaggeration: formatNumber(lake.appliedDepthExaggeration!, { minimumFractionDigits: 2, maximumFractionDigits: 2 }), percent: Math.round(lake.depthFitScale! * 100) })}</small>
             {/each}
           </div>
+        {/if}
         {/if}
         {#if studio.project.showWaterDepth && (studio.activeSource.bathymetryStatus === "available" || studio.activeSource.bathymetryStatus === "partial")}
           <small class="depth-note">{t("water.surveyedNote")}</small>

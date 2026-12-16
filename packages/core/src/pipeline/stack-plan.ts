@@ -20,7 +20,7 @@ export function engravingContourIntervalM(reliefM: number, count: number): numbe
  * The model's horizontal scale already exists — `widthMm` over the ground width
  * of the mapped bounds — so the true-scale height of the relief is a fact, not
  * a preference. Exaggeration multiplies that height, and the material thickness
- * divides it into sheets. Layer count is therefore always the last term.
+ * divides it into sheets. In manual mode the chosen sheets instead determine exaggeration.
  *
  * The sheet count is rounded to whole sheets, with a two-sheet minimum and no
  * upper cap. The exaggeration is refitted to that whole-sheet count, so the
@@ -37,6 +37,19 @@ export function horizontalScaleFor(widthMm: number, bounds: GeoBounds): number {
 export function planTerrainStack(config: ProjectConfigV1, reliefM: number, bounds: GeoBounds, depthBelowLandM = 0): TerrainStackPlan {
   const requested = config.verticalExaggeration;
   const groundWidthM = groundWidthMFor(bounds);
+  if (config.outputMode === "stack" && config.manualLayers) {
+    const { floor, water, land } = config.manualLayers;
+    const depthLayerCount = Number(floor) + water;
+    const layerCount = depthLayerCount + land;
+    const horizontalScale = horizontalScaleFor(config.widthMm, bounds);
+    const trueHeight = reliefM * horizontalScale * 1000;
+    return {
+      layerCount, depthLayerCount, horizontalScale,
+      stackHeightMm: layerCount * config.materialThicknessMm,
+      metersPerLayer: reliefM > 0 ? reliefM / land : 0,
+      verticalExaggeration: trueHeight > 0 ? land * config.materialThicknessMm / trueHeight : requested,
+    };
+  }
   const flat = {
     layerCount: MIN_LAYER_COUNT,
     depthLayerCount: 0,

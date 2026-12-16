@@ -130,7 +130,7 @@
         <p class="subgroup-heading">{t("features.onTheMap")}</p>
         <div class="toggle-stack">
           <Switch checked={studio.project.showWater} onCheckedChange={(showWater) => void updateMapDetails({ showWater })} aria-label={t("water.waterOutlines")}><span class="toggle-label"><Waves size={16} />{t("water.waterOutlines")}</span></Switch>
-          {#if stack}<Switch checked={studio.project.showWaterDepth} onCheckedChange={(showWaterDepth) => void updateMapDetails({ showWaterDepth })} aria-label={t("water.waterDepth")}><span class="toggle-label"><Waves size={16} />{t("water.waterDepth")}</span></Switch>{/if}
+          {#if stack && !studio.project.manualLayers}<Switch checked={studio.project.showWaterDepth} onCheckedChange={(showWaterDepth) => void updateMapDetails({ showWaterDepth })} aria-label={t("water.waterDepth")}><span class="toggle-label"><Waves size={16} />{t("water.waterDepth")}</span></Switch>{/if}
           <Switch checked={studio.project.showRoads} onCheckedChange={(showRoads) => void updateMapDetails({ showRoads })} aria-label={t("features.roads")}><span class="toggle-label"><Minus size={16} />{t("features.roads")}</span></Switch>
           <Switch checked={studio.project.showTrails} onCheckedChange={(showTrails) => void updateMapDetails({ showTrails })} aria-label={t("features.trails")}><span class="toggle-label"><Minus size={16} />{t("features.trails")}</span></Switch>
           <Switch checked={studio.project.showBuildings} onCheckedChange={(showBuildings) => void updateMapDetails({ showBuildings })} aria-label={t("features.buildings")}><span class="toggle-label"><Building2 size={16} />{t("features.buildings")}</span></Switch>
@@ -145,7 +145,7 @@
           <div class="field-stack">
             <LengthField label={t("terrain.material")} fieldLabel={t("terrain.materialThickness")} unit={studio.shownLengthUnit} value={shownLength(studio.project.materialThicknessMm)} min={shownLength(0.5)} max={shownLength(25)} step={studio.project.units === "imperial" ? 0.01 : 0.1} onCommit={(shown) => { const materialThicknessMm = storedLength(shown); if (materialThicknessMm !== studio.project.materialThicknessMm) void updateFabrication({ materialThicknessMm }); }} />
           </div>
-          <p class="start-guide__note">Measure your sheet rather than trusting the label: “3 mm” plywood is often 2.7 to 3.2 mm. The thickness sets how many layers the terrain becomes: <b>{studio.stackLayerCount} layers, {shownLength(studio.stackLayerCount * studio.project.materialThicknessMm)} {studio.shownLengthUnit} tall</b> right now.</p>
+          <p class="start-guide__note">Measure your sheet rather than trusting the label: “3 mm” plywood is often 2.7 to 3.2 mm. Your current stack has <b>{studio.stackLayerCount} layers, {shownLength(studio.stackLayerCount * studio.project.materialThicknessMm)} {studio.shownLengthUnit} tall</b> right now.</p>
         </div>
       {:else}
         <div class="start-guide__group">

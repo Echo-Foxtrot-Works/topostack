@@ -79,6 +79,22 @@ export function validateProject(config: ProjectConfigV1): void {
   if (config.widthMm <= 0) throw new Error("Project width must be greater than zero.");
   if (config.heightMm <= 0) throw new Error("Project height must be greater than zero.");
   if (config.widthMm > MAX_PROJECT_DIMENSION_MM || config.heightMm > MAX_PROJECT_DIMENSION_MM) throw new Error("Project dimensions must not exceed 10000 mm.");
+  if (config.manualLayers !== undefined) {
+    const { floor, water, land } = config.manualLayers;
+    if (typeof floor !== "boolean" || !Number.isSafeInteger(water) || water < 0 || !Number.isSafeInteger(land) || land < 1 || land + water + Number(floor) < 2 || land + water + Number(floor) > 100) {
+      throw new Error("Choose 2 to 100 whole layers, including at least one land layer.");
+    }
+    const cuts = config.manualLayers.thresholdsM;
+    if (cuts !== undefined) {
+      if (!Array.isArray(cuts) || cuts.length !== land + water + Number(floor) - 1) throw new Error("Provide one threshold per sheet above the base.");
+      let previous = -Infinity;
+      for (const cut of cuts) {
+        if (cut === null) continue;
+        if (!Number.isFinite(cut) || cut <= previous) throw new Error("Layer thresholds must increase from bottom to top.");
+        previous = cut;
+      }
+    }
+  }
   if (config.verticalExaggeration < MIN_VERTICAL_EXAGGERATION || config.verticalExaggeration > MAX_VERTICAL_EXAGGERATION) throw new Error(`Vertical exaggeration must be between ${MIN_VERTICAL_EXAGGERATION} and ${MAX_VERTICAL_EXAGGERATION}.`);
   if (typeof config.fitLakeDepth !== "boolean") throw new Error("Fit lake depth must be a boolean.");
   if (config.fitSeaDepth !== undefined && typeof config.fitSeaDepth !== "boolean") throw new Error("Fit sea depth must be a boolean.");

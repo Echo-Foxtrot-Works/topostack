@@ -1,4 +1,12 @@
 {
+  "thresholds": "절단 고도",
+  "thresholdNote": "1층은 통판입니다. 절단 높이를 초기화하면 자동 간격으로 돌아갑니다.",
+  "manual": "레이어 수 직접 설정",
+  "total": "전체 레이어",
+  "floor": "해저 또는 호수 바닥",
+  "waterLayers": "물 레이어",
+  "landLayers": "육지 레이어",
+  "manualNote": "총수를 바꾸면 육지 레이어가 조정됩니다. 맨 아래는 통판이며 추가 물 레이어는 등심선을 따릅니다.",
   "contourDesign": "등고선 디자인",
   "terrainLayers": "지형 층",
   "contourLines": "등고선",

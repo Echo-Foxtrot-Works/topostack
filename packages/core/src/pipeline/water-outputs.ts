@@ -64,7 +64,7 @@ export function waterOutputs({ config, source, flatEngraving, clip, warnings }: 
   const waterSurfaces: WaterSurfaceIR[] = ladder.water.surfaces.flatMap((surface) => {
     const polygons = surface.polygons.flatMap((polygon) => clipToCrop(polygon, clip, config.minimumFeatureMm));
     if (!polygons.length) return [];
-    return [{ ...surface, polygons, layerIndex: layerForElevation(surface.surfaceElevationM, ladder.thresholds) }];
+    return [{ ...surface, polygons, layerIndex: config.manualLayers && !flatEngraving ? ladder.stack.depthLayerCount : layerForElevation(surface.surfaceElevationM, ladder.thresholds) }];
   });
   // Tidal water has no surface of its own: it is the sea, so the sea's surface
   // takes its outline and the previews and the water stencil show it as water.

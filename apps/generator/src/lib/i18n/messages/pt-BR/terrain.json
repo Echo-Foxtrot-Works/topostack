@@ -1,4 +1,12 @@
 {
+  "thresholds": "Elevações de corte",
+  "thresholdNote": "A camada 1 é inteira. Redefina um corte para restaurar o espaçamento automático.",
+  "manual": "Definir camadas manualmente",
+  "total": "Total de camadas",
+  "floor": "Fundo do mar ou lago",
+  "waterLayers": "Camadas de água",
+  "landLayers": "Camadas de terra",
+  "manualNote": "O total ajusta as camadas de terra. A base é inteira. As camadas de água adicionais seguem as curvas de profundidade.",
   "contourDesign": "Desenho das curvas",
   "terrainLayers": "Camadas do terreno",
   "contourLines": "Curvas de nível",

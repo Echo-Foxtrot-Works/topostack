@@ -16,7 +16,9 @@ export function buildingOutlinesEnabled(config: ProjectConfigV1): boolean {
 
 /** Source capabilities required by both generation and fabrication exports. */
 export function sourceRequirements(config: ProjectConfigV1): { vectors: boolean; lakes: boolean; water: boolean; aviation: boolean; airspace: boolean; lands: boolean; golf: boolean } {
-  const lakes = config.outputMode === "stack" && config.showWaterDepth;
+  const lakes = config.outputMode === "stack" && (config.manualLayers
+    ? config.manualLayers.floor || config.manualLayers.water > 0
+    : config.showWaterDepth);
   // Water outlines are wanted for drawing, for carving, or for windowing a
   // paint stencil - any of which needs the vector water layer fetched.
   const water = config.showWater || lakes || (config.outputMode === "stack" && config.paintTemplates.includes("water"));

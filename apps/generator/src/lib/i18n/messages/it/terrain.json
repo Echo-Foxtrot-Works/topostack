@@ -1,4 +1,12 @@
 {
+  "thresholds": "Quote di taglio",
+  "thresholdNote": "Il livello 1 è pieno. Reimposta un taglio per ripristinare la spaziatura automatica.",
+  "manual": "Imposta i livelli manualmente",
+  "total": "Livelli totali",
+  "floor": "Fondale marino o lacustre",
+  "waterLayers": "Livelli d’acqua",
+  "landLayers": "Livelli di terra",
+  "manualNote": "Il totale regola i livelli di terra. La base è piena. I livelli d’acqua aggiuntivi seguono le curve di profondità.",
   "contourDesign": "Stile delle curve",
   "terrainLayers": "Strati del terreno",
   "contourLines": "Curve di livello",

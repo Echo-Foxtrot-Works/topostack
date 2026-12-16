@@ -1,4 +1,12 @@
 {
+  "thresholds": "Cao độ cắt",
+  "thresholdNote": "Lớp 1 là tấm nguyên. Đặt lại đường cắt để khôi phục khoảng cách tự động.",
+  "manual": "Đặt lớp thủ công",
+  "total": "Tổng số lớp",
+  "floor": "Đáy biển hoặc hồ",
+  "waterLayers": "Lớp nước",
+  "landLayers": "Lớp đất",
+  "manualNote": "Tổng số điều chỉnh lớp đất. Tấm dưới cùng nguyên khối. Các lớp nước bổ sung theo đường đẳng sâu.",
   "contourDesign": "Thiết kế đường đồng mức",
   "terrainLayers": "Các lớp địa hình",
   "contourLines": "Đường đồng mức",

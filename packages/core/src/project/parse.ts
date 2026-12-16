@@ -382,6 +382,19 @@ function userDepthChartsValue(value: unknown): { userDepthCharts?: Record<string
   return Object.keys(charts).length ? { userDepthCharts: charts } : {};
 }
 
+function manualLayersValue(value: unknown): ProjectConfigV1["manualLayers"] {
+  if (value === undefined) return undefined;
+  const record = objectFields(value);
+  const cuts = record?.thresholdsM;
+  if (cuts !== undefined && (!Array.isArray(cuts) || cuts.length > 99)) throw new Error("Invalid layer thresholds.");
+  return {
+    floor: booleanValue(record?.floor, "Floor"),
+    water: numberValue(record?.water),
+    land: numberValue(record?.land),
+    ...(cuts ? { thresholdsM: cuts.map(cut => cut === null ? null : numberValue(cut)) } : {}),
+  };
+}
+
 export function parseProject(value: unknown): ProjectConfigV1 {
   if (!value || typeof value !== "object") throw new Error("Project must be a JSON object.");
   const record = value as Record<string, unknown>;
@@ -442,6 +455,7 @@ export function parseProject(value: unknown): ProjectConfigV1 {
       ...(lineStyleRecord.golfMm === undefined ? {} : { golfMm: numberValue(lineStyleRecord.golfMm) }),
       ...(lineStyleRecord.aviationSymbolMm === undefined ? {} : { aviationSymbolMm: numberValue(lineStyleRecord.aviationSymbolMm) }),
     } : { ...DEFAULT_PROJECT.lineStyle },
+    manualLayers: manualLayersValue(record.manualLayers),
     verticalExaggeration: savedVerticalExaggeration(record.verticalExaggeration),
     minimumFeatureMm: record.minimumFeatureMm === undefined ? DEFAULT_PROJECT.minimumFeatureMm : numberValue(record.minimumFeatureMm),
     smoothing: record.smoothing === undefined ? DEFAULT_PROJECT.smoothing : numberValue(record.smoothing),

@@ -1,4 +1,12 @@
 {
+  "thresholds": "Altitudes de coupe",
+  "thresholdNote": "La couche 1 est pleine. Réinitialisez une coupe pour rétablir l’espacement automatique.",
+  "manual": "Définir les couches manuellement",
+  "total": "Total des couches",
+  "floor": "Fond marin ou lacustre",
+  "waterLayers": "Couches d’eau",
+  "landLayers": "Couches terrestres",
+  "manualNote": "Le total ajuste les couches terrestres. La base est pleine. Les couches d’eau supplémentaires suivent les courbes de profondeur.",
   "contourDesign": "Style des courbes",
   "terrainLayers": "Couches du terrain",
   "contourLines": "Courbes de niveau",

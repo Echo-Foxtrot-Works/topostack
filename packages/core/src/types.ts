@@ -429,6 +429,14 @@ export interface ProjectConfigV1 {
   lineStyle: LineStyleV1;
   materialThicknessMm: number;
   verticalExaggeration: number;
+  /** Bottom to top. A floor adds a solid backing beneath the water contours. */
+  manualLayers?: {
+    floor: boolean;
+    water: number;
+    land: number;
+    /** Model elevations in meters from sheet 2 upward. Null leaves a cut automatic. */
+    thresholdsM?: (number | null)[];
+  };
   minimumFeatureMm: number;
   smoothing: number;
   showRoads: boolean;

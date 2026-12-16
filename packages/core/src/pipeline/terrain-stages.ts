@@ -72,8 +72,73 @@ function seaFloorFor(landMin: number, depthLayers: number, stepM: number): numbe
   return SEA_LEVEL_M - Math.max(depthLayers, Math.ceil((SEA_LEVEL_M - landMin) / stepM - 1e-9)) * stepM;
 }
 
+// Fixed cuts partition the automatic ladder. Keep the mapped shoreline as
+// an extra anchor when it still fits between the user's chosen elevations.
+function applyThresholds(thresholds: number[], cuts: (number | null)[], depth: number, summit: number): void {
+  const anchors = [thresholds[0]!, ...cuts, summit];
+  const shore = thresholds[depth]!;
+  if (depth && anchors[depth] === null && cuts.every((cut, i) =>
+    cut === null || (i + 1 < depth ? cut < shore : cut > shore))) anchors[depth] = shore;
+
+  // On a different crop an absolute cut can fall outside the new relief.
+  // Retain the saved cut and let the usual empty-sheet checks flag it.
+  const fixed = cuts.filter(cut => cut !== null);
+  anchors[0] = Math.min(anchors[0]!, ...fixed);
+  anchors[thresholds.length] = Math.max(summit, ...fixed);
+  let start = 0;
+  for (let end = 1; end < anchors.length; end++) {
+    const high = anchors[end];
+    if (high == null) continue;
+    const low = anchors[start]!;
+    for (let i = start; i < end; i++) thresholds[i] = low + (high - low) * ((i - start) / (end - start));
+    start = end;
+  }
+}
+
+// A craft stack has a single shoreline even when the mapped lakes sit at
+// different altitudes. Keep land elevations and fit underwater samples to a
+// separate interval so depth never consumes one of the chosen land sheets.
+function manualLadder(context: GenerationContext, water: CarvedWater): ElevationLadder {
+  const { config, source } = context;
+  const { grid, waterMask, tidalMask } = water;
+  const mask = tidalMask ? waterMask.map((wet, i) => wet || tidalMask[i]!) : waterMask;
+  const { landMin, landMax, min: visibleMin, max: visibleMax } = cropElevationRange(config, grid, mask);
+  const stack = planTerrainStack(config, landMax - landMin, source.bounds);
+  const depth = stack.depthLayerCount;
+  const values = grid.values.slice();
+  // Express each lake's bed relative to its own surface before aligning it
+  // with the lowest land. Unsurveyed water still opens the shoreline sheet.
+  water.surfaces.forEach((surface, i) => {
+    for (const cell of water.surfaceCells?.[i] ?? []) {
+      values[cell] = landMin + grid.values[cell]! - surface.surfaceElevationM;
+    }
+  });
+  // Only let water inside the cut shape set the depth interval. A deep point
+  // outside a circular coaster would otherwise flatten the visible basin.
+  const floor = depth ? cropElevationRange(config, { ...grid, values }, mask).cuttableWaterMin : landMin;
+  const depthBelowLandM = Math.max(0, landMin - floor);
+  const depthStep = depth ? Math.max(0.01, depthBelowLandM) / depth : 0;
+  const thresholds = Array.from({ length: stack.layerCount }, (_, i) =>
+    landMin + (i - depth) * (i < depth ? depthStep : stack.metersPerLayer));
+  const cuts = config.manualLayers?.thresholdsM;
+  if (cuts) applyThresholds(thresholds, cuts, depth, landMax);
+  const ladderBase = thresholds[0]!;
+  // A shallow underwater cut must still have water samples above it. Editing
+  // a land contour alone leaves the shoreline interpolation unchanged.
+  const underwater = thresholds.filter(value => value < landMin);
+  const shallowGap = Math.min(depthStep / 2, (landMin - (underwater.at(-1) ?? landMin)) / 2);
+  for (let i = 0; i < values.length; i++) {
+    if (mask[i]) values[i] = Math.max(ladderBase, Math.min(landMin - shallowGap, values[i]!));
+    else values[i] = Math.max(landMin, values[i]!);
+  }
+  const modelGrid = { ...grid, values, min: ladderBase };
+  if (!stack.metersPerLayer) context.warnings.push({ code: "LOW_RELIEF", message: "Land layers may look identical.", messageKey: "lowReliefLayers" });
+  return { landMin, landMax, visibleMin, visibleMax, depthBelowLandM, stack, ladderBase, thresholds, water, modelGrid };
+}
+
 export function buildLadder(context: GenerationContext, unfitted: CarvedWater, waterAreas: WaterAreaV1[]): ElevationLadder {
   const { config, source, flatEngraving, warnings } = context;
+  if (!flatEngraving && config.manualLayers) return manualLadder(context, unfitted);
   const hasOcean = !flatEngraving && waterAreas.some((area) => area.kind === "ocean");
   const seaLevelStart = config.startAtSeaLevel === true;
   // The sea fit runs first: it changes how far below the land the water
@@ -230,7 +295,7 @@ export function contourLayers({ config, flatEngraving, clip, warnings }: Generat
   // feature size. The sheet above the base is then the same uncut outline as
   // the base, and cutting both only adds a blank spacer. Start the stack at
   // the highest such sheet; the steps above it are unchanged.
-  if (!flatEngraving) {
+  if (!flatEngraving && !config.manualLayers) {
     const cropArea = Math.abs(signedArea(clip));
     const solid = (layer: LayerIR) => layer.polygons.length === 1 && layer.polygons[0]!.holes.length === 0
       && cropArea - Math.abs(signedArea(layer.polygons[0]!.outer)) <= cropArea * SOLID_SHEET_TOLERANCE;
@@ -259,7 +324,7 @@ export function contourLayers({ config, flatEngraving, clip, warnings }: Generat
   if (ladder.seaLevelStart && layers[0]!.elevationM < SEA_LEVEL_M) layers[0]!.realElevationM = SEA_LEVEL_M;
 
   let omittedCaps = 0;
-  while (layers.length > 1 && layers.at(-1)!.polygons.length === 0) { layers.pop(); omittedCaps += 1; }
+  while ((flatEngraving || !config.manualLayers) && layers.length > 1 && layers.at(-1)!.polygons.length === 0) { layers.pop(); omittedCaps += 1; }
   if (omittedCaps) {
     thresholds.length = layers.length;
     const unit = flatEngraving ? "contour" : "sheet";

@@ -1,4 +1,12 @@
 {
+  "thresholds": "Cut elevations",
+  "thresholdNote": "Layer 1 is solid. Reset a cut to restore automatic spacing.",
+  "manual": "Set layers manually",
+  "total": "Total layers",
+  "floor": "Sea or lake floor",
+  "waterLayers": "Water layers",
+  "landLayers": "Land layers",
+  "manualNote": "Changing the total adjusts land. The bottom sheet is solid. Extra water sheets follow depth contours.",
   "contourDesign": "Contour design",
   "terrainLayers": "Terrain layers",
   "contourLines": "Contour lines",

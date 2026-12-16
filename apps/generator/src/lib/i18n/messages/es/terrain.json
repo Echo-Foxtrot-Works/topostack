@@ -1,4 +1,12 @@
 {
+  "thresholds": "Elevaciones de corte",
+  "thresholdNote": "La capa 1 es sólida. Restablece un corte para recuperar el espaciado automático.",
+  "manual": "Configurar capas manualmente",
+  "total": "Capas totales",
+  "floor": "Fondo marino o lacustre",
+  "waterLayers": "Capas de agua",
+  "landLayers": "Capas de tierra",
+  "manualNote": "El total ajusta las capas de tierra. La base es sólida. Las capas de agua adicionales siguen las curvas de profundidad.",
   "contourDesign": "Diseño de curvas",
   "terrainLayers": "Capas del terreno",
   "contourLines": "Curvas de nivel",

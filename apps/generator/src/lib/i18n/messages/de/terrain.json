@@ -1,4 +1,12 @@
 {
+  "thresholds": "Schnitthöhen",
+  "thresholdNote": "Schicht 1 ist geschlossen. Zurücksetzen stellt den automatischen Abstand wieder her.",
+  "manual": "Schichten manuell festlegen",
+  "total": "Schichten insgesamt",
+  "floor": "Meeres- oder Seegrund",
+  "waterLayers": "Wasserschichten",
+  "landLayers": "Landschichten",
+  "manualNote": "Die Gesamtzahl passt die Landschichten an. Die unterste Platte ist geschlossen. Weitere Wasserschichten folgen den Tiefenlinien.",
   "contourDesign": "Höhenlinien-Design",
   "terrainLayers": "Geländeschichten",
   "contourLines": "Höhenlinien",

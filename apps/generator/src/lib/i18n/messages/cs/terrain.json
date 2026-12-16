@@ -1,4 +1,12 @@
 {
+  "thresholds": "Výšky řezů",
+  "thresholdNote": "Vrstva 1 je plná. Obnovením řezu vrátíte automatické rozestupy.",
+  "manual": "Nastavit vrstvy ručně",
+  "total": "Celkem vrstev",
+  "floor": "Mořské nebo jezerní dno",
+  "waterLayers": "Vrstvy vody",
+  "landLayers": "Vrstvy pevniny",
+  "manualNote": "Změna součtu upraví pevninu. Spodní deska je plná. Další vodní vrstvy sledují hloubnice.",
   "contourDesign": "Vzhled vrstevnic",
   "terrainLayers": "Vrstvy terénu",
   "contourLines": "Vrstevnice",

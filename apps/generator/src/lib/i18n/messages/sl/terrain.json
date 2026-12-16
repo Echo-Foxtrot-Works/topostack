@@ -1,4 +1,12 @@
 {
+  "thresholds": "Višine rezov",
+  "thresholdNote": "Prva plast je polna. Ponastavite rez za samodejni razmik.",
+  "manual": "Ročna nastavitev plasti",
+  "total": "Skupno število plasti",
+  "floor": "Morsko ali jezersko dno",
+  "waterLayers": "Vodne plasti",
+  "landLayers": "Kopenske plasti",
+  "manualNote": "Skupno število prilagodi kopenske plasti. Spodnja plošča je polna. Dodatne vodne plasti sledijo globinskim črtam.",
   "contourDesign": "Oblika plastnic",
   "terrainLayers": "Plasti terena",
   "contourLines": "Plastnice",

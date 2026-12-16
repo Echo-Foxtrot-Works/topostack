@@ -1,4 +1,12 @@
 {
+  "thresholds": "Wysokości cięcia",
+  "thresholdNote": "Warstwa 1 jest pełna. Zresetuj cięcie, aby przywrócić automatyczne odstępy.",
+  "manual": "Ustaw warstwy ręcznie",
+  "total": "Łącznie warstw",
+  "floor": "Dno morza lub jeziora",
+  "waterLayers": "Warstwy wody",
+  "landLayers": "Warstwy lądu",
+  "manualNote": "Suma zmienia liczbę warstw lądu. Dolna płyta jest pełna. Kolejne warstwy wody biegną wzdłuż izobat.",
   "contourDesign": "Wygląd poziomic",
   "terrainLayers": "Warstwy terenu",
   "contourLines": "Poziomice",

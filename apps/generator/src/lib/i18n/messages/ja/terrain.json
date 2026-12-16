@@ -1,4 +1,12 @@
 {
+  "thresholds": "切断標高",
+  "thresholdNote": "第1層は一枚板です。各層をリセットすると自動間隔に戻ります。",
+  "manual": "レイヤーを手動設定",
+  "total": "総レイヤー数",
+  "floor": "海底・湖底",
+  "waterLayers": "水のレイヤー",
+  "landLayers": "陸地のレイヤー",
+  "manualNote": "総数を変えると陸地の枚数が変わります。最下層は一枚板です。追加の水層は等深線に沿います。",
   "contourDesign": "等高線のデザイン",
   "terrainLayers": "地形の層",
   "contourLines": "等高線",

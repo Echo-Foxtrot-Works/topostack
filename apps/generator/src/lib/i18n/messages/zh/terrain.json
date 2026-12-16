@@ -1,4 +1,12 @@
 {
+  "thresholds": "切割高程",
+  "thresholdNote": "第 1 层是整板。重置切割高程可恢复自动间距。",
+  "manual": "手动设置图层",
+  "total": "总层数",
+  "floor": "海底或湖底",
+  "waterLayers": "水层数",
+  "landLayers": "陆地层数",
+  "manualNote": "更改总数会调整陆地层数。底板为整板。额外的水层沿等深线切割。",
   "contourDesign": "等高线设计",
   "terrainLayers": "地形层",
   "contourLines": "等高线",
