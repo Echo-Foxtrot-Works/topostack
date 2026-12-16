@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import type { GeometryIRV1 } from "@topostack/core";
-import { addGapShadow, airspaceBody, airspaceRods, type CachedAirspaceBody, addStacked, appendPolyline, applyExploded, batchSegments, boundsOverlap, disposeContent, disposeLayerCache, layerEdgeTexture, layerGrainTexture, layerKey, makePlyEdgeTexture, PLY_EDGE_TILE_MM, plyCharVariation, plyCount, polygonBounds, SHADOW_ONLY_LAYER, waterStainBands, waterStainMask, type CachedLayer, type LineBatch } from "$lib/studio/three-scene";
+import { addGapShadow, airspaceBody, airspaceRods, type CachedAirspaceBody, addStacked, appendPolyline, applyExploded, batchSegments, boundsOverlap, disposeContent, disposeLayerCache, layerEdgeTexture, layerGrainTexture, layerKey, makePlyEdgeTexture, PLY_EDGE_TILE_MM, plyCharVariation, plyCount, polygonBounds, SHADOW_ONLY_LAYER, waterStainBands, waterStainMask, woodFacePixels, type CachedLayer, type LineBatch } from "$lib/studio/three-scene";
 
 type Layer = GeometryIRV1["layers"][number];
 const square = (size: number) => [{ x: 0, y: 0 }, { x: size, y: 0 }, { x: size, y: size }, { x: 0, y: size }];
@@ -139,6 +139,44 @@ describe("layerGrainTexture", () => {
     expect(layerGrainTexture(base, 4).rotation).not.toBe(first.rotation);
     expect(first.rotation).toBeGreaterThanOrEqual(0);
     expect(first.rotation).toBeLessThan(Math.PI * 2);
+  });
+});
+
+describe("woodFacePixels", () => {
+  // The full tile: rings need their real spacing for a seam to stand out.
+  const pixels = woodFacePixels(), width = 1024, height = 512;
+  const luma = (x: number, y: number) => { const index = (y * width + x) * 4; return pixels[index]! + pixels[index + 1]! + pixels[index + 2]!; };
+
+  it("is the same every time, opaque and wood-toned", () => {
+    expect(pixels).toHaveLength(width * height * 4);
+    const again = woodFacePixels(width, height);
+    let changed = 0, off = 0;
+    for (let index = 0; index < pixels.length; index += 4) {
+      if (again[index] !== pixels[index] || again[index + 1] !== pixels[index + 1] || again[index + 2] !== pixels[index + 2]) changed += 1;
+      // Warm everywhere: red over green over blue, never grey or white.
+      if (pixels[index + 3] !== 255 || pixels[index]! <= pixels[index + 1]! || pixels[index + 1]! <= pixels[index + 2]!) off += 1;
+    }
+    expect(changed).toBe(0);
+    expect(off).toBe(0);
+  });
+
+  it("tiles without a seam in either direction", () => {
+    // Average short runs parallel to the edge, as mipmapping does on screen,
+    // so fibre speckle cannot hide a seam. Stepping across a tile edge should
+    // then change the tone no more than an ordinary step inside the tile.
+    const run = 8;
+    const across = (count: number, length: number, at: (along: number, position: number) => number) => {
+      const blocks = Array.from({ length: count / run }, (_, block) => Array.from({ length }, (_, position) => {
+        let sum = 0; for (let along = block * run; along < (block + 1) * run; along += 1) sum += at(along, position); return sum / run;
+      }));
+      const inside = blocks.flatMap((profile) => profile.slice(1).map((value, index) => Math.abs(value - profile[index]!)));
+      const seam = blocks.map((profile) => Math.abs(profile[0]! - profile[length - 1]!));
+      return { inside: inside.reduce((a, b) => a + b, 0) / inside.length, seam: seam.reduce((a, b) => a + b, 0) / seam.length };
+    };
+    const columns = across(height, width, (y, x) => luma(x, y));
+    const rows = across(width, height, (x, y) => luma(x, y));
+    expect(columns.seam).toBeLessThan(columns.inside * 2);
+    expect(rows.seam).toBeLessThan(rows.inside * 2);
   });
 });
 
