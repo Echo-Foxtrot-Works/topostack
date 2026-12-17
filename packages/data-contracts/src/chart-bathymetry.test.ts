@@ -30,6 +30,22 @@ function chart(): UserChartBathymetryV1 {
   };
 }
 
+function sculptedChart(labelPositions?: unknown): unknown {
+  const value = chart();
+  return {
+    ...value,
+    contours: [],
+    grid: { ...value.grid, method: "sculpt" },
+    provenance: { ...value.provenance, tool: "sculpt-v1" },
+    license: { attestation: "personal-use" },
+    sculpt: {
+      seed: 1, complexity: "Balanced", slope: 0, variation: 0, bands: 100, maximum: 24, fit: 0,
+      anchors: [{ path: [[0.5, 0.5]], depth: 24, radius: 0, automatic: true }],
+      labelPositions,
+    },
+  };
+}
+
 describe("chart depth encoding", () => {
   it("round-trips decimetre depths and keeps uncovered cells as NaN", () => {
     const decoded = decodeChartDepths({ width: 3, height: 2, depthsDm: encodeChartDepths(depths) });
@@ -56,6 +72,18 @@ describe("parseUserChartBathymetry", () => {
     expect(parsed.lake.name).toBe("Round Lake");
     expect(parsed).toEqual({ ...chart(), lake: { ...chart().lake, name: "Round Lake" } });
   });
+
+  it("round-trips normalized positions for sculpted contour labels", () => {
+    const labelPositions = { 1: [0, 1], 99: [0.25, 0.75] };
+    const parsed = parseUserChartBathymetry(JSON.parse(JSON.stringify(sculptedChart(labelPositions))));
+    expect(parsed.sculpt?.labelPositions).toEqual(labelPositions);
+    expect(parseUserChartBathymetry(sculptedChart()).sculpt).not.toHaveProperty("labelPositions");
+  });
+
+  it.each([[[]], [{ 0: [0.5, 0.5] }], [{ 100: [0.5, 0.5] }], [{ "01": [0.5, 0.5] }], [{ 1: [0.5] }], [{ 1: [1.1, 0.5] }], [{ 1: [0.5, Number.NaN] }]])(
+    "rejects invalid sculpted label positions %j",
+    (positions) => expect(() => parseUserChartBathymetry(sculptedChart(positions))).toThrow(/labelPositions/),
+  );
 
   it("accepts control-point georeferencing and omits absent optional fields", () => {
     const value = chart();

@@ -26,7 +26,7 @@ describe("preview summaries", () => {
   it("jumps to the first layer drawing whichever detail was just switched on", () => {
     const detailed = [
       layer(0, [marking("alignment-hole-1", "guide"), marking("elevation-label-1", "label")]),
-      layer(1, [marking("water-1", "water"), marking("grid-1", "grid"), marking("scale-bar", "engrave")]),
+      layer(1, [marking("water-1", "water"), marking("lake-depth-label-0-1", "label"), marking("grid-1", "grid"), marking("scale-bar", "engrave")]),
       layer(2, [marking("boundary-1", "boundary"), marking("transport-label-2", "label"), marking("trail-1", "trail")]),
       layer(3, [marking("aviation-1", "aviation"), marking("plaque-text", "engrave")]),
     ];
@@ -34,6 +34,7 @@ describe("preview summaries", () => {
     expect(jump({ showTrails: true })).toBe(2);
     expect(jump({ showTransportationLabels: true })).toBe(2);
     expect(jump({ showWater: true })).toBe(1);
+    expect(jump({ showLakeDepthLabels: true })).toBe(1);
     expect(jump({ showBoundaries: true })).toBe(2);
     expect(jump({ showCoordinateGrid: true })).toBe(1);
     expect(jump({ showAlignmentGuides: true })).toBe(0);

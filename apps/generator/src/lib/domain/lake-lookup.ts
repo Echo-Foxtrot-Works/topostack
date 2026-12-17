@@ -26,6 +26,8 @@ export interface ChartableLake {
   hylakId?: number;
   /** The shore in [lon, lat], which is what a chart is snapped onto. */
   outline: [number, number][];
+  islands?: [number, number][][];
+  parts?: [number, number][][];
   /** Rough footprint in square degrees, so the biggest lake sorts first. */
   footprint: number;
   /** How far across the lake runs, west to east and south to north, in kilometres. */
@@ -64,14 +66,8 @@ type MapWaterLoader = (bounds: GeoBounds, zoom: number, config: typeof DEFAULT_P
 const loadMapWater: MapWaterLoader = async (bounds, zoom, config, signal) =>
   (await loadVectorMarkings(bounds, zoom, { ...config, showWater: true, showRoads: false, showTrails: false, showRail: false, showBuildings: false, showBoundaries: false }, signal)).inland;
 
-/**
- * Map water HydroLAKES does not list is dissolved: a river and its oxbows come
- * out as one polygon, often tens of kilometres long. A lake HydroLAKES misses
- * is small (it lists everything from ten hectares), whole, and roughly round,
- * so only map water like that is offered.
- */
-const MAP_LAKE_MAX_SPAN_KM = 3;
-/** 4πA/P²: 1 for a circle, about 0.6 for a square, near 0 for a river. */
+/** Map water can include rivers dissolved with their oxbows. Use 4πA/P²
+ * to filter those thin shapes without excluding a broad closed reservoir. */
 const MAP_LAKE_MIN_ROUNDNESS = 0.1;
 
 function roundness(outline: readonly [number, number][]): number {
@@ -166,8 +162,8 @@ async function loadWindow(bounds: GeoBounds, place: Pick<PlaceResult, "lat" | "l
     const size = sizeOf(outline);
     if (area.hylakId === undefined && area.outlineSource !== "osm") {
       // A survey outline with no HydroLAKES match: carved from its survey already.
-      if (area.id.startsWith("survey-") && area.name) surveyed.push({ name: area.name, footprint: size.footprint });
-      continue;
+      if (!area.id.startsWith("survey-")) continue;
+      if (area.name) surveyed.push({ name: area.name, footprint: size.footprint });
     }
     // Many lakes are unnamed in the water data, so how big it is and how far
     // off it lies are what let a maker pick the one they meant.
@@ -175,8 +171,8 @@ async function loadWindow(bounds: GeoBounds, place: Pick<PlaceResult, "lat" | "l
     const distanceKm = Math.hypot((centre[0]! - place.lon) * kmPerDegreeLon(place.lat), (centre[1]! - place.lat) * KM_PER_DEGREE_LAT);
     // Map water carries no clipped flag; an outline running along the window's edge was cut there.
     const clipped = area.clipped === true || area.polygon.outer.some((point) => Math.abs(point.x) >= halfMm || Math.abs(point.y) >= halfMm);
-    if (area.hylakId === undefined && (clipped || Math.max(...size.spanKm) > MAP_LAKE_MAX_SPAN_KM || roundness(outline) < MAP_LAKE_MIN_ROUNDNESS)) continue;
-    const candidate: ChartableLake = { id: area.id, name: area.name ?? unnamed(area), ...(area.hylakId === undefined ? {} : { hylakId: area.hylakId }), outline, ...size, distanceKm, clipped };
+    if (area.hylakId === undefined && (clipped || (area.outlineSource === "osm" && roundness(outline) < MAP_LAKE_MIN_ROUNDNESS))) continue;
+    const candidate: ChartableLake = { id: area.id, name: area.name ?? unnamed(area), ...(area.hylakId === undefined ? {} : { hylakId: area.hylakId }), outline, islands: area.polygon.holes.map(ring => ring.map(toLonLat)), ...size, distanceKm, clipped };
     // A lake split into parts (by an island chain or a causeway) is listed
     // once, by its largest part, which is the shore a chart is snapped onto.
     const key = area.hylakId === undefined ? area.id : `hylak-${area.hylakId}`;
@@ -184,7 +180,12 @@ async function loadWindow(bounds: GeoBounds, place: Pick<PlaceResult, "lat" | "l
     if (!known) byLake.set(key, candidate);
     else {
       const name = known.name === "Unnamed lake" ? candidate.name : known.name;
-      byLake.set(key, { ...(candidate.footprint > known.footprint ? candidate : known), name, clipped: known.clipped || candidate.clipped });
+      const larger = candidate.footprint > known.footprint;
+      byLake.set(key, {
+        ...(larger ? candidate : known), name, clipped: known.clipped || candidate.clipped,
+        parts: [...known.parts ?? [], larger ? known.outline : candidate.outline],
+        islands: [...known.islands ?? [], ...candidate.islands ?? []],
+      });
     }
   }
   return { lakes: [...byLake.values()], surveyed };
@@ -199,7 +200,7 @@ export async function lakesNear(place: Pick<PlaceResult, "lat" | "lon">, signal?
   const { lakes: found, surveyed } = await loadWindow(lakeWindow(place.lat, place.lon), place, load, loadWater, signal);
   return {
     lakes: found.filter((lake) => lake.hylakId !== undefined).sort((left, right) => right.footprint - left.footprint).slice(0, MAX_LAKES),
-    ponds: found.filter((lake) => lake.hylakId === undefined && lake.distanceKm <= MAX_POND_DISTANCE_KM).sort((left, right) => left.distanceKm - right.distanceKm).slice(0, MAX_PONDS),
+    ponds: found.filter((lake) => lake.hylakId === undefined && !lake.id.startsWith("survey-") && lake.distanceKm <= MAX_POND_DISTANCE_KM).sort((left, right) => left.distanceKm - right.distanceKm).slice(0, MAX_PONDS),
     surveyed: [...new Set(surveyed.sort((left, right) => right.footprint - left.footprint).map((lake) => lake.name))].slice(0, 4),
   };
 }
@@ -238,7 +239,7 @@ export async function wholeLake(lake: ChartableLake, signal?: AbortSignal, load:
   }
   let current = lake;
   for (let attempt = 0; current.clipped && attempt < WHOLE_LAKE_ATTEMPTS; attempt += 1) {
-    const seen = boundsOf(current.outline);
+    const seen = boundsOf([...current.outline, ...current.parts?.flat() ?? []]);
     // Grow past what was seen: the cut edge is where the rest of the lake is.
     const padLat = Math.max(0.05, (seen.north - seen.south) * 0.75);
     const padLon = Math.max(0.05, (seen.east - seen.west) * 0.75);
@@ -256,8 +257,7 @@ export async function wholeLake(lake: ChartableLake, signal?: AbortSignal, load:
 /** Whether a map click falls inside a lake outline. */
 export function lakeContains(lake: ChartableLake, lat: number, lon: number): boolean {
   let inside = false;
-  const ring = lake.outline;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+  for (const ring of [lake.outline, ...lake.parts ?? [], ...lake.islands ?? []]) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [x, y] = ring[i]!, [px, py] = ring[j]!;
     if ((y > lat) !== (py > lat) && lon < (px - x) * (lat - y) / (py - y) + x) inside = !inside;
   }

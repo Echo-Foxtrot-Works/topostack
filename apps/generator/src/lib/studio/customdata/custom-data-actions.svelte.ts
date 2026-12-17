@@ -1,4 +1,4 @@
-import { MAX_CUSTOM_GRAPHICS, MAX_MARKER_ICONS, type GeoPoint, type ProjectConfigV1, type UserDepthChartRefV1 } from "@topostack/core";
+import { MAX_CUSTOM_GRAPHICS, MAX_MARKER_ICONS, projectSettingsBlob, type GeoPoint, type ProjectConfigV1, type UserDepthChartRefV1 } from "@topostack/core";
 import type { UserChartBathymetryV1 } from "@topostack/data-contracts/chart-bathymetry";
 import { isSupportedCoordinate } from "$lib/domain/coordinates";
 import * as edits from "$lib/studio/project-edits";
@@ -156,7 +156,7 @@ export class CustomDataActions {
    * build charts long before they frame a map.
    */
   async saveChartToLibrary(record: UserChartBathymetryV1): Promise<UserDepthChartRefV1> {
-    if (!record.review) throw new Error(t("customdata.chartReviewRequired"));
+    if (!record.review && !record.sculpt) throw new Error(t("customdata.chartReviewRequired"));
     const { saveUserChart } = await import("$lib/storage/user-charts");
     const reference = await saveUserChart(record);
     this.host.setStatus(record.lake.name ? t("customdata.chartKept", { lake: record.lake.name }) : t("customdata.chartKeptUnnamed"));
@@ -170,13 +170,36 @@ export class CustomDataActions {
   async useChartForLake(lakeKey: string, reference: UserDepthChartRefV1): Promise<void> {
     const { loadUserChart } = await import("$lib/storage/user-charts");
     const loaded = await loadUserChart(reference.id);
-    if (!loaded?.chart.review) { this.host.setStatus(t("customdata.chartNeedsReview")); return; }
+    if (!loaded?.chart.review && !loaded?.chart.sculpt) { this.host.setStatus(t("customdata.chartNeedsReview")); return; }
     const project = this.host.project();
-    // A charted lake offers no maximum-depth override, so one set before would
-    // keep shaping the chart's gaps where nothing shows it. It goes with the switch.
+    // A traced chart can have gaps that use the modeled depth. A sculpt
+    // covers the whole lake so its former override can stay for restoration.
     const waterDepthOverrides = { ...project.waterDepthOverrides };
-    delete waterDepthOverrides[lakeKey];
-    await this.host.updateFabrication({ userDepthCharts: { ...project.userDepthCharts, [lakeKey]: reference }, waterDepthOverrides });
+    if (!loaded.chart.sculpt) delete waterDepthOverrides[lakeKey];
+    const charts = { ...project.userDepthCharts };
+    // Uncataloged lakes have a different reference key for every version.
+    const existing = new Map<string, UserChartBathymetryV1 | undefined>();
+    if (lakeKey.startsWith("outline:")) {
+      const { ringIou } = await import("@topostack/chart-trace/georef");
+      for (const [key, old] of Object.entries(charts)) {
+        if (!key.startsWith("outline:") || key === lakeKey) continue;
+        const previous = await loadUserChart(old.id);
+        existing.set(old.id, previous?.chart);
+        if (previous && ringIou(previous.chart.lake.outline, loaded.chart.lake.outline) >= 0.85) delete charts[key];
+      }
+    }
+    const userDepthCharts = { ...charts, [lakeKey]: reference };
+    if (loaded.chart.sculpt) {
+      existing.set(reference.id, { ...loaded.chart, id: reference.id });
+      const ids = new Set(Object.values(userDepthCharts).map(({ id }) => id));
+      for (const id of ids) {
+        if (!existing.has(id)) existing.set(id, (await loadUserChart(id))?.chart);
+      }
+      // Match the size calculation used for exported project backups.
+      const included = [...ids].map((id) => existing.get(id) ?? { id });
+      projectSettingsBlob({ ...project, userDepthCharts, waterDepthOverrides }, included);
+    }
+    await this.host.updateFabrication({ userDepthCharts, waterDepthOverrides });
     this.host.setStatus(t("customdata.chartInUse"));
   }
 

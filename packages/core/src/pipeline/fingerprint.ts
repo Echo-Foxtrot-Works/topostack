@@ -10,7 +10,10 @@ function stableProjectValue(config: ProjectConfigV1): unknown {
     ...fabricationConfig,
     // With buildings off, older designs retain their fabrication fingerprint.
     showBuildings: config.showBuildings || undefined,
+    lakeDepthLabelFont: config.showLakeDepthLabels && config.lakeDepthLabelFont !== config.textStyle.font ? config.lakeDepthLabelFont : undefined,
     buildingFootprintVersion: buildingOutlinesEnabled(config) ? 2 : undefined,
+    showLakeDepthLabels: config.showLakeDepthLabels || undefined,
+    lakeDepthLabelSizeMm: config.showLakeDepthLabels && config.lakeDepthLabelSizeMm !== config.textStyle.sizeMm ? config.lakeDepthLabelSizeMm : undefined,
     // A marker's or path's name is what the maker calls it, never anything the
     // geometry reads, so renaming one must not restate the design. Projects
     // without names hash exactly as they did before names existed.

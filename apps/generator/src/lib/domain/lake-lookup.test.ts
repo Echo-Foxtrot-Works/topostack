@@ -86,6 +86,7 @@ describe("lakesNear", () => {
     ]);
     const { lakes } = await lakesNear(place, undefined, load, noMapWater);
     expect(lakes).toHaveLength(1);
+    expect(lakes[0]!.parts).toHaveLength(1);
     expect(lakes[0]).toMatchObject({ id: "lake-5-1", name: "Two Arms", hylakId: 5, clipped: true });
   });
 

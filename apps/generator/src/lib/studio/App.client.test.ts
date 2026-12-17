@@ -1419,6 +1419,59 @@ describe("TopoStack Svelte shell", () => {
     expect(loadTerrainMock).not.toHaveBeenCalled();
   });
 
+  it("saves Depth labels and their custom size and font under Water outlines", async () => {
+    const { saveProject } = await import("$lib/storage/storage");
+    vi.mocked(saveProject).mockClear();
+    const target = document.createElement("div");
+    component = mount(App, { target, props: { initialPreview: structuredClone(initialPreview) } });
+    await tick();
+    const panel = await showPanel(target, "Water");
+    const outlines = panel.querySelector<HTMLButtonElement>('button[role="switch"][aria-label="Water outlines"]')!;
+    const labels = () => panel.querySelector<HTMLButtonElement>('button[role="switch"][aria-label="Depth labels"]');
+    const size = () => panel.querySelector<HTMLInputElement>('input[aria-label="Depth label size"]');
+    const font = () => panel.querySelector<HTMLButtonElement>('button[role="combobox"][aria-label="Depth label font"]');
+    const fontOptions = () => [...panel.querySelectorAll<HTMLElement>('[role="listbox"][aria-label="Depth label font"] [role="option"]')];
+    const useProjectSize = () => [...panel.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Use project text size");
+
+    expect(labels()?.getAttribute("aria-checked")).toBe("false");
+    expect(size()).toBeNull();
+    expect(font()).toBeNull();
+    labels()!.click();
+    await vi.waitFor(() => expect(size()?.valueAsNumber).toBe(DEFAULT_PROJECT.textStyle.sizeMm));
+    expect(useProjectSize()).toBeUndefined();
+    size()!.value = "6";
+    size()!.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(font()?.textContent).toMatch(/Same as labels\s*·\s*Technical/);
+    font()!.click();
+    await vi.waitFor(() => expect(fontOptions()).toHaveLength(12));
+    expect(fontOptions()[0]!.getAttribute("aria-selected")).toBe("true");
+    fontOptions().find((option) => option.textContent?.includes("Rounded"))!.click();
+    await vi.waitFor(() => expect(font()?.textContent).toContain("Rounded"));
+    window.dispatchEvent(new Event("pagehide"));
+    expect(vi.mocked(saveProject).mock.lastCall?.[0]).toMatchObject({
+      showLakeDepthLabels: true,
+      lakeDepthLabelSizeMm: 6,
+      lakeDepthLabelFont: "rounded",
+      textStyle: DEFAULT_PROJECT.textStyle,
+    });
+
+    outlines.click();
+    await vi.waitFor(() => expect(labels()).toBeNull());
+    outlines.click();
+    await vi.waitFor(() => expect(size()?.valueAsNumber).toBe(6));
+    expect(font()?.textContent).toContain("Rounded");
+    useProjectSize()!.click();
+    await vi.waitFor(() => expect(size()?.valueAsNumber).toBe(DEFAULT_PROJECT.textStyle.sizeMm));
+    font()!.click();
+    await vi.waitFor(() => expect(fontOptions()).toHaveLength(12));
+    fontOptions()[0]!.click();
+    await vi.waitFor(() => expect(font()?.textContent).toMatch(/Same as labels\s*·\s*Technical/));
+    window.dispatchEvent(new Event("pagehide"));
+    expect(vi.mocked(saveProject).mock.lastCall?.[0].lakeDepthLabelSizeMm).toBeUndefined();
+    expect(vi.mocked(saveProject).mock.lastCall?.[0].lakeDepthLabelFont).toBeUndefined();
+    expect(loadTerrainMock).not.toHaveBeenCalled();
+  });
+
   it("engraves a title from the project name, edits it, and keeps it when switched off", async () => {
     const { saveProject } = await import("$lib/storage/storage");
     vi.mocked(saveProject).mockClear();
@@ -1706,11 +1759,11 @@ describe("TopoStack Svelte shell", () => {
     const tabs = () => [...target.querySelectorAll<HTMLButtonElement>('.custom-data-rail [role="tab"]')];
     expect(tabs().map((tab) => tab.textContent?.trim())).toEqual(["Charts", "Markers", "Paths", "Graphics", "Import"]);
     // Each tab says what its section holds now.
-    expect(tabs().map((tab) => tab.getAttribute("title"))).toEqual(["Trace a printed chart", "None yet", "None yet", "Logos and artwork", "GPX, KML or GeoJSON"]);
+    expect(tabs().map((tab) => tab.getAttribute("title"))).toEqual(["Sculpt or trace lake depths", "None yet", "None yet", "Logos and artwork", "GPX, KML or GeoJSON"]);
     const shown = () => [...target.querySelectorAll<HTMLElement>('.custom-data-rail [role="tabpanel"]')].filter((panel) => !panel.hidden).map((panel) => panel.querySelector("h2")?.textContent);
     // Depth charts opens first, and its tools are in the sidebar beside the
     // chart the viewport shows.
-    expect(shown()).toEqual(["Depth charts"]);
+    expect(shown()).toEqual(["Custom lake depths"]);
     expect(target.querySelector("#custom-data-charts")?.textContent).toContain("Search a lake or nearby town");
     expect(target.querySelector(".chart-lake-map")?.textContent).toContain("Choose the lake your chart shows");
     // Every section's tools stay mounted, so work in progress survives a switch.
@@ -1724,7 +1777,7 @@ describe("TopoStack Svelte shell", () => {
     expect(target.querySelector(".chart-lake-map"), "the map takes the viewport for anything placed on it").toBeNull();
     tabs()[0]!.click();
     await tick();
-    expect(shown()).toEqual(["Depth charts"]);
+    expect(shown()).toEqual(["Custom lake depths"]);
   });
 
   it("adds, edits, symbolizes, and removes an arbitrary marker list", async () => {

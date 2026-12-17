@@ -9,6 +9,7 @@
   import Switch from "$lib/studio/StudioSwitch.svelte";
   import { WATER_FILL_PATTERNS } from "$lib/studio/options";
   import { insertLakes } from "$lib/studio/preview-summary";
+  import FontPicker from "$lib/studio/panels/FontPicker.svelte";
   import LakeDepthHelp from "$lib/studio/panels/LakeDepthHelp.svelte";
   import LineWidthField from "$lib/studio/panels/LineWidthField.svelte";
   import PanelFrame from "$lib/studio/panels/PanelFrame.svelte";
@@ -19,8 +20,9 @@
   /** Everything about lakes and sea: shorelines, carved depth, acrylic inserts and paint stencils. */
   let { openLakeDepthHelp }: { openLakeDepthHelp?: (trigger: HTMLButtonElement) => void } = $props();
   const studio = getStudio();
-  const { getFeedbackContext, navigateChoice, setLakeDepth, shownDepth, shownLength, storedLength, updateDepthLayerLimit, updateFabrication, updateMapDetails } = studio;
+  const { getFeedbackContext, navigateChoice, setLakeDepth, shownDepth, shownLength, shownTextSize, storedLength, updateDepthLayerLimit, updateFabrication, updateMapDetails } = studio;
   const stack = $derived(studio.project.outputMode === "stack");
+  const depthLabelSizeMm = $derived(studio.project.lakeDepthLabelSizeMm ?? studio.project.textStyle.sizeMm);
   const hasSea = $derived(studio.geometry.waterSurfaces.some((surface) => surface.kind === "ocean"));
   const fittedSea = $derived(studio.geometry.waterSurfaces.find((surface) => surface.kind === "ocean" && surface.depthFitScale !== undefined));
   /** A lake carved from the maker's own chart; its modeled maximum no longer applies. */
@@ -39,6 +41,12 @@
   };
   // The setting's name is bold inside the sentence; a marker splits the translated text around it.
   const insertsNeedDepth = $derived(t("water.insertsNeedDepth", { setting: "\u0000" }).split("\u0000"));
+
+  function setDepthLabelSize(shown: number) {
+    if (!Number.isFinite(shown) || shown === shownTextSize(depthLabelSizeMm)) return;
+    const lakeDepthLabelSizeMm = Math.max(2, Math.min(10, storedLength(shown)));
+    if (lakeDepthLabelSizeMm !== depthLabelSizeMm) void updateMapDetails({ lakeDepthLabelSizeMm });
+  }
 </script>
 
 <PanelFrame id="water" title={t("water.title")} class="water-panel">
@@ -50,6 +58,16 @@
         {#if studio.project.showWater}
           <div class="toggle-settings">
             <div class="field-stack"><LineWidthField label={t("water.lineWidthShort")} fieldLabel={t("water.lineWidth")} key="waterMm" /></div>
+            <Switch checked={studio.project.showLakeDepthLabels === true} onCheckedChange={(showLakeDepthLabels) => void updateMapDetails({ showLakeDepthLabels })} aria-label={t("water.depthLabels")}><span class="toggle-label">{t("water.depthLabels")}</span></Switch>
+            <small class="depth-note">{t("water.depthLabelsNote")}</small>
+            {#if studio.project.showLakeDepthLabels}
+              <LengthField label={t("water.depthLabelSize")} unit={studio.shownLengthUnit} value={shownTextSize(depthLabelSizeMm)} min={shownTextSize(2)} max={shownTextSize(10)} step={studio.project.units === "imperial" ? 0.005 : 0.1} onCommit={setDepthLabelSize} />
+              {#if studio.project.lakeDepthLabelSizeMm !== undefined}
+                <p class="depth-chart-row"><button type="button" onclick={() => void updateMapDetails({ lakeDepthLabelSizeMm: undefined })}>{t("water.useProjectTextSize")}</button></p>
+              {/if}
+              <p class="subgroup-heading">{t("water.depthLabelFont")}</p>
+              <FontPicker label={t("water.depthLabelFont")} value={studio.project.lakeDepthLabelFont} inherited={{ label: t("labels.sameAsLabels"), font: studio.project.textStyle.font }} onSelect={(lakeDepthLabelFont) => void updateMapDetails({ lakeDepthLabelFont })} />
+            {/if}
             {#if !stack}
               <p class="subgroup-heading">{t("water.fill")}</p>
               <div class="ldt-toggle-group water-pattern-options" role="radiogroup" aria-label={t("water.fillPattern")}>

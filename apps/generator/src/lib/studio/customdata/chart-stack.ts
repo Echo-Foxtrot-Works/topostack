@@ -7,7 +7,7 @@ import { chartFrame } from "./chart-surface";
 /** Preview only: bound contour extraction and preserve holes even when reducing
  * resolution. Each polygon is material shallower than the slab's lower edge,
  * so deeper water cuts holes through upper sheets, not raised islands. */
-export function chartStackLayers(grid: ChartGridV1, intervalM: number) {
+export function chartStackLayers(grid: ChartGridV1, intervalM: number, limit = 64) {
   const depths = decodeChartDepths(grid);
   const stride = Math.max(1, Math.ceil(Math.max(grid.width, grid.height) / 192));
   const width = Math.ceil(grid.width / stride), height = Math.ceil(grid.height / stride);
@@ -15,7 +15,7 @@ export function chartStackLayers(grid: ChartGridV1, intervalM: number) {
   let deepest = 0;
   for (const depth of depths) if (Number.isFinite(depth)) deepest = Math.max(deepest, depth);
   const requested = Number.isFinite(intervalM) && intervalM > 0 ? intervalM : Math.max(deepest / 10, 1);
-  const stepM = requested * Math.max(1, Math.ceil(deepest / requested / 64));
+  const stepM = requested * Math.max(1, Math.ceil(deepest / requested / limit));
   const layerCount = Math.max(1, Math.ceil(deepest / stepM));
   for (let row = 0; row < height; row++) for (let col = 0; col < width; col++) {
     let sum = 0, count = 0, missing = false;
@@ -45,10 +45,10 @@ export function chartStackLayers(grid: ChartGridV1, intervalM: number) {
 
 /** A self-contained 300 mm-class model with twelve 3 mm sheets. The surround
  * and backing are illustrative stock, never inferred terrain or project data. */
-export function representativeChartGeometry(grid: ChartGridV1): Pick<GeometryIRV1, "widthMm" | "heightMm" | "layers" | "waterSurfaces" | "lineStyle"> {
+export function representativeChartGeometry(grid: ChartGridV1, bands = 11): Pick<GeometryIRV1, "widthMm" | "heightMm" | "layers" | "waterSurfaces" | "lineStyle"> {
   let deepest = 0;
   for (const value of decodeChartDepths(grid)) if (Number.isFinite(value)) deepest = Math.max(deepest, value);
-  const stack = chartStackLayers(grid, deepest > 0 ? deepest / 11 * (1 + 1e-12) : 1);
+  const stack = chartStackLayers(grid, deepest > 0 ? deepest / bands * (1 + 1e-12) : 1, Math.max(64, bands));
   const { spanX, spanZ, scale } = chartFrame(grid);
   const widthMm = spanX * scale * 140 + 20, heightMm = spanZ * scale * 140 + 20;
   const frame: [number, number][] = [
@@ -60,7 +60,7 @@ export function representativeChartGeometry(grid: ChartGridV1): Pick<GeometryIRV
     polygon.map(ring => ring.map(([x, y]) => [x * 140, y * 140] as [number, number])));
   const footprint = toStock(stack.layers.at(-1)!.polygons);
   const surround = footprint.length ? polygonClipping.difference([[frame]], footprint) : [[frame]];
-  const sheets = deepest > 0 ? stack.layers.slice().reverse() : Array.from({ length: 11 }, () => stack.layers[0]!);
+  const sheets = deepest > 0 ? stack.layers.slice().reverse() : Array.from({ length: bands }, () => stack.layers[0]!);
   const shapes = [[[frame]], ...sheets.map(layer => {
     const shallow = toStock(layer.polygons);
     return shallow.length ? polygonClipping.union(surround, shallow) : surround;

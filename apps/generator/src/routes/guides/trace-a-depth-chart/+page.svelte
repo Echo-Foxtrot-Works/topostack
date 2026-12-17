@@ -14,10 +14,10 @@
     <li>The complete outer shoreline and any island boundaries. No seed points or uniform contour interval are required.</li>
   </ul>
   <p>Keep coordinate ticks or grid intersections needed for alignment when cropping. A printed tick showing only latitude or longitude is not a complete control point by itself. If the chart uses another coordinate system, convert its coordinates to WGS84 before entering them.</p>
-  <p>Check the <a href={`${base}/guides/lake-depth-data`}>surveyed-depth directory</a> first. Charts are for layered output: flat engraving has no lake floor to carve. Preparing a chart does not require terrain generation or move your project's map area.</p>
+  <p>Check the <a href={`${base}/guides/lake-depth-data`}>surveyed-depth directory</a> first. Apply a chart in layered mode. With Water outlines enabled, a flat lake shows engraved depth contours. Preparing a chart does not require terrain generation or move your project's map area.</p>
 
   <h2>1. Choose the lake and upload the source</h2>
-  <p>Open <strong>Custom data</strong>, then <strong>Depth charts</strong>. Search for the lake or a nearby town and select the matching result, or click its outline on the map. Small lakes listed as “Lake from the map” can also use a chart.</p>
+  <p>Open <strong>Custom data</strong>, then <strong>Custom lake depths</strong>. Search for the lake or a nearby town and select the matching result, or click its outline on the map. Small lakes listed as “Lake from the map” can also use a chart.</p>
   <p>Upload the picture or PDF and, for a multipage PDF, choose the chart page. Pictures are reduced to 2,400 pixels on their longer side. Leave out unrelated page furniture when possible, but retain the full shoreline and the coordinates needed for alignment. If a PDF renders blank, export its chart page as a picture.</p>
 
   <p>Both the source chart and contour-repair editor use the same zoom controls as the flat and cut-layer views. Scroll over the chart or pinch to zoom around a detail, drag to pan, and use the plus/minus buttons or keys for steps. The reset button or 0 returns to the fitted view. A drag moves the view without placing a depth or editing a path.</p>

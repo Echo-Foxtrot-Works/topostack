@@ -15,15 +15,16 @@ export function buildingOutlinesEnabled(config: ProjectConfigV1): boolean {
 }
 
 /** Source capabilities required by both generation and fabrication exports. */
-export function sourceRequirements(config: ProjectConfigV1): { vectors: boolean; lakes: boolean; water: boolean; aviation: boolean; airspace: boolean; lands: boolean; golf: boolean } {
+export function sourceRequirements(config: ProjectConfigV1): { vectors: boolean; lakes: boolean; charts: boolean; water: boolean; aviation: boolean; airspace: boolean; lands: boolean; golf: boolean } {
   const lakes = config.outputMode === "stack" && (config.manualLayers
     ? config.manualLayers.floor || config.manualLayers.water > 0
     : config.showWaterDepth);
+  const charts = (lakes || config.showWater) && Object.keys(config.userDepthCharts ?? {}).length > 0;
   // Water outlines are wanted for drawing, for carving, or for windowing a
   // paint stencil - any of which needs the vector water layer fetched.
   const water = config.showWater || lakes || (config.outputMode === "stack" && config.paintTemplates.includes("water"));
   return {
-    vectors: config.showRoads || config.showTrails || config.showRail || buildingOutlinesEnabled(config) || water || config.showBoundaries, lakes, water, aviation: aviationRequested(config),
+    vectors: config.showRoads || config.showTrails || config.showRail || buildingOutlinesEnabled(config) || water || config.showBoundaries, lakes, charts, water, aviation: aviationRequested(config),
     // Airspace volumes for building airspace in acrylic, a layered-model feature.
     airspace: config.outputMode === "stack" && Boolean(config.airspaceStack),
     // Public land outlines for windowing a paint stencil (layered models) or engraving boundaries.

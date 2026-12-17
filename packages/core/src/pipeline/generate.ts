@@ -17,6 +17,7 @@ import type { ElevationLadder, GenerationContext } from "./generation-context.js
 import { layerClips } from "./layer-clips.js";
 import { addSourceWarnings } from "./source-warnings.js";
 import { buildLadder, carveWater, contourLayers, measuredElevationGrid } from "./terrain-stages.js";
+import { engraveLakeContours } from "./lake-contours.js";
 import { flatWaterAreas, waterOutputs } from "./water-outputs.js";
 import { insertedShorelines, markingEnabled, placeTransportationLabels, routeMarkings } from "./routing.js";
 import { addAlignmentGuides, addPieceLabels } from "./assembly-marks.js";
@@ -106,7 +107,7 @@ function keptLandAreas(source: SourceBundleV1, config: ProjectConfigV1) {
 // New config fields therefore invalidate safely until their dependency is reviewed.
 const TERRAIN_INDEPENDENT_FIELDS = [
   "id", "name", "units", "lineStyle", "showRoads", "showTrails", "showRail", "showBuildings", "showTransportationLabels", "aviation", "lands", "landExclusions",
-  "showWater", "waterFillPattern", "showBoundaries", "showCoordinateGrid", "showAlignmentGuides",
+  "showWater", "showLakeDepthLabels", "lakeDepthLabelSizeMm", "lakeDepthLabelFont", "waterFillPattern", "showBoundaries", "showCoordinateGrid", "showAlignmentGuides",
   "optimizeMaterialUse", "glueMarginMm", "laserKerfMm", "workAreaWidthMm", "workAreaHeightMm",
   "seamOffsetMm", "seamTabs", "showAssemblyLabels", "paintTemplates", "waterInserts", "waterInsertSheetNesting", "airspaceStack", "showElevationLabels",
   "elevationLabelPosition", "textStyle", "showNorthArrow", "northArrowStyle", "northArrowSizeMm",
@@ -280,6 +281,7 @@ function* generationSteps(config: ProjectConfigV1, source: SourceBundleV1, optio
     : clips;
   stage("fabrication");
   const transportationLabels = routeMarkings(context, surfaceClips, ladder, insertedShorelines(context, waterInserts));
+  engraveLakeContours(context, ladder, surfaceClips);
   stage("routing");
   placeAnnotations(context, surfaceClips);
   // Small maps keep the original path and never start extra workers.

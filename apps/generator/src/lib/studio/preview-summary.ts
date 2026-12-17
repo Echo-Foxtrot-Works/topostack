@@ -40,6 +40,7 @@ export function layerForEnabledDetail(result: GeometryIRV1, patch: Partial<Proje
     patch.showBuildings ? (_id: string, kind: string) => kind === "building" :
     patch.showRail ? (id: string, kind: string, transportationClass?: string) => isRailClass(transportationClass) :
     patch.showTransportationLabels ? (id: string) => id.startsWith("transport-label-") :
+    patch.showLakeDepthLabels ? (id: string) => id.startsWith("lake-depth-label-") :
     patch.showWater ? (id: string, kind: string) => kind === "water" :
     patch.showBoundaries ? (id: string, kind: string) => kind === "boundary" :
     patch.showCoordinateGrid ? (id: string, kind: string) => kind === "grid" :

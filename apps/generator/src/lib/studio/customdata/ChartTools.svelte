@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { sculpt, SculptSession } from "./sculpt-session.svelte";
+  import SculptTools from "./SculptTools.svelte";
   import { styleKey } from "@topostack/chart-trace/vector-chart";
   import { cancelLakePicker } from "$lib/studio/customdata/lake-picker.svelte";
   import { Button, Field, Input, Select } from "@loidolt/theme-svelte";
@@ -52,7 +54,14 @@
   }
 </script>
 
+{#if sculpt.current}
+  <SculptTools s={sculpt.current}/>
+{:else}
+{#if draft.image}
 <p class="custom-data-intro">Prepare contours, correct them against the source, align the chart, then generate and review the layers. Use flat charts with closed contours; define islands and underwater rises explicitly.</p>
+{:else}
+<p class="custom-data-intro">Choose a lake to sculpt its depths or trace an existing chart.</p>
+{/if}
 
 <!-- With a chart open, the canvas shows the error beside the work; say it once. -->
 {#if session.error && !draft.image}<p class="chart-error" role="alert">{session.error}</p>{/if}
@@ -68,7 +77,15 @@
 
 {#if draft.lake}
   <div class="chart-tools">
-    <h3 class="chart-tools__heading">2 · Upload a chart</h3>
+    {#if !draft.image}
+      <Button variant="primary" disabled={session.busy || draft.lake.clipped} onclick={() => {
+        if (!draft.lake) return;
+        cancelLakePicker();
+        sculpt.current = new SculptSession($state.snapshot(draft.lake));
+      }}>Sculpt lake depths</Button>
+      <p class="chart-hint">Shape the lake floor with points and lines. No upload needed.</p>
+    {/if}
+    <h3 class="chart-tools__heading">Trace a printed chart</h3>
     <label class="chart-upload">
       <Upload size={16} />
       <span>{session.busy && !draft.image ? "Reading the file…" : draft.image ? draft.imageName || "Choose another file" : "Choose a chart picture or PDF"}</span>
@@ -133,3 +150,4 @@
 {/if}
 
 <ChartLibrary />
+{/if}

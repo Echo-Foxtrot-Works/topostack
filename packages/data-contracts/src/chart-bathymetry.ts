@@ -10,7 +10,7 @@ export const CHART_UNITS = ["m", "ft", "fathom"] as const;
 export type ChartUnit = typeof CHART_UNITS[number];
 export const CHART_GEOREF_METHODS = ["snap", "control-points"] as const;
 export type ChartGeorefMethod = typeof CHART_GEOREF_METHODS[number];
-export const CHART_GRID_METHODS = ["harmonic", "tin"] as const;
+export const CHART_GRID_METHODS = ["harmonic", "tin", "sculpt"] as const;
 export type ChartGridMethod = typeof CHART_GRID_METHODS[number];
 /** What the person saving the chart states about their right to use it. Only the first three may be published. */
 export const CHART_ATTESTATIONS = ["own-work", "public-domain", "open-license", "personal-use"] as const;
@@ -77,13 +77,68 @@ export type ChartLabelsV1 =
   | { kind: "depth" }
   | { kind: "elevation"; surfaceElevationM: number; datum?: string };
 
+/** Coordinates are fractions of the mapped bounds, north-west origin. */
+export interface LakeSculpt {
+  seed: number;
+  complexity: "Simple" | "Balanced" | "Detailed";
+  slope: number;
+  variation: number;
+  bands: number;
+  maximum: number;
+  fit: number;
+  anchors: { path: [number, number][]; depth: number; radius: number; automatic: boolean }[];
+  /** Manual label positions by one-based contour band. */
+  labelPositions?: Record<number, [number, number]>;
+}
+
+function parseSculpt(value: unknown): LakeSculpt {
+  const d = record(value, "sculpt", ["seed", "complexity", "slope", "variation", "bands", "maximum", "fit", "anchors", "labelPositions"]);
+  function integer(key: string, min: number, max: number) {
+    const n = finite(d[key], key, min, max);
+    if (!Number.isInteger(n)) fail(key + " must be an integer.");
+    return n;
+  }
+  const labelPositions = optional(d.labelPositions, value => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) fail("labelPositions must be an object.");
+    const positions: Record<number, [number, number]> = {};
+    for (const [band, point] of Object.entries(value)) {
+      if (!/^[1-9]\d?$/.test(band)) fail("labelPositions bands must be integers from 1 to 99.");
+      const [x, y] = list(point, `labelPositions band ${band}`, 2, 2);
+      positions[Number(band)] = [finite(x, "labelPositions x", 0, 1), finite(y, "labelPositions y", 0, 1)];
+    }
+    return positions;
+  });
+  let vertices = 0;
+  return {
+    seed: integer("seed", 0, 4294967295),
+    complexity: oneOf(d.complexity, ["Simple", "Balanced", "Detailed"] as const, "complexity"),
+    slope: finite(d.slope, "slope", -1, 1),
+    variation: finite(d.variation, "variation", 0, 1),
+    bands: integer("bands", 1, 100),
+    maximum: finite(d.maximum, "maximum", 0.1, 1500),
+    fit: integer("fit", 0, 100),
+    ...(labelPositions ? { labelPositions } : {}),
+    anchors: list(d.anchors, "anchors", 256, 1).map(item => {
+      const a = record(item, "anchor", ["path", "depth", "radius", "automatic"]);
+      if (typeof a.automatic !== "boolean") fail("Invalid anchor origin.");
+      const path = list(a.path, "path", 2048, 1).map(point => {
+        if (++vertices > 4096) fail("Too many sculpt vertices.");
+        const [x,y] = list(point, "point", 2, 2);
+        return [finite(x,"x",0,1),finite(y,"y",0,1)] as [number,number];
+      });
+      return { path, automatic: a.automatic, depth: finite(a.depth,"depth",0,1500), radius: finite(a.radius,"radius",0,2) };
+    })
+  };
+}
+
 export interface UserChartBathymetryV1 {
+  sculpt?: LakeSculpt;
   /** Workflow receipt, not survey accuracy or fabrication certification. */
   review?: { version: 1; profile: "closed-contours-v1" | "contour-topology-v1"; reviewedAt: string; contours: true; alignment: true; layers: true };
   schema: typeof CHART_BATHYMETRY_SCHEMA;
   id: string;
   /** `region` is where a reader would look for the lake, as the lake directory lists it. */
-  lake: { name?: string; region?: string; hylakId?: number; outline: ChartLonLat[]; islands?: ChartLonLat[][] };
+  lake: { name?: string; region?: string; hylakId?: number; outline: ChartLonLat[]; parts?: ChartLonLat[][]; islands?: ChartLonLat[][] };
   georef: {
     method: ChartGeorefMethod;
     /** Row-major 3x3 homography from chart pixels to [lon, lat, 1]. */
@@ -215,11 +270,13 @@ function parseGrid(value: unknown): ChartGridV1 {
 /** Returns a normalized copy of a stored or submitted chart, or throws naming the first field out of contract. */
 export function parseUserChartBathymetry(value: unknown): UserChartBathymetryV1 {
   const limits = CHART_BATHYMETRY_LIMITS;
-  const r = record(value, "chart", ["schema", "id", "lake", "georef", "units", "labels", "intervalM", "contours", "spots", "grid", "provenance", "license", "review"]);
+  const r = record(value, "chart", ["schema", "id", "lake", "georef", "units", "labels", "intervalM", "contours", "spots", "grid", "provenance", "license", "review", "sculpt"]);
   if (r.schema !== CHART_BATHYMETRY_SCHEMA) fail(`schema must be ${CHART_BATHYMETRY_SCHEMA}.`);
   if (typeof r.id !== "string" || !CHART_ID_PATTERN.test(r.id)) fail("id must be 8-64 lowercase letters, digits, or dashes.");
 
-  const lakeRecord = record(r.lake, "lake", ["name", "region", "hylakId", "outline", "islands"]);
+  const lakeRecord = record(r.lake, "lake", ["name", "region", "hylakId", "outline", "islands", "parts"]);
+  const parts = optional(lakeRecord.parts, value => list(value, "parts", 127).map((ring, index) => list(ring, "part", limits.maxOutlinePoints, 3).map(p => lonLat(p, `part ${index}`))));
+  if (parts && (r.sculpt === undefined || parts.reduce((n, ring) => n + ring.length, 0) > limits.maxOutlinePoints)) fail("Invalid sculpted lake parts.");
   const islands = optional(lakeRecord.islands, value => list(value, "islands", 127).map((ring, index) => list(ring, `island ${index}`, limits.maxOutlinePoints, 3).map((p, at) => lonLat(p, `island ${index} point ${at}`))));
   if (islands && islands.reduce((n, ring) => n + ring.length, 0) > limits.maxOutlinePoints) fail("Island point limit exceeded.");
   const outline = list(lakeRecord.outline, "lake outline", limits.maxOutlinePoints, 4).map((point, index) => lonLat(point, `lake outline point ${index}`));
@@ -254,8 +311,10 @@ export function parseUserChartBathymetry(value: unknown): UserChartBathymetryV1 
     labels = { kind: "elevation", surfaceElevationM: finite(labelRecord.surfaceElevationM, "labels surfaceElevationM", -500, 9000), ...(datum ? { datum } : {}) };
   }
 
+  const sculpt = optional(r.sculpt, parseSculpt);
+  if (sculpt && r.review !== undefined) fail("Generated designs cannot carry a tracing review.");
   let points = 0;
-  const contours = list(r.contours, "contours", limits.maxContours, 1).map((item, index) => {
+  const contours = list(r.contours, "contours", limits.maxContours, sculpt ? 0 : 1).map((item, index) => {
     const c = record(item, `contour ${index}`, ["depthM", "line", "closed", "inside", "interiorDepthM"]);
     const line = list(c.line, `contour ${index} line`, limits.maxContourPoints, 2).map((point, at) => lonLat(point, `contour ${index} point ${at}`));
     points += line.length;
@@ -298,6 +357,9 @@ export function parseUserChartBathymetry(value: unknown): UserChartBathymetryV1 
   });
   if (intervalM === undefined && contours.some(c => c.interiorDepthM === undefined)) fail("Charts without an interval require explicit contour interiors.");
 
+  if (sculpt && (l.attestation !== "personal-use" || p.tool !== "sculpt-v1" || contours.length)) fail("Invalid sculpted design source.");
+  const grid = parseGrid(r.grid);
+  if ((grid.method === "sculpt") !== !!sculpt) fail("Generated grids require editable sculpt data.");
   const review = optional(r.review, value => {
     const item = record(value, "review", ["version", "profile", "reviewedAt", "contours", "alignment", "layers"]);
     if (item.version !== 1 || !["closed-contours-v1", "contour-topology-v1"].includes(String(item.profile)) || item.contours !== true || item.alignment !== true || item.layers !== true) fail("review must record completed contour, alignment, and layer review.");
@@ -309,9 +371,10 @@ export function parseUserChartBathymetry(value: unknown): UserChartBathymetryV1 
 
   return {
     ...(review ? { review } : {}),
+    ...(sculpt ? { sculpt } : {}),
     schema: CHART_BATHYMETRY_SCHEMA,
     id: r.id,
-    lake: { ...(name ? { name } : {}), ...(region ? { region } : {}), ...(hylakId === undefined ? {} : { hylakId }), outline, ...(islands ? { islands } : {}) },
+    lake: { ...(name ? { name } : {}), ...(region ? { region } : {}), ...(hylakId === undefined ? {} : { hylakId }), outline, ...(parts ? { parts } : {}), ...(islands ? { islands } : {}) },
     georef: {
       method, matrix, ...(controlPoints ? { controlPoints } : {}),
       rmsM: finite(g.rmsM, "georef rmsM", 0, 1_000_000), ...(iou === undefined ? {} : { iou }),
@@ -321,7 +384,7 @@ export function parseUserChartBathymetry(value: unknown): UserChartBathymetryV1 
     ...(intervalM === undefined ? {} : { intervalM }),
     contours,
     spots,
-    grid: parseGrid(r.grid),
+    grid,
     provenance: {
       title: text(p.title, "provenance title", limits.title),
       ...(publisher ? { publisher } : {}), ...(sourceUrl ? { sourceUrl } : {}), ...(year === undefined ? {} : { year }),

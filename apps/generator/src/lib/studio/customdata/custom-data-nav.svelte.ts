@@ -20,7 +20,7 @@ export interface CustomDataSectionInfo {
 }
 
 const CUSTOM_DATA_SECTIONS: readonly CustomDataSectionInfo[] = [
-  { id: "charts", label: "Depth charts", tab: "Charts" },
+  { id: "charts", label: "Custom lake depths", tab: "Charts" },
   { id: "markers", label: "Markers", tab: "Markers" },
   { id: "paths", label: "Trails & boundaries", tab: "Paths" },
   { id: "graphics", label: "Graphics", tab: "Graphics" },

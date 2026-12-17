@@ -1,5 +1,6 @@
 import { AVIATION_DATA_DETAILS, buildingOutlinesEnabled, landClassesNeeded, sourceRequirements, type Point2D, type Polygon2D, type ProjectConfigV1, type SourceBundleV1, type WaterAreaV1 } from "@topostack/core";
 import type { SurveyResult } from "$lib/domain/bathymetry";
+import type { loadLakeDepths } from "$lib/domain/data-provider";
 import type { VectorData } from "$lib/domain/vector-loader";
 import { changedProjectKeys, projectPatch } from "$lib/studio/project-patch";
 
@@ -10,7 +11,7 @@ import { changedProjectKeys, projectPatch } from "$lib/studio/project-patch";
 export interface SourceRefreshDependencies {
   loadVectorMarkings: (bounds: SourceBundleV1["bounds"], zoom: number, config: ProjectConfigV1, signal?: AbortSignal) => Promise<VectorData>;
   loadLakeAreas: (bounds: SourceBundleV1["bounds"], zoom: number, config: ProjectConfigV1, signal?: AbortSignal) => Promise<WaterAreaV1[]>;
-  loadSurveyedLakeDepths: (bounds: SourceBundleV1["bounds"], elevation: SourceBundleV1["elevation"], zoom: number, areas: WaterAreaV1[], signal?: AbortSignal, config?: Pick<ProjectConfigV1, "widthMm" | "heightMm" | "userDepthCharts">) => Promise<SurveyResult>;
+  loadLakeDepths: typeof loadLakeDepths;
   applySurveyProvenance: (source: SourceBundleV1, result: SurveyResult) => SourceBundleV1;
   resolveLakeOutlines: (providers: WaterAreaV1[], hydro: WaterAreaV1[], inland: Polygon2D[]) => WaterAreaV1[];
   assembleWater: (source: SourceBundleV1, lakes: WaterAreaV1[], ocean: Polygon2D[], config: ProjectConfigV1) => SourceBundleV1;
@@ -30,8 +31,21 @@ export function resizeSource(source: SourceBundleV1, from: ProjectConfigV1, to: 
   if (from.widthMm === to.widthMm && from.heightMm === to.heightMm) return source;
   const scaleX = to.widthMm / from.widthMm;
   const scaleY = to.heightMm / from.heightMm;
-  const scalePoints = (points: Point2D[]) => points.map((point) => ({ x: point.x * scaleX, y: point.y * scaleY }));
-  const scaleArea = (area: WaterAreaV1) => ({ ...area, polygon: { outer: scalePoints(area.polygon.outer), holes: area.polygon.holes.map(scalePoints) } });
+  const scalePoint = (point: Point2D) => ({ x: point.x * scaleX, y: point.y * scaleY });
+  const scalePoints = (points: Point2D[]) => points.map(scalePoint);
+  const scaleArea = (area: WaterAreaV1): WaterAreaV1 => {
+    const positions = area.bathymetry?.contourLabelPositions;
+    return {
+      ...area,
+      polygon: { outer: scalePoints(area.polygon.outer), holes: area.polygon.holes.map(scalePoints) },
+      ...(area.bathymetry && positions ? {
+        bathymetry: {
+          ...area.bathymetry,
+          contourLabelPositions: Object.fromEntries(Object.entries(positions).map(([band, point]) => [band, scalePoint(point)])),
+        },
+      } : {}),
+    };
+  };
   return {
     ...source,
     markings: source.markings.map((marking) => ({ ...marking, points: scalePoints(marking.points) })),
@@ -56,21 +70,20 @@ export function markStaleSourceData(source: SourceBundleV1, patch: Partial<Proje
   // Loaded vectors hold only enabled layers, and generation filters by flag, so
   // disabling a layer needs no reload unless a truncated load may now fit more.
   const reloadsLayer = (["showRoads", "showTrails", "showRail", "showBoundaries"] as const).some((key) => key in patch && (patch[key] === true || source.vectorStatus === "partial"));
-  // A water paint stencil needs the outlines even with every water drawing off.
-  const enablesPaintWater = "paintTemplates" in patch && sourceRequirements(nextProject).water && !sourceRequirements(sourceProject).water;
+  const beforeRequirements = sourceRequirements(sourceProject);
+  const requirements = sourceRequirements(nextProject);
+  const enablesWater = requirements.water && !beforeRequirements.water;
   const buildings = buildingOutlinesEnabled(nextProject);
   const hadBuildings = buildingOutlinesEnabled(sourceProject);
   // Shorelines, waterway and boundary lines, and footprints are filtered at finished size.
   const sizeFilterChanged = patch.widthMm !== undefined || patch.heightMm !== undefined || patch.minimumFeatureMm !== undefined;
-  const needsWater = sourceRequirements(nextProject).water;
+  const needsWater = requirements.water;
   const reloadBuildings = buildings ? !hadBuildings || patch.cropShape !== undefined : hadBuildings && source.vectorStatus === "partial";
   const refilterVectors = sizeFilterChanged && (needsWater || nextProject.showBoundaries || buildings || nextProject.showRail);
-  const changesVectorDetails = refilterVectors || reloadBuildings || reloadsLayer || "showWater" in patch || (patch.showWaterDepth === true && !sourceProject.showWater) || enablesPaintWater;
+  const changesVectorDetails = refilterVectors || reloadBuildings || reloadsLayer || "showWater" in patch || (patch.showWaterDepth === true && !sourceProject.showWater) || enablesWater;
   if (changesVectorDetails) next = { ...next, vectorStatus: "not-requested" };
   // A later edit can re-enable water while reusing this same source.
-  if (sizeFilterChanged || patch.showWaterDepth === true || enablesPaintWater) next = { ...next, lakeDataStatus: "not-requested" };
-  const enablesDepthByMode = nextProject.outputMode === "stack" && nextProject.showWaterDepth && sourceProject.outputMode !== "stack";
-  if (enablesDepthByMode) next = { ...next, ...(!sourceProject.showWater ? { vectorStatus: "not-requested" as const } : {}), lakeDataStatus: "not-requested" };
+  if (sizeFilterChanged || patch.showWaterDepth === true || enablesWater || (requirements.lakes && !beforeRequirements.lakes)) next = { ...next, lakeDataStatus: "not-requested" };
   // Loaded aviation holds only the groups enabled then; turning another on
   // reloads, turning one off only filters. A truncated load may fit more now.
   if ("aviation" in patch && AVIATION_DATA_DETAILS.some((detail) => nextProject.aviation?.[detail] && (!sourceProject.aviation?.[detail] || source.aviationStatus === "partial"))) next = { ...next, aviationStatus: "not-requested" };
@@ -85,7 +98,7 @@ export function markStaleSourceData(source: SourceBundleV1, patch: Partial<Proje
   }
   // Loaded land holds only the classes painted or engraved then, filtered before
   // the unit limit. Another class reloads; a partial load may fit more now.
-  if ((sizeFilterChanged || "paintTemplates" in patch || "lands" in patch || "outputMode" in patch) && sourceRequirements(nextProject).lands) {
+  if ((sizeFilterChanged || "paintTemplates" in patch || "lands" in patch || "outputMode" in patch) && requirements.lands) {
     const had = new Set(source.landAreas ? landClassesNeeded(sourceProject) : []);
     const needs = landClassesNeeded(nextProject);
     // Dropping the final matching unit can change the source from official data to OSM.
@@ -96,24 +109,27 @@ export function markStaleSourceData(source: SourceBundleV1, patch: Partial<Proje
   }
   // Golf areas are filtered at finished size.
   if (sizeFilterChanged && source.golfFeatures) next = { ...next, golfFeatures: undefined, golfStatus: undefined, golfDataset: undefined };
-  // Using or dropping a depth chart changes which depths a lake carves, so the
-  // lake depths are loaded again rather than reused from before the change.
-  if ("userDepthCharts" in patch) next = { ...next, bathymetryStatus: undefined };
+  // Reset the depth grid when changing the applied charts or switching
+  // between carving with surveys and drawing contours from local charts.
+  if ("userDepthCharts" in patch || requirements.lakes !== beforeRequirements.lakes || requirements.charts !== beforeRequirements.charts) {
+    next = { ...next, bathymetryStatus: undefined };
+  }
   return next;
 }
 
 export async function refreshRequiredMapData(source: SourceBundleV1, config: ProjectConfigV1, signal: AbortSignal, deps: SourceRefreshDependencies): Promise<SourceBundleV1> {
   if (source.sourceKind !== "real") return source;
-  const { loadVectorMarkings, loadLakeAreas, loadSurveyedLakeDepths, applySurveyProvenance, resolveLakeOutlines, assembleWater } = deps;
+  const { loadVectorMarkings, loadLakeAreas, loadLakeDepths, applySurveyProvenance, resolveLakeOutlines, assembleWater } = deps;
   const zoom = deps.dataZoom(config.location.zoom);
-  const { lakes: usesWaterDepth, vectors: needsVectors, water: usesWaterAreas, aviation: needsAviation, airspace: needsAirspace, lands: needsLands, golf: needsGolf } = sourceRequirements(config);
+  const { lakes: usesWaterDepth, charts: usesCharts, vectors: needsVectors, water: usesWaterAreas, aviation: needsAviation, airspace: needsAirspace, lands: needsLands, golf: needsGolf } = sourceRequirements(config);
+  const needsLakeDepths = usesWaterDepth || usesCharts;
   let next = source;
   let inland = source.inlandWaterAreas ?? [];
   let ocean = (source.waterAreas ?? []).filter((area) => area.kind === "ocean").map((area) => area.polygon);
   const preparedLakes = (source.waterAreas ?? []).filter((area) => area.kind === "lake");
   // Older stored sources only have the chart-edited polygons. Reload their
   // original outlines before resolving the shore or applying another chart.
-  const needsOriginalLakes = !source.preChartLakeAreas && preparedLakes.some((area) => area.bathymetryOrigin === "chart");
+  const needsOriginalLakes = !source.preChartLakeAreas && preparedLakes.some((area) => area.bathymetryOrigin === "chart" || area.bathymetryOrigin === "sculpt");
   let lakes = source.preChartLakeAreas ?? (needsOriginalLakes ? [] : preparedLakes);
   if (needsOriginalLakes) next = { ...next, lakeDataStatus: "not-requested", bathymetryStatus: undefined };
 
@@ -202,11 +218,11 @@ export async function refreshRequiredMapData(source: SourceBundleV1, config: Pro
     lakes = resolved.map((area) => ({ ...area, bathymetry: lakes.find((lake) => lake.id === area.id)?.bathymetry }));
   }
 
-  if (usesWaterDepth && (next.bathymetryStatus === undefined || next.bathymetryStatus === "unavailable" || next.bathymetryStatus === "partial")) {
-    const bathymetry = await loadSurveyedLakeDepths(source.bounds, source.elevation, zoom, lakes, signal, config);
+  if (needsLakeDepths && (next.bathymetryStatus === undefined || next.bathymetryStatus === "unavailable" || next.bathymetryStatus === "partial")) {
+    const bathymetry = await loadLakeDepths(source.bounds, source.elevation, zoom, lakes, signal, { ...config, includeSurveys: usesWaterDepth });
     lakes = bathymetry.areas;
     next = applySurveyProvenance(next, bathymetry);
-  } else if (!usesWaterDepth) {
+  } else if (!needsLakeDepths) {
     next = applySurveyProvenance(next, { areas: lakes, status: "not-covered", datasetVersions: [], attribution: [] });
   } else if (source.preChartLakeAreas) {
     // The base shore and the selected charts still match the prepared depths.
@@ -234,7 +250,7 @@ export class SourcePreparationCache {
     const patch = projectPatch(sourceProject, previewProject);
     const key = preparationKey(nextProject);
     // Everything besides `key` that shapes the output for a given input object.
-    const inputSignature = JSON.stringify([sourceProject.widthMm, sourceProject.heightMm, sourceProject.minimumFeatureMm, sourceProject.cropShape, buildingOutlinesEnabled(sourceProject), sourceProject.showWater, sourceProject.outputMode, ...changedProjectKeys(sourceProject, previewProject).filter((name) => name.startsWith("show") || name === "paintTemplates" || name === "aviation" || name === "airspaceStack" || name === "userDepthCharts").sort(), patch.showWaterDepth ?? null, sourceProject.aviation ?? null, sourceProject.airspaceStack?.classes ?? null]);
+    const inputSignature = JSON.stringify([sourceProject.widthMm, sourceProject.heightMm, sourceProject.minimumFeatureMm, sourceProject.cropShape, buildingOutlinesEnabled(sourceProject), sourceProject.showWater, sourceRequirements(sourceProject), ...changedProjectKeys(sourceProject, previewProject).filter((name) => name.startsWith("show") || name === "paintTemplates" || name === "aviation" || name === "airspaceStack" || name === "userDepthCharts").sort(), patch.showWaterDepth ?? null, sourceProject.aviation ?? null, sourceProject.airspaceStack?.classes ?? null]);
     const entry = this.entry;
     if (entry && entry.key === key) {
       if (entry.input === active && entry.inputSignature === inputSignature) return entry.output;

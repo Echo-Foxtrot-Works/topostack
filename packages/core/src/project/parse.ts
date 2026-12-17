@@ -465,6 +465,9 @@ export function parseProject(value: unknown): ProjectConfigV1 {
     showRail: record.showRail === undefined ? false : booleanValue(record.showRail, "showRail"),
     showTransportationLabels: record.showTransportationLabels === undefined ? false : booleanValue(record.showTransportationLabels, "showTransportationLabels"),
     showWater: booleanValue(record.showWater, "showWater"),
+    ...(record.showLakeDepthLabels === undefined ? {} : { showLakeDepthLabels: booleanValue(record.showLakeDepthLabels, "showLakeDepthLabels") }),
+    ...(record.lakeDepthLabelSizeMm === undefined ? {} : { lakeDepthLabelSizeMm: numberValue(record.lakeDepthLabelSizeMm) }),
+    ...(record.lakeDepthLabelFont === undefined ? {} : { lakeDepthLabelFont: textFontValue(record.lakeDepthLabelFont) }),
     waterFillPattern: waterFillPatternValue(record.waterFillPattern),
     showBoundaries: record.showBoundaries === undefined ? DEFAULT_PROJECT.showBoundaries : booleanValue(record.showBoundaries, "showBoundaries"),
     // Absent keeps every project saved before aviation detail, and its fingerprint.

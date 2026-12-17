@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROJECT, type ProjectConfigV1 } from "../types.js";
 import { parseProject } from "./parse.js";
+import { projectFingerprint } from "../pipeline/fingerprint.js";
 
 describe("project import validation", () => {
   it("accepts a valid v1 project", () => expect(parseProject(DEFAULT_PROJECT)).toMatchObject({ schemaVersion: 1, widthMm: 300 }));
@@ -109,6 +110,36 @@ describe("project import validation", () => {
     expect(parseProject({ ...DEFAULT_PROJECT, fitLakeDepth: true }).fitLakeDepth).toBe(true);
     expect(parseProject({ ...DEFAULT_PROJECT, fitLakeDepth: undefined }).fitLakeDepth).toBe(false);
     expect(() => parseProject({ ...DEFAULT_PROJECT, fitLakeDepth: "true" })).toThrow(/fitLakeDepth/i);
+  });
+  it("restores depth labels and keeps the legacy fingerprint when they are off", () => {
+    const legacy = parseProject(DEFAULT_PROJECT);
+    expect(legacy).not.toHaveProperty("showLakeDepthLabels");
+    const enabled = parseProject({ ...legacy, showLakeDepthLabels: true });
+    const disabled = parseProject({ ...legacy, showLakeDepthLabels: false });
+    expect(parseProject(JSON.parse(JSON.stringify(enabled))).showLakeDepthLabels).toBe(true);
+    expect(disabled.showLakeDepthLabels).toBe(false);
+    expect(projectFingerprint(enabled)).not.toBe(projectFingerprint(legacy));
+    expect(projectFingerprint(disabled)).toBe(projectFingerprint(legacy));
+    expect(() => parseProject({ ...legacy, showLakeDepthLabels: "true" })).toThrow(/showLakeDepthLabels/i);
+  });
+  it("round-trips a separate lake depth label size, with older projects inheriting text size", () => {
+    const legacy = parseProject(DEFAULT_PROJECT);
+    expect(legacy.lakeDepthLabelSizeMm).toBeUndefined();
+    const sized = parseProject({ ...legacy, lakeDepthLabelSizeMm: 2.5 });
+    expect(parseProject(JSON.parse(JSON.stringify(sized))).lakeDepthLabelSizeMm).toBe(2.5);
+    expect(sized.textStyle).toEqual(legacy.textStyle);
+    expect(projectFingerprint(sized)).toBe(projectFingerprint(legacy));
+    for (const lakeDepthLabelSizeMm of [1.9, 10.1, Infinity, NaN, "3", null]) {
+      expect(() => parseProject({ ...legacy, lakeDepthLabelSizeMm })).toThrow(/lake depth label size/i);
+    }
+  });
+  it("round-trips a depth label font without changing the project font", () => {
+    const inherited = parseProject({ ...DEFAULT_PROJECT, showLakeDepthLabels: true });
+    const custom = parseProject({ ...inherited, lakeDepthLabelFont: "jost" });
+    expect(parseProject(JSON.parse(JSON.stringify(custom))).lakeDepthLabelFont).toBe("jost");
+    expect(custom.textStyle).toEqual(inherited.textStyle);
+    expect(projectFingerprint(custom)).not.toBe(projectFingerprint(inherited));
+    expect(() => parseProject({ ...custom, lakeDepthLabelFont: "unavailable" })).toThrow(/text font/i);
   });
   it("restores an explicit depth allowance and defaults older projects to automatic coverage", () => {
     expect(parseProject(DEFAULT_PROJECT).waterDepthLayerLimit).toBeUndefined();

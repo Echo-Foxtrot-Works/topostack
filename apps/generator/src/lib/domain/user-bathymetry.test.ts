@@ -153,6 +153,29 @@ describe("applyUserCharts", () => {
     expect(result.areas[0]!.bathymetry!.depthsM[8]!).toBeCloseTo(7, 5);
   });
 
+  it("keeps the sculpt band count and full grid maximum when the crop excludes the deepest sample", async () => {
+    const chart = rampChart({ sculpt: { seed: 7, complexity: "Simple", slope: 1, variation: 0, bands: 4, maximum: 10, fit: 0, anchors: [] } });
+    const cropped = { ...bounds, east: (bounds.west + bounds.east) / 2 };
+    const result = await applyUserCharts(surveyed([lake()]), new Map([["42", loaded(chart)]]), cropped, grid, undefined, dimensions);
+    const bathymetry = result.areas[0]!.bathymetry!;
+    expect(bathymetry).toMatchObject({ contourBands: 4, contourMaxDepthM: 7 });
+    expect(Math.max(...bathymetry.depthsM)).toBeLessThan(7);
+  });
+
+  it("projects normalized sculpt label positions through the chart bounds into the cropped artwork", async () => {
+    const chart = rampChart({ sculpt: {
+      seed: 7, complexity: "Simple", slope: 1, variation: 0, bands: 4, maximum: 10, fit: 0, anchors: [],
+      labelPositions: { 2: [0.25, 0.3] },
+    } });
+    const cropped = { ...bounds, east: bounds.west + (bounds.east - bounds.west) / 2 };
+    const result = await applyUserCharts(surveyed([lake()]), new Map([["42", loaded(chart)]]), cropped, grid, undefined, dimensions);
+    const position = result.areas[0]!.bathymetry!.contourLabelPositions![2]!;
+    expect(position.x).toBeCloseTo(0, 8);
+    const [lon, lat] = artworkToLonLat(cropped, dimensions.widthMm, dimensions.heightMm)(position);
+    expect(lon).toBeCloseTo(bounds.west + 0.25 * (bounds.east - bounds.west), 8);
+    expect(lat).toBeCloseTo(bounds.north - 0.3 * (bounds.north - bounds.south), 8);
+  });
+
   it("does nothing without charts", async () => {
     const before = surveyed([lake()]);
     expect(await applyUserCharts(before, new Map(), bounds, grid)).toBe(before);
@@ -178,6 +201,15 @@ describe("chartsForAreas", () => {
     const east = pond("osm-lake-1", 25, 0, 10);
     const chosen = chartsForAreas([west, east], new Map([["outline:pond-chart-0001", charted(east)]]), bounds, dimensions);
     expect([...chosen.keys()]).toEqual(["osm-lake-1"]);
+  });
+
+  it("matches separate shores of an uncataloged design and leaves other ponds alone", () => {
+    const west = pond("west", -25, 0, 8), east = pond("east", 25, 0, 8);
+    const design = charted(west);
+    design.chart.lake.parts = [east.polygon.outer.map(toLonLat)];
+    const chosen = chartsForAreas([west, pond("neighbor", 0, 0, 8), east],
+      new Map([["outline:pond-chart-0001", design]]), bounds, dimensions);
+    expect([...chosen.keys()]).toEqual(["west", "east"]);
   });
 
   it("matches a lake the map area cuts off, by the part inside the map", () => {
@@ -234,7 +266,7 @@ it("keeps reviewed land through shoreline assembly and restores the original bas
   const deps: SourceRefreshDependencies = {
     loadVectorMarkings: async () => vector,
     loadLakeAreas: vi.fn(async () => [hydro]),
-    loadSurveyedLakeDepths: async (bounds, elevation, _zoom, areas, signal, config) =>
+    loadLakeDepths: async (bounds, elevation, _zoom, areas, signal, config) =>
       applyUserCharts({ areas, status: "not-covered", datasetVersions: [], attribution: [] },
         config?.userDepthCharts ? new Map([["42", loaded(chart, HASH)]]) : new Map(), bounds, elevation, signal, config),
     resolveLakeOutlines, assembleWater, applySurveyProvenance,

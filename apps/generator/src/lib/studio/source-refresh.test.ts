@@ -68,7 +68,7 @@ describe("refreshing map data", () => {
     const deps: SourceRefreshDependencies = {
       loadVectorMarkings: vi.fn(async () => ({ markings: [], inland: [], ocean: [], truncated: false })),
       loadLakeAreas: vi.fn(async () => []),
-      loadSurveyedLakeDepths: vi.fn(async (_bounds, _elevation, _zoom, areas) => ({ areas, status: "not-covered" as const, datasetVersions: [], attribution: [] })),
+      loadLakeDepths: vi.fn(async (_bounds, _elevation, _zoom, areas) => ({ areas, status: "not-covered" as const, datasetVersions: [], attribution: [] })),
       applySurveyProvenance: (source) => source,
       resolveLakeOutlines: (_providers, hydro) => hydro,
       assembleWater: (source) => source,
@@ -82,7 +82,7 @@ describe("refreshing map data", () => {
     await refreshRequiredMapData(loaded({ vectorStatus: "not-requested", lakeDataStatus: "not-requested" }), config, new AbortController().signal, deps);
     expect(vi.mocked(deps.loadVectorMarkings).mock.calls[0]![1]).toBe(12);
     expect(vi.mocked(deps.loadLakeAreas).mock.calls[0]![1]).toBe(12);
-    expect(vi.mocked(deps.loadSurveyedLakeDepths).mock.calls[0]![2]).toBe(12);
+    expect(vi.mocked(deps.loadLakeDepths).mock.calls[0]![2]).toBe(12);
     expect(deps.loadAviation).not.toHaveBeenCalled();
   });
 
@@ -91,7 +91,7 @@ describe("refreshing map data", () => {
     const deps: SourceRefreshDependencies = {
       loadVectorMarkings: vi.fn(async () => ({ markings: [], inland: [], ocean: [], truncated: false })),
       loadLakeAreas: vi.fn(async () => []),
-      loadSurveyedLakeDepths: vi.fn(async (_bounds, _elevation, _zoom, areas) => ({ areas, status: "not-covered" as const, datasetVersions: [], attribution: [] })),
+      loadLakeDepths: vi.fn(async (_bounds, _elevation, _zoom, areas) => ({ areas, status: "not-covered" as const, datasetVersions: [], attribution: [] })),
       applySurveyProvenance: (source) => source,
       resolveLakeOutlines: (_providers, hydro) => hydro,
       assembleWater: (source) => source,
@@ -260,7 +260,7 @@ function dependencies(overrides: Partial<SourceRefreshDependencies> = {}): Sourc
   return {
     loadVectorMarkings: vi.fn(async () => ({ markings: [], inland: [], ocean: [], truncated: false })),
     loadLakeAreas: vi.fn(async () => []),
-    loadSurveyedLakeDepths: vi.fn(async (_bounds, _elevation, _zoom, areas) => ({ areas, status: "available" as const, datasetVersions: [], attribution: [] })),
+    loadLakeDepths: vi.fn(async (_bounds, _elevation, _zoom, areas) => ({ areas, status: "available" as const, datasetVersions: [], attribution: [] })),
     applySurveyProvenance: vi.fn((source, result) => ({ ...source, bathymetryStatus: result.status })),
     resolveLakeOutlines: vi.fn((_providers, hydro) => hydro),
     assembleWater: vi.fn((source, lakes) => ({ ...source, waterAreas: lakes })),
@@ -284,7 +284,9 @@ describe("resizing a loaded source", () => {
     const source = loaded({
       markings: [line("road-1", "road")],
       aviationMarkings: [line("aviation-1", "aviation")],
-      waterAreas: [lake("lake-1", { polygon: withHole })],
+      waterAreas: [lake("lake-1", { polygon: withHole, bathymetry: {
+        width: 2, height: 2, depthsM: new Float32Array(4), contourLabelPositions: { 1: { x: 12, y: -8 } },
+      } })],
       inlandWaterAreas: [square(10, 10)],
       waterPatternAreas: [square(-10, -10)],
     });
@@ -293,6 +295,7 @@ describe("resizing a loaded source", () => {
     expect(resized.aviationMarkings![0]!.points[1]).toEqual({ x: 20, y: 2.5 });
     expect(resized.waterAreas![0]!.polygon.outer[2]).toEqual({ x: 40, y: 10 });
     expect(resized.waterAreas![0]!.polygon.holes[0]![0]).toEqual({ x: 24, y: 6 });
+    expect(resized.waterAreas![0]!.bathymetry!.contourLabelPositions).toEqual({ 1: { x: 24, y: -4 } });
     expect(resized.inlandWaterAreas![0]!.outer[0]).toEqual({ x: 20, y: 5 });
     expect(resized.waterPatternAreas![0]!.outer[0]).toEqual({ x: -20, y: -5 });
     // The source it came from is left as it was.
@@ -419,7 +422,7 @@ describe("refreshing map data after a failed or partial load", () => {
     const refreshed = await refreshRequiredMapData(source, DEFAULT_PROJECT, signal(), deps);
     expect(refreshed.lakeDataStatus).toBe("unavailable");
     expect(refreshed.waterAreas).toEqual([]);
-    expect(vi.mocked(deps.loadSurveyedLakeDepths).mock.calls[0]![3]).toEqual([]);
+    expect(vi.mocked(deps.loadLakeDepths).mock.calls[0]![3]).toEqual([]);
   });
 
   it("rebuilds OSM outlines, carries each lake's survey over, and reloads depths when the lake set changes", async () => {
@@ -429,7 +432,7 @@ describe("refreshing map data after a failed or partial load", () => {
     const deps = dependencies({ resolveLakeOutlines: vi.fn((_providers, hydro) => [...hydro, lake("osm-2", { outlineSource: "osm" })]) });
     await refreshRequiredMapData(source, DEFAULT_PROJECT, signal(), deps);
     expect(vi.mocked(deps.resolveLakeOutlines).mock.calls[0]![1].map((area) => area.id)).toEqual(["hylak-1"]);
-    const surveyed = vi.mocked(deps.loadSurveyedLakeDepths).mock.calls[0]![3];
+    const surveyed = vi.mocked(deps.loadLakeDepths).mock.calls[0]![3];
     expect(surveyed.map((area) => [area.id, area.bathymetry])).toEqual([["hylak-1", survey], ["osm-2", undefined]]);
   });
 
@@ -437,9 +440,9 @@ describe("refreshing map data after a failed or partial load", () => {
     const source = loaded({ bathymetryStatus: "available", waterAreas: [lake("hylak-1")] });
     const deps = dependencies();
     await refreshRequiredMapData(source, DEFAULT_PROJECT, signal(), deps);
-    expect(deps.loadSurveyedLakeDepths).not.toHaveBeenCalled();
+    expect(deps.loadLakeDepths).not.toHaveBeenCalled();
     await refreshRequiredMapData({ ...source, bathymetryStatus: "partial" }, DEFAULT_PROJECT, signal(), deps);
-    expect(deps.loadSurveyedLakeDepths).toHaveBeenCalledTimes(1);
+    expect(deps.loadLakeDepths).toHaveBeenCalledTimes(1);
   });
 
   it("loads depths again when a lake takes the map's shore under the same id", async () => {
@@ -447,10 +450,10 @@ describe("refreshing map data after a failed or partial load", () => {
     // A stored source loses identity between its lakes and its map water; equal shores are unchanged.
     const copied = dependencies({ resolveLakeOutlines: vi.fn((_providers, hydro) => hydro.map((area: WaterAreaV1) => ({ ...area, polygon: structuredClone(area.polygon) }))) });
     await refreshRequiredMapData(source, DEFAULT_PROJECT, signal(), copied);
-    expect(copied.loadSurveyedLakeDepths).not.toHaveBeenCalled();
+    expect(copied.loadLakeDepths).not.toHaveBeenCalled();
     const reshaped = dependencies({ resolveLakeOutlines: vi.fn((_providers, hydro) => hydro.map((area: WaterAreaV1) => ({ ...area, polygon: square(0, 0, 11) }))) });
     await refreshRequiredMapData(source, DEFAULT_PROJECT, signal(), reshaped);
-    expect(reshaped.loadSurveyedLakeDepths).toHaveBeenCalledTimes(1);
+    expect(reshaped.loadLakeDepths).toHaveBeenCalledTimes(1);
   });
 
   it("counts resolved outlines as lake data even when the archive was unavailable", async () => {
@@ -461,16 +464,35 @@ describe("refreshing map data after a failed or partial load", () => {
     const refreshed = await refreshRequiredMapData(loaded({ lakeDataStatus: "unavailable", bathymetryStatus: "available" }), DEFAULT_PROJECT, signal(), deps);
     expect(refreshed.lakeDataStatus).toBe("available");
     // A new lake set has no survey yet.
-    expect(deps.loadSurveyedLakeDepths).toHaveBeenCalledTimes(1);
+    expect(deps.loadLakeDepths).toHaveBeenCalledTimes(1);
   });
 
   it("records no survey when the project does not carve water depth", async () => {
     const deps = dependencies();
     const flat: ProjectConfigV1 = { ...DEFAULT_PROJECT, showWaterDepth: false };
     const refreshed = await refreshRequiredMapData(loaded({ waterAreas: [lake("hylak-1")] }), flat, signal(), deps);
-    expect(deps.loadSurveyedLakeDepths).not.toHaveBeenCalled();
+    expect(deps.loadLakeDepths).not.toHaveBeenCalled();
     expect(vi.mocked(deps.applySurveyProvenance).mock.calls[0]![1]).toEqual({ areas: [expect.objectContaining({ id: "hylak-1" })], status: "not-covered", datasetVersions: [], attribution: [] });
     expect(refreshed.bathymetryStatus).toBe("not-covered");
+  });
+
+  it("reloads the applied chart alone when switching from a depth stack to flat water", async () => {
+    const deps = dependencies();
+    const project: ProjectConfigV1 = { ...DEFAULT_PROJECT, userDepthCharts: {
+      "42": { id: "chart-0001", contentHash: "a".repeat(64) },
+    } };
+    const flat = { ...project, showWaterDepth: false };
+    const outline = lake("hylak-42", { hylakId: 42 });
+    const source = loaded({ bathymetryStatus: "available", preChartLakeAreas: [outline], waterAreas: [{ ...outline, bathymetryOrigin: "sculpt" }] });
+    const cache = new SourcePreparationCache(deps);
+    const refreshed = await cache.prepare(source, project, flat, flat, signal());
+    expect(deps.loadLakeDepths).toHaveBeenCalledOnce();
+    expect(deps.loadLakeDepths).toHaveBeenCalledWith(
+      source.bounds, source.elevation, dataZoom(flat.location.zoom), [outline], expect.any(AbortSignal),
+      expect.objectContaining({ userDepthCharts: project.userDepthCharts, includeSurveys: false }),
+    );
+    expect(await cache.prepare(refreshed, flat, flat, flat, signal())).toBe(refreshed);
+    expect(deps.loadLakeDepths).toHaveBeenCalledOnce();
   });
 });
 
