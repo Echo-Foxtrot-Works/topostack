@@ -51,7 +51,7 @@ export async function chartContentHash(chart: UserChartBathymetryV1): Promise<st
 }
 
 const summaryOf = (chart: UserChartBathymetryV1, savedAt: string, contentHash: string): SavedChartSummary => ({
-  reviewed: chart.review?.version === 1, id: chart.id, savedAt, name: chart.provenance.title, lakeName: chart.lake.name, hylakId: chart.lake.hylakId, contentHash,
+  sculpted: !!chart.sculpt, reviewed: chart.review?.version === 1, id: chart.id, savedAt, name: chart.provenance.title, lakeName: chart.lake.name, hylakId: chart.lake.hylakId, contentHash,
 });
 
 /** Saves a chart and returns the reference a project stores for a lake. */
@@ -108,7 +108,7 @@ export async function loadUserCharts(references: Record<string, UserDepthChartRe
     let loaded = byId.get(reference.id);
     if (!loaded) {
       loaded = await loadUserChart(reference.id);
-      if (!loaded || !loaded.chart.review) continue;
+      if (!loaded || (!loaded.chart.review && !loaded.chart.sculpt)) continue;
       byId.set(reference.id, loaded);
     }
     charts.set(lake, loaded);
@@ -119,6 +119,7 @@ export async function loadUserCharts(references: Record<string, UserDepthChartRe
 /** One line per saved chart: enough to list it, and to use it for its lake. */
 export interface SavedChartSummary {
   reviewed?: boolean;
+  sculpted?: boolean;
   id: string;
   savedAt: string;
   /** The chart's own name. */

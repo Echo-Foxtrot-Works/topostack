@@ -79,7 +79,7 @@ export async function choosePlace(place: PlaceResult): Promise<void> {
     if (mine !== request) return;
     picker.lakes = found.lakes; picker.ponds = found.ponds; picker.surveyed = found.surveyed;
     const bounds = { ...picker.bounds! };
-    for (const lake of [...found.lakes, ...found.ponds]) for (const [lon, lat] of lake.outline) {
+    for (const lake of [...found.lakes, ...found.ponds]) for (const [lon, lat] of [lake.outline,...lake.parts??[]].flat()) {
       bounds.west = Math.min(bounds.west, lon); bounds.east = Math.max(bounds.east, lon);
       bounds.south = Math.min(bounds.south, lat); bounds.north = Math.max(bounds.north, lat);
     }
@@ -92,7 +92,7 @@ export async function choosePlace(place: PlaceResult): Promise<void> {
 function previewLake(lake: ChartableLake): void {
   picker.activeId = lake.id;
   let west = Infinity, east = -Infinity, south = Infinity, north = -Infinity;
-  for (const [lon, lat] of lake.outline) { west = Math.min(west, lon); east = Math.max(east, lon); south = Math.min(south, lat); north = Math.max(north, lat); }
+  for (const [lon, lat] of [lake.outline,...lake.parts??[]].flat()) { west = Math.min(west, lon); east = Math.max(east, lon); south = Math.min(south, lat); north = Math.max(north, lat); }
   picker.bounds = { west, east, south, north };
 }
 

@@ -336,8 +336,8 @@ export const BATHYMETRIC_RELIEF_M = 5;
 
 export type WaterKind = "ocean" | "lake";
 export type DepthSource = "surveyed" | "mixed" | "modeled" | "user";
-/** Where a lake's depth grid came from: a published survey, or a depth chart someone traced into a grid. */
-export type BathymetryOrigin = "survey" | "chart";
+/** A published survey, traced chart, or sculpted lake floor. */
+export type BathymetryOrigin = "survey" | "chart" | "sculpt";
 
 /**
  * Physical consequences of a config plus its terrain relief. Layer count is a
@@ -446,6 +446,12 @@ export interface ProjectConfigV1 {
   showBuildings: boolean;
   showTransportationLabels: boolean;
   showWater: boolean;
+  /** Labels engraved contours from custom lake depth data. Defaults to off. */
+  showLakeDepthLabels?: boolean;
+  /** Engraved lake depth label height. Absent follows the project text size. */
+  lakeDepthLabelSizeMm?: number;
+  /** Engraved lake depth label font. Absent follows the project font. */
+  lakeDepthLabelFont?: TextFont;
   /** Optional vector pattern engraved inside water areas in flat mode. */
   waterFillPattern: WaterFillPattern;
   showBoundaries: boolean;
@@ -758,6 +764,11 @@ export interface WaterAreaV1 {
     width: number;
     height: number;
     depthsM: Float32Array;
+    /** Applied chart levels use the whole lake even when the map crops its deepest point. */
+    contourBands?: number;
+    contourMaxDepthM?: number;
+    /** Manual label positions in crop-centered artwork millimeters, by one-based contour band. */
+    contourLabelPositions?: Record<number, Point2D>;
     /** Ground spacing of the sampled survey raster, before alignment to terrain. */
     sampleSpacingM?: number;
   };
@@ -920,8 +931,8 @@ export interface WaterSurfaceIR {
   /** Layer whose top face the surface sits on. */
   layerIndex: number;
   depthSource: DepthSource;
-  /** Set when the floor was carved from a traced depth chart. */
-  bathymetryOrigin?: "chart";
+  /** Set when a maker supplied the lake floor. */
+  bathymetryOrigin?: "chart" | "sculpt";
 }
 
 export interface TerrainSelection {

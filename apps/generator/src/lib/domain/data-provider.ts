@@ -81,12 +81,13 @@ export async function loadGolf(bounds: GeoBounds, zoom: number, config: ProjectC
 }
 
 /**
- * Survey providers first, then the maker's own charts on top: a chart is chosen
- * for one lake, so it answers a provider that is missing or wrong there. Charts
- * come from this browser only, so a project opened elsewhere keeps the survey.
+ * Add the maker's charts, using survey providers first for a depth stack.
+ * Flat artwork loads the applied charts directly from this browser.
  */
-export async function loadSurveyedLakeDepths(bounds: GeoBounds, elevation: SourceBundleV1["elevation"], zoom: number, areas: WaterAreaV1[], signal?: AbortSignal, config?: Pick<ProjectConfigV1, "widthMm" | "heightMm" | "userDepthCharts">): Promise<SurveyResult & { missingCharts?: string[] }> {
-  const result = await loadLakeBathymetry(apiBase(), bounds, elevation, zoom, areas, signal, config);
+export async function loadLakeDepths(bounds: GeoBounds, elevation: SourceBundleV1["elevation"], zoom: number, areas: WaterAreaV1[], signal?: AbortSignal, config?: Pick<ProjectConfigV1, "widthMm" | "heightMm" | "userDepthCharts"> & { includeSurveys?: boolean }): Promise<SurveyResult & { missingCharts?: string[] }> {
+  const result: SurveyResult = config?.includeSurveys === false
+    ? { areas: areas.map(area => ({ ...area, bathymetry: undefined })), status: "not-covered", datasetVersions: [], attribution: [] }
+    : await loadLakeBathymetry(apiBase(), bounds, elevation, zoom, areas, signal, config);
   if (!config?.userDepthCharts || !Object.keys(config.userDepthCharts).length) return result;
   const { loadUserCharts } = await import("$lib/storage/user-charts");
   const { applyUserCharts } = await import("$lib/domain/user-bathymetry");
@@ -145,7 +146,8 @@ export async function loadTerrain(config: ProjectConfigV1, signal?: AbortSignal,
   try {
     // Ocean polygons are how geometry separates bathymetry from land relief,
     // so depth modeling needs vectors even when shoreline scoring is hidden.
-    const { lakes: usesWaterDepth, vectors: vectorRequested, water: usesWaterAreas, aviation: aviationRequested, airspace: airspaceRequested, lands: landsRequested, golf: golfRequested } = sourceRequirements(config);
+    const { lakes: usesWaterDepth, charts: usesCharts, vectors: vectorRequested, water: usesWaterAreas, aviation: aviationRequested, airspace: airspaceRequested, lands: landsRequested, golf: golfRequested } = sourceRequirements(config);
+    const needsLakeDepths = usesWaterDepth || usesCharts;
     let loaded;
     try {
       // Choose elevation detail from the crop, independently of the camera zoom.
@@ -182,7 +184,7 @@ export async function loadTerrain(config: ProjectConfigV1, signal?: AbortSignal,
       onStage?.("preparing");
       const source = createSyntheticSource({ ...config, location: { ...config.location, bounds } });
       return {
-        source: { ...source, vectorStatus: vectorRequested ? "unavailable" : "not-requested", lakeDataStatus: usesWaterDepth ? "unavailable" : "not-requested", ...(aviationRequested ? { aviationMarkings: [], aviationStatus: "unavailable" as const } : {}), ...(airspaceRequested ? { airspaceStatus: "unavailable" as const } : {}), ...(landsRequested ? { landsStatus: "unavailable" as const } : {}), ...(golfRequested ? { golfStatus: "unavailable" as const } : {}) },
+        source: { ...source, vectorStatus: vectorRequested ? "unavailable" : "not-requested", lakeDataStatus: needsLakeDepths ? "unavailable" : "not-requested", ...(aviationRequested ? { aviationMarkings: [], aviationStatus: "unavailable" as const } : {}), ...(airspaceRequested ? { airspaceStatus: "unavailable" as const } : {}), ...(landsRequested ? { landsStatus: "unavailable" as const } : {}), ...(golfRequested ? { golfStatus: "unavailable" as const } : {}) },
         fallback: true,
         fallbackReason: errorMessage(error, "The terrain service could not be reached."),
       };
@@ -193,8 +195,8 @@ export async function loadTerrain(config: ProjectConfigV1, signal?: AbortSignal,
     const base: SourceBundleV1 = { schemaVersion: 1, elevation, elevationRepairCount, terrainSourceUnavailable, terrainSelection, markings: vector.markings, waterPatternAreas: [...vector.ocean, ...vector.inland], inlandWaterAreas: vector.inland, vectorStatus: vector.status, ...("buildingDetail" in vector ? { buildingDetail: vector.buildingDetail } : {}), ...("railContextIncomplete" in vector && vector.railContextIncomplete ? { railContextIncomplete: true } : {}), lakeDataStatus: lakes.status, ...aviation, ...airspace, ...lands, ...golf, datasetVersion, sourceKind: "real", bounds, imagerySources, resolutionM: groundWidthMFor(bounds) / elevation.width, attribution: [...MAP_DATA_ATTRIBUTION, ...terrainAttribution] };
     try {
       const areas = resolveLakeOutlines([], lakes.areas, usesWaterAreas ? vector.inland : []);
-      const bathymetry = usesWaterDepth
-        ? await loadSurveyedLakeDepths(bounds, elevation, zoom, areas, signal, config)
+      const bathymetry = needsLakeDepths
+        ? await loadLakeDepths(bounds, elevation, zoom, areas, signal, { ...config, includeSurveys: usesWaterDepth })
         : { areas, status: "not-covered" as const, datasetVersions: [], attribution: [] };
       const source = applySurveyProvenance({ ...base, lakeDataStatus: bathymetry.areas.length ? "available" : lakes.status }, bathymetry);
       return { fallback: false, source: assembleWater(source, bathymetry.areas, vector.ocean, config), ...("missingCharts" in bathymetry && bathymetry.missingCharts ? { missingCharts: bathymetry.missingCharts } : {}) };
@@ -206,7 +208,7 @@ export async function loadTerrain(config: ProjectConfigV1, signal?: AbortSignal,
       return {
         fallback: false,
         waterWarning: errorMessage(error, "Water outlines could not be assembled."),
-        source: { ...base, waterAreas: vector.ocean.map((polygon, index) => ({ id: `ocean-${index}`, kind: "ocean" as const, polygon })), lakeDataStatus: requested ? "unavailable" : lakes.status, ...(usesWaterDepth ? { bathymetryStatus: "unavailable" as const } : {}) },
+        source: { ...base, waterAreas: vector.ocean.map((polygon, index) => ({ id: `ocean-${index}`, kind: "ocean" as const, polygon })), lakeDataStatus: requested ? "unavailable" : lakes.status, ...(needsLakeDepths ? { bathymetryStatus: "unavailable" as const } : {}) },
       };
     }
   } finally {

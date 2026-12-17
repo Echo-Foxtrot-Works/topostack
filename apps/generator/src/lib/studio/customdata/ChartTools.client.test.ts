@@ -6,6 +6,7 @@ import type { ChartableLake } from "$lib/domain/lake-lookup";
 import type { SavedChartSummary } from "$lib/storage/user-charts";
 import type { StudioContext } from "$lib/studio/studio-context";
 
+vi.mock("idb-keyval", () => ({ keys: async () => [], set: vi.fn(), del: vi.fn() }));
 const lookup = vi.hoisted(() => ({ lakesNear: vi.fn(), wholeLake: vi.fn(), searchPlaces: vi.fn() }));
 const storage = vi.hoisted(() => ({ listUserCharts: vi.fn(), deleteUserChart: vi.fn() }));
 const builds = vi.hoisted(() => [] as { request: Record<string, unknown>; resolve: (result: unknown) => void }[]);
@@ -23,6 +24,7 @@ vi.mock("$lib/workers/chart-trace-client", () => ({
 const { default: ChartTools } = await import("$lib/studio/customdata/ChartTools.svelte");
 const { default: WithStudio } = await import("$lib/studio/testing/WithStudio.svelte");
 const { draft, resetDraft } = await import("$lib/studio/customdata/chart-draft.svelte");
+const { sculpt } = await import("./sculpt-session.svelte");
 const { library } = await import("$lib/studio/customdata/chart-library.svelte");
 const { resetSession, traceInputsKey } = await import("$lib/studio/customdata/chart-tracing.svelte");
 
@@ -33,7 +35,9 @@ const saved = (overrides: Partial<SavedChartSummary> = {}): SavedChartSummary =>
 function stubStudio(project: Partial<ProjectConfigV1> = {}) {
   return {
     project: { ...DEFAULT_PROJECT, ...project },
-    geometry: { waterSurfaces: [] },
+    geometry: { waterSurfaces: [], layers: [] },
+    activeSource: { sourceKind: "preview", bounds: {} },
+    stackPlan: { depthLayerCount: 4, metersPerLayer: 2 },
     saveChartToLibrary: vi.fn(async () => ({ id: "round-lake-chart", contentHash: HASH })),
     useChartForLake: vi.fn(async () => {}),
     clearDepthChart: vi.fn(async (_key: string) => {}),
@@ -53,6 +57,7 @@ describe("the depth chart tools", () => {
     document.body.replaceChildren();
     resetDraft();
     resetSession();
+    sculpt.current = undefined;
     library.saved = [];
     library.note = "";
     library.error = "";
@@ -69,6 +74,22 @@ describe("the depth chart tools", () => {
     return target;
   }
   const button = (target: HTMLElement, text: string | RegExp) => [...target.querySelectorAll("button")].find((item) => (typeof text === "string" ? item.textContent?.trim() === text : text.test(item.textContent ?? "")));
+
+  it("starts without an upload and saves and applies the generated design", async () => {
+    const studio = stubStudio();
+    const target = await open(studio);
+    draft.lake = lake();
+    await tick();
+    button(target, "Sculpt lake depths")!.click();
+    await tick();
+    button(target, "Generate starting depths")!.click();
+    await tick();
+    expect(sculpt.current?.anchors.length).toBeGreaterThan(0);
+    button(target, "Save & apply")!.click();
+    await vi.waitFor(() => expect(studio.useChartForLake).toHaveBeenCalledWith("9092", { id: "round-lake-chart", contentHash: HASH }));
+    expect(studio.saveChartToLibrary).toHaveBeenCalledWith(expect.objectContaining({ sculpt: expect.any(Object), grid: expect.objectContaining({ method: "sculpt" }) }));
+    expect(sculpt.current).toBeUndefined();
+  });
 
   it("reports library failures and lets the maker retry without losing the draft", async () => {
     storage.listUserCharts.mockRejectedValueOnce(new Error("Storage unavailable"));

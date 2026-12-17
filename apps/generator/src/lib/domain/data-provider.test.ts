@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createSyntheticSource, DEFAULT_AIRSPACE_STACK, DEFAULT_PROJECT, type ProjectConfigV1, type WaterAreaV1 } from "@topostack/core";
-import { loadAirspace, loadAviation, loadSurveyedLakeDepths, loadTerrain } from "$lib/domain/data-provider";
+import { loadAirspace, loadAviation, loadLakeDepths, loadTerrain } from "$lib/domain/data-provider";
 
 const mocks = vi.hoisted(() => ({
   loadElevation: vi.fn(),
@@ -54,6 +54,22 @@ describe("loadTerrain", () => {
     expect(source.vectorStatus).toBe("available");
     expect(source.lakeDataStatus).toBe("available");
     expect(source.waterAreas?.some((area) => area.hylakId === 42)).toBe(true);
+  });
+
+  it.each(["stack", "engraving"] as const)("loads an applied chart without surveys for flat %s output", async (outputMode) => {
+    const userDepthCharts = { "42": { id: "chart-0001", contentHash: "a".repeat(64) } };
+    const bathymetry = { width: elevation.width, height: elevation.height, depthsM: new Float32Array(elevation.values.length).fill(12) };
+    mocks.loadUserCharts.mockResolvedValue(new Map([["42", {}]]));
+    mocks.applyUserCharts.mockImplementation(async ({ areas }) => ({
+      areas: [{ ...areas[0], bathymetry, bathymetryOrigin: "sculpt" }],
+      status: "available", datasetVersions: ["userchart-aaaaaaaa"], attribution: [],
+    }));
+    const { source, fallback } = await loadTerrain({ ...terrainOnly, outputMode, showWater: true, userDepthCharts });
+    expect(fallback).toBe(false);
+    expect(mocks.loadLakeAreas).toHaveBeenCalledOnce();
+    expect(mocks.loadLakeBathymetry).not.toHaveBeenCalled();
+    expect(mocks.loadUserCharts).toHaveBeenCalledWith(userDepthCharts);
+    expect(source.waterAreas?.[0]).toMatchObject({ hylakId: 42, bathymetryOrigin: "sculpt", bathymetry });
   });
 
   it("marks map detail partial when the vector budget ran out", async () => {
@@ -130,7 +146,7 @@ describe("loadAviation", () => {
   });
 });
 
-describe("loadSurveyedLakeDepths", () => {
+describe("loadLakeDepths", () => {
   const bounds = { west: -122.2, east: -122.0, south: 42.9, north: 43.0 };
   const survey = { areas: [lake], status: "not-covered" as const, datasetVersions: [], attribution: [] };
 
@@ -140,14 +156,14 @@ describe("loadSurveyedLakeDepths", () => {
   });
 
   it("returns the surveys alone when the project uses no charts of its own", async () => {
-    expect(await loadSurveyedLakeDepths(bounds, elevation, 11, [lake], undefined, { widthMm: 200, heightMm: 200 })).toBe(survey);
+    expect(await loadLakeDepths(bounds, elevation, 11, [lake], undefined, { widthMm: 200, heightMm: 200 })).toBe(survey);
     expect(mocks.loadUserCharts).not.toHaveBeenCalled();
   });
 
   it("applies the maker's charts and names lakes whose chart this browser lacks", async () => {
     const ownerless: WaterAreaV1 = { id: "osm-1", kind: "lake", polygon: square(5) };
     mocks.loadUserCharts.mockResolvedValue(new Map());
-    const result = await loadSurveyedLakeDepths(bounds, elevation, 11, [lake, ownerless], undefined, {
+    const result = await loadLakeDepths(bounds, elevation, 11, [lake, ownerless], undefined, {
       widthMm: 200, heightMm: 200,
       userDepthCharts: { "42": { id: "c1", contentHash: "a".repeat(64) }, "outline:abc": { id: "c2", contentHash: "b".repeat(64) } },
     });
@@ -157,7 +173,7 @@ describe("loadSurveyedLakeDepths", () => {
 
   it("reports nothing missing when every chart is here", async () => {
     mocks.loadUserCharts.mockResolvedValue(new Map([["42", {}]]));
-    const result = await loadSurveyedLakeDepths(bounds, elevation, 11, [lake], undefined, { widthMm: 200, heightMm: 200, userDepthCharts: { "42": { id: "c1", contentHash: "a".repeat(64) } } });
+    const result = await loadLakeDepths(bounds, elevation, 11, [lake], undefined, { widthMm: 200, heightMm: 200, userDepthCharts: { "42": { id: "c1", contentHash: "a".repeat(64) } } });
     expect(result).not.toHaveProperty("missingCharts");
   });
 });

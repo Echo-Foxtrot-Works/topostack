@@ -267,9 +267,12 @@ function pointAlongPolyline(points: Point2D[], cumulative: number[], distance: n
 }
 
 /** Places a straight vector label beside the longest usable portion of a line. */
-export function placeLinearLabel(label: string, config: ProjectConfigV1, layer: LayerIR, polylines: Point2D[][], excludedPolygons: Polygon2D[] = []): LinearLabelPlacement | undefined {
+export function placeLinearLabel(label: string, config: ProjectConfigV1, layer: LayerIR, polylines: Point2D[][], excludedPolygons: Polygon2D[] = [], lake?: { polygon: Polygon2D; prepared: PreparedPolygons; preferred?: Point2D }): LinearLabelPlacement | undefined {
   const dimensions = labelDimensions(label, config.textStyle);
   const requiredSpan = dimensions.width + 2;
+  const preferred = lake?.preferred;
+  const distanceToPreference = (point: Point2D) => preferred
+    ? (point.x - preferred.x) ** 2 + (point.y - preferred.y) ** 2 : 0;
   const candidates = polylines.flatMap((points) => {
     if (points.length < 2) return [];
     const cumulative = [0];
@@ -283,18 +286,40 @@ export function placeLinearLabel(label: string, config: ProjectConfigV1, layer: 
     // A contour may leave only a short piece of road on this sheet. Its
     // tangent can still anchor a longer label if the whole text fits nearby.
     const span = Math.min(requiredSpan, total);
-    return [0.5, 0.35, 0.65, 0.2, 0.8].flatMap((fraction) => {
-      const centerDistance = total * fraction;
-      if (centerDistance < span / 2 || total - centerDistance < span / 2) return [];
+    const distances = [0.5, 0.35, 0.65, 0.2, 0.8].map(fraction => total * fraction);
+    if (preferred) {
+      let bestDistance = Infinity;
+      let nearest = total / 2;
+      for (let i = 1; i < points.length; i++) {
+        const start = points[i - 1]!;
+        const end = points[i]!;
+        const segmentLength = cumulative[i]! - cumulative[i - 1]!;
+        if (segmentLength === 0) continue;
+        const projection = ((preferred.x - start.x) * (end.x - start.x) +
+          (preferred.y - start.y) * (end.y - start.y)) / segmentLength ** 2;
+        const fraction = Math.min(1, Math.max(0, projection));
+        const distance = distanceToPreference(pointAt(start, end, fraction));
+        if (distance >= bestDistance) continue;
+        bestDistance = distance;
+        nearest = cumulative[i - 1]! + fraction * segmentLength;
+      }
+      // Try the projected point and nearby positions on this line before
+      // falling back to the same candidates used for automatic placement.
+      for (const step of [0, -0.25, 0.25, -0.5, 0.5, -1, 1]) {
+        distances.push(Math.max(span / 2, Math.min(total - span / 2, nearest + step * span)));
+      }
+    }
+    return [...new Set(distances)].flatMap((centerDistance) => {
+      if (centerDistance < span / 2 - 1e-8 || total - centerDistance < span / 2 - 1e-8) return [];
       const start = pointAlongPolyline(points, cumulative, centerDistance - span / 2);
       const end = pointAlongPolyline(points, cumulative, centerDistance + span / 2);
       const length = Math.hypot(end.x - start.x, end.y - start.y);
       // A very curved span would make a straight engraved label misleading and
       // may cross back over the road. Gentle multi-segment bends are allowed.
       if (length < Math.min(dimensions.width + 1, span * 0.9)) return [];
-      return [{ start, end, length, routeLength: total }];
+      return [{ start, end, length, routeLength: total, distance: distanceToPreference(pointAt(start, end, 0.5)) }];
     });
-  }).sort((left, right) => right.routeLength - left.routeLength || right.length - left.length || left.start.y - right.start.y || left.start.x - right.start.x);
+  }).sort((left, right) => left.distance - right.distance || right.routeLength - left.routeLength || right.length - left.length || left.start.y - right.start.y || left.start.x - right.start.x);
 
   const material = indexPolygons(layer.polygons);
   const excluded = indexPolygons(excludedPolygons);
@@ -306,7 +331,9 @@ export function placeLinearLabel(label: string, config: ProjectConfigV1, layer: 
     const normal = { x: -(end.y - start.y) / length, y: (end.x - start.x) / length };
     // Try close to the road first; a full text-height offset skips narrow
     // terraces even when they have enough exposed material for the label.
-    const offsets = [dimensions.height / 2 + 1, dimensions.height + 2];
+    // A depth label belongs beside its own contour. A distant fallback
+    // could put it closer to the next contour than to the one it describes.
+    const offsets = lake ? [dimensions.height / 2 + 0.8] : [dimensions.height / 2 + 1, dimensions.height + 2];
     for (const offset of offsets) for (const side of [1, -1]) {
       const labelCenter = { x: center.x + normal.x * offset * side, y: center.y + normal.y * offset * side };
       const point = labelOriginAtCenter(label, labelCenter, rotationRad, config.textStyle);
@@ -314,6 +341,7 @@ export function placeLinearLabel(label: string, config: ProjectConfigV1, layer: 
       const bounds = ringBounds(footprint);
       if (!material.some(({ polygon, bounds: box, prepared }) => boundsContainBounds(box, bounds) && ringFitsInsidePolygon(footprint, polygon, 0, false, prepared))) continue;
       if (footprintIntersectsPolygons(footprint, excluded)) continue;
+      if (lake && !ringFitsInsidePolygon(footprint, lake.polygon, 0, false, lake.prepared)) continue;
       obstacles ??= indexMarkings(layer.markings);
       if (obstacles.some((obstacle) => boundsOverlap(obstacle.bounds, bounds) && markingIntersectsFootprint(obstacle.marking, footprint))) continue;
       return { point, rotationRad };

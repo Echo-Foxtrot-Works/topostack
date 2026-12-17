@@ -184,6 +184,9 @@ export function validateProject(config: ProjectConfigV1): void {
   if (!Number.isFinite(config.seamOffsetMm) || config.seamOffsetMm < 0 || config.seamOffsetMm > MAX_SEAM_OFFSET_MM) throw new Error(`Seam offset must be between 0 and ${MAX_SEAM_OFFSET_MM} mm.`);
   if (config.smoothing !== 0 && config.smoothing !== 1) throw new Error("Contour smoothing must be 0 or 1.");
   if (Math.abs(config.elevationLabelPosition.x) > 0.9 || Math.abs(config.elevationLabelPosition.y) > 0.9) throw new Error("Elevation label position must be between -90% and 90%.");
+  const depthLabelSize = config.lakeDepthLabelSizeMm;
+  if (depthLabelSize !== undefined && (!Number.isFinite(depthLabelSize) || depthLabelSize < 2 || depthLabelSize > 10)) throw new Error("Lake depth label size must be between 2 and 10 mm.");
+  if (config.lakeDepthLabelFont !== undefined && !isTextFont(config.lakeDepthLabelFont)) throw new Error("Lake depth label font must be one of the listed engraving fonts.");
   if (!isTextFont(config.textStyle.font)) throw new Error("Text font must be one of the listed engraving fonts.");
   if (config.textStyle.sizeMm < 2 || config.textStyle.sizeMm > 10) throw new Error("Text size must be between 2 and 10 mm.");
   if (!NORTH_ARROW_STYLES.includes(config.northArrowStyle)) throw new Error("North arrow style must be minimal, classic, or mariner.");

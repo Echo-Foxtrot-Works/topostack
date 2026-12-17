@@ -121,6 +121,8 @@ describe("typeface fonts", () => {
     const project: ProjectConfigV1 = { ...DEFAULT_PROJECT, plaque: { enabled: true, text: "HO", sizeMm: 8, placement: { anchor: "bottom", offset: { x: 0, y: 0 } } } };
     expect(plaqueMarkings(project)[0]!.textStyle?.font).toBe("technical");
     expect(projectFonts(project)).toEqual(["technical"]);
+    expect(projectFonts({ ...project, lakeDepthLabelFont: "lora" })).toEqual(["technical"]);
+    expect(projectFonts({ ...project, showLakeDepthLabels: true, lakeDepthLabelFont: "lora" })).toEqual(["technical", "lora"]);
     const titled = { ...project, plaque: { ...project.plaque!, font: "jost" as const } };
     expect(plaqueMarkings(titled)[0]!.textStyle?.font).toBe("jost");
     expect(projectFonts({ ...titled, textStyle: singleLine })).toEqual(["hershey-sans", "jost"]);

@@ -149,8 +149,15 @@ export function clearRegisteredFonts(): void {
 }
 
 /** Every font a project draws with, so a host can load them before generating. */
-export function projectFonts(config: { textStyle: { font: TextFont }; plaque?: { font?: TextFont } }): TextFont[] {
-  return [...new Set([config.textStyle.font, config.plaque?.font ?? config.textStyle.font])];
+export function projectFonts(config: {
+  textStyle: { font: TextFont };
+  plaque?: { font?: TextFont };
+  showLakeDepthLabels?: boolean;
+  lakeDepthLabelFont?: TextFont;
+}): TextFont[] {
+  const fonts = new Set([config.textStyle.font, config.plaque?.font ?? config.textStyle.font]);
+  if (config.showLakeDepthLabels && config.lakeDepthLabelFont) fonts.add(config.lakeDepthLabelFont);
+  return [...fonts];
 }
 
 /** Characters in `text` that `font` cannot draw; they would engrave as "?". */

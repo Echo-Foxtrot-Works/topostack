@@ -83,5 +83,5 @@
   "chartKept": "Depth chart kept · use it for {lake} when you are ready",
   "chartKeptUnnamed": "Depth chart kept · use it for its lake when you are ready",
   "chartNeedsReview": "This chart needs contour, alignment, and layer review. Recreate it from the source chart before using it.",
-  "chartInUse": "Depth chart in use · regenerate terrain to carve it"
+  "chartInUse": "Depth chart in use · regenerate terrain to update the lake"
 }

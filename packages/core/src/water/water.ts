@@ -430,7 +430,8 @@ interface LakeLevels {
 function carveSurveyedLake(run: CarveRun, area: WaterAreaV1, areaIndexes: Int32Array, { surfaceLevelM: surfaceElevationM, interiorSpreadM }: LakeLevels): boolean {
   const { grid, values, cells, warnings, normalized } = run;
   const survey = area.bathymetry!;
-  const chart = area.bathymetryOrigin === "chart";
+  const origin = area.bathymetryOrigin;
+  const chart = origin === "chart" || origin === "sculpt";
   const surveyNoun = chart ? "depth chart" : "survey";
   const surveySource = chart ? "chart" : "survey";
   // A misaligned survey cannot be placed, but it is one lake's data, not the
@@ -485,7 +486,7 @@ function carveSurveyedLake(run: CarveRun, area: WaterAreaV1, areaIndexes: Int32A
     ...(fallbackCount && area.maxDepthM ? { maxDepthM: area.maxDepthM } : {}),
     // A traced chart is the maker's own depth source, gaps or not.
     layerIndex: 0, depthSource: chart ? "user" : fallbackCount ? "mixed" : "surveyed",
-    ...(chart ? { bathymetryOrigin: "chart" as const } : {}),
+    ...(chart ? { bathymetryOrigin: origin } : {}),
   }, areaIndexes);
   if (fallbackCount) warnings.push({
     code: "BATHYMETRY_FALLBACK",

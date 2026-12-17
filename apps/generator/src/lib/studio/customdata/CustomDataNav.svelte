@@ -35,7 +35,7 @@
 
   function chartSummary(): string {
     const inUse = Object.keys(studio.project.userDepthCharts ?? {}).length;
-    return inUse ? `${inUse} carving ${inUse === 1 ? "a lake" : "lakes"}` : "Trace a printed chart";
+    return inUse ? `${inUse} ${inUse === 1 ? "chart" : "charts"} in use` : "Sculpt or trace lake depths";
   }
 
   function graphicSummary(): string {

@@ -533,3 +533,57 @@ test("joins visible path fragments with hover feedback, cancellation, and undo",
   await page.keyboard.press("Enter");
   await expect(path("target")).toHaveCount(0);
 });
+
+test("sculpts lake depths without a chart and reopens the applied design", async ({ page }, testInfo) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await openCharts(page);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Sculpt lake depths").click();
+  const editor = page.getByRole("application", { name: "Lake depth editor" });
+  await editor.click();
+  const depth = editor.locator("..").getByRole("spinbutton");
+  await expect(depth).toBeFocused();
+  await depth.fill("80");
+  await depth.press("Enter");
+  const pin = editor.locator("circle[data-kind=move]").first();
+  const contour = editor.locator("g[clip-path] path").first();
+  await expect(contour).toBeVisible();
+  const initial = await contour.getAttribute("d");
+  const box = (await pin.boundingBox())!;
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 45, y, { steps: 6 });
+  await expect(contour).not.toHaveAttribute("d", initial!);
+  await page.mouse.up();
+  await expect(contour).not.toHaveAttribute("d", initial!);
+  await page.locator(".custom-data-workspace-stage").getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(contour).toHaveAttribute("d", initial!);
+  await page.locator(".custom-data-workspace-stage").getByRole("button", { name: "Redo", exact: true }).click();
+  await page.mouse.click(x + 65, y + 15);
+  await depth.fill("35");
+  await depth.press("Enter");
+  await expect(editor.locator("circle[data-kind=move]")).toHaveCount(2);
+  const labels = await editor.locator("text").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+  for (const [i, a] of labels.entries()) for (const b of labels.slice(i + 1)) {
+    expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top).toBe(true);
+  }
+  await page.screenshot({ path: testInfo.outputPath("sculpt.png") });
+  await button("3D Lake Floor").click();
+  await expect(page.locator(".custom-data-workspace-stage canvas")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("sculpt-floor.png") });
+  await button("Layer Stack").click();
+  await expect(page.locator(".custom-data-workspace-stage canvas")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("sculpt-stack.png") });
+  await button("2D Contours").click();
+  await button("Save & apply").click();
+  await expect(button("Stop using")).toBeVisible();
+  await page.reload();
+  await page.getByRole("radio", { name: "Custom data", exact: true }).click();
+  await button("Edit design").click();
+  await expect(editor.locator("circle[data-kind=move]")).toHaveCount(2);
+  await expect(editor).toContainText("80");
+  await expect(editor).toContainText("35");
+  expect(errors).toEqual([]);
+});

@@ -498,6 +498,7 @@ export function buildFabricationPackage(generated: GeometryIRV1, config: Project
       lakeDataStatus: ir.lakeDataStatus,
       lakeDepths: ir.waterSurfaces.filter((surface) => surface.kind === "lake").map((surface) => ({
         id: surface.id, name: surface.name, hylakId: surface.hylakId,
+        ...(surface.bathymetryOrigin === "sculpt" ? { bathymetryOrigin: "sculpt" } : {}),
         depthSource: surface.depthSource, surfaceElevationM: surface.surfaceElevationM,
         bedElevationM: surface.bedElevationM, unfittedBedElevationM: surface.unfittedBedElevationM,
         depthFitScale: surface.depthFitScale ?? 1,

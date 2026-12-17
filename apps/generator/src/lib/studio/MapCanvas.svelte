@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from "$lib/i18n/i18n.svelte";
   import { getEmbedded } from "$lib/studio/embed-context";
+  import { insideRing } from "$lib/domain/chart-geometry";
   import type { FeatureCollection } from "geojson";
   import { onMount, untrack } from "svelte";
   import { basePath } from "$lib/site/paths";
@@ -15,7 +16,7 @@
   /** Camera moves the studio makes pass this as event data, so they are not mistaken for the user's. */
   type MapMoveEndEvent = MapEventType["moveend"] & { topostackProgrammatic?: boolean };
   let { lakeSelection, onLakeViewportChange, onLakeMapClick, project, aspectLocked = $bindable(false), placingMarker = false, drawingLine = false, draftPoints = [], framing = true, hint = t("preview.mapHintDefault"), onLocationChange, onSelectionResize, onUnavailable, onPlaceMarker, onMoveMarker, onStopPlacing, onDrawPoint, onFinishDraw, onCancelDraw }: {
-    lakeSelection?: { bounds?: GeoBounds; activeId?: string; lakes: { id: string; name: string; outline: [number, number][] }[] };
+    lakeSelection?: { bounds?: GeoBounds; activeId?: string; lakes: { id: string; name: string; outline: [number, number][]; parts?: [number, number][][]; islands?: [number, number][][] }[] };
     onLakeViewportChange?: (bounds: GeoBounds) => void;
     onLakeMapClick?: (lat: number, lon: number, lakeId?: string) => void;
     aspectLocked?: boolean; project: ProjectConfigV1; onSelectionResize: (widthMm: number, heightMm: number, bounds: GeoBounds) => void; onUnavailable?: (reason?: "unsupported" | "load-failed") => void; onLocationChange: (lat: number, lon: number, zoom: number, bounds: GeoBounds) => void;
@@ -417,7 +418,20 @@
     const selection = lakeSelection;
     // A background viewport refresh must not clear feedback under a stationary pointer.
     if (hoveredLake !== undefined && !selection?.lakes.some(lake => lake.id === hoveredLake)) highlightLake();
-    const data: FeatureCollection = { type: "FeatureCollection", features: (selection?.lakes ?? []).map(lake => ({ type: "Feature", id: lake.id, properties: { id: lake.id, name: lake.name, selected: lake.id === selection?.activeId }, geometry: { type: "Polygon", coordinates: [[...lake.outline, lake.outline[0]!]] } })) };
+    const close = (ring: [number,number][]) => [...ring, ring[0]!];
+    const data: FeatureCollection = {
+      type: "FeatureCollection",
+      features: (selection?.lakes ?? []).map(lake => ({
+        type: "Feature", id: lake.id,
+        properties: { id: lake.id, name: lake.name, selected: lake.id === selection?.activeId },
+        geometry: {
+          type: "MultiPolygon",
+          coordinates: [lake.outline, ...lake.parts ?? []].map(shore => [
+            close(shore), ...(lake.islands ?? []).filter(ring => ring.length && insideRing(ring[0]!, shore)).map(close),
+          ]),
+        },
+      })),
+    };
     const target = map;
     upsertGeoJson(target, "chart-lakes", data, () => [
       { id: "chart-lakes-fill", type: "fill", source: "chart-lakes", paint: { "fill-color": "#c4511b", "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.5, ["get", "selected"], 0.35, 0.12] } },

@@ -114,6 +114,16 @@ describe("custom data actions", () => {
     expect(host.recordHistory).toHaveBeenCalledTimes(1);
   });
 
+  it("restores the original depth override after removing a sculpted design", async () => {
+    chartStorage.loadUserChart.mockResolvedValueOnce({ chart: { sculpt: {} } } as never);
+    const { actions, current } = studio({ waterDepthOverrides: { "9092": 12 } });
+    const ref = { id: "lake-sculpt-1", contentHash: "b".repeat(64) };
+    await actions.useChartForLake("9092", ref);
+    expect(current().userDepthCharts?.["9092"]).toEqual(ref);
+    await actions.clearDepthChart("9092");
+    expect(current().waterDepthOverrides["9092"]).toBe(12);
+  });
+
   it("will not apply a legacy chart without review", async () => {
     chartStorage.loadUserChart.mockResolvedValueOnce({ chart: {} } as never);
     const { actions, host, current } = studio();

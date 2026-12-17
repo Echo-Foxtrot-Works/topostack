@@ -88,6 +88,7 @@ describe("waterOutputs", () => {
       return run.warnings.map((warning) => warning.code);
     };
     expect(codes([surface({ depthSource: "surveyed" })])).toEqual([]);
+    expect(codes([surface({ depthSource: "user", bathymetryOrigin: "sculpt" })])).toEqual(["LAKE_DEPTH_PREDICTED"]);
     expect(codes([surface({ kind: "ocean", depthSource: "modeled" })])).toEqual([]);
     expect(codes([surface({ depthSource: "surveyed" }), surface({ id: "lake-2", depthSource: "mixed" })])).toEqual(["LAKE_DEPTH_PREDICTED"]);
     expect(codes([surface({ depthSource: "modeled", bathymetryOrigin: "chart" })])).toEqual(["LAKE_DEPTH_FROM_CHART"]);
