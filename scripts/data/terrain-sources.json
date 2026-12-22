@@ -70,60 +70,60 @@
         "verticalUnits": "metre"
       }
     },
-    "noaa-bluetopo-tampa-bay-v1": {
+    "noaa-bluetopo-us-v1": {
       "pin": {
         "bytes": 7954432,
-        "etag": "\"7cf57192b552537cc25bc55c61574298\"",
+        "etag": "\"d92b153794d5f007e5c47d7e39ef7b55\"",
         "item": "https://nauticalcharts.noaa.gov/data/bluetopo.html",
-        "samplesSha256": "cb5f4093dce24bf853a80823043701b0b0c6765cbcd190d7fc72d70670dc0627",
-        "snapshotSha256": "1e5ae95e2297e0a5566b9789680eab218d94aa7d9cd298fb24573962ca6d05f1",
+        "samplesSha256": "a2bdbbda803f229288f3094b98dddedca9de6ddc8f60d3dd5458722c2f3ee2f9",
+        "snapshotSha256": "8f27a36e70160b53a9d173c857c604e605f064fce6cbd7a39ae0cd83d9e8670b",
         "sourceResolutionM": 4,
-        "url": "https://noaa-ocs-nationalbathymetry-pds.s3.amazonaws.com/BlueTopo/_BlueTopo_Tile_Scheme/BlueTopo_Tile_Scheme_20261222_101543.gpkg",
+        "url": "https://noaa-ocs-nationalbathymetry-pds.s3.amazonaws.com/BlueTopo/_BlueTopo_Tile_Scheme/BlueTopo_Tile_Scheme_20261222_151712.gpkg",
         "verticalDatum": "NAVD88"
       },
       "receipt": {
-        "bytes": 2067391,
+        "bytes": 1385201281,
         "coverage": {
-          "totalSamples": 16777216,
-          "validSamples": 2161598,
+          "totalSamples": 38050725888,
+          "validSamples": 3052104534,
           "zoom": 12
         },
-        "dataset": "noaa-bluetopo-tampa-bay-v1",
+        "dataset": "noaa-bluetopo-us-v1",
         "encoding": "elevation-terrarium-v1",
         "grids": [
           {
             "bounds": [
-              -82.9,
-              27.45,
-              -82.3,
-              28.15
+              -138.05,
+              16.75,
+              -64.15,
+              59.6
             ],
             "name": "https://nauticalcharts.noaa.gov/data/bluetopo.html",
-            "tilesWritten": 87
+            "tilesWritten": 78129
           }
         ],
         "normalization": {
           "horizontalCrs": "EPSG:3857",
           "mask": "depth >= 0 m, interpolated fill and sources without an open licence are transparent",
           "resampling": "mean of water cells at z12; 2x2 mean of valid samples below it",
-          "rounding": "0.1 m",
-          "verticalTransform": "none; NAVD88 metres"
+          "rounding": "0.1 m to 100 m depth, 1 m below",
+          "verticalTransform": "none; NAVD88 metres, MSL in Puerto Rico and the US Virgin Islands"
         },
         "schemaVersion": 1,
-        "sha256": "fc760a6c3838ff45b1af1b0b07cd613ccc073275cd81ed09684050cd16562f45",
+        "sha256": "2a21e21b0f93d3d41e366902005dfb5986c9aac42b66ba7b9145fea92657ae41",
         "sources": [
           {
             "bytes": 7954432,
-            "etag": "\"7cf57192b552537cc25bc55c61574298\"",
+            "etag": "\"d92b153794d5f007e5c47d7e39ef7b55\"",
             "item": "https://nauticalcharts.noaa.gov/data/bluetopo.html",
-            "samplesSha256": "cb5f4093dce24bf853a80823043701b0b0c6765cbcd190d7fc72d70670dc0627",
-            "snapshotSha256": "1e5ae95e2297e0a5566b9789680eab218d94aa7d9cd298fb24573962ca6d05f1",
+            "samplesSha256": "a2bdbbda803f229288f3094b98dddedca9de6ddc8f60d3dd5458722c2f3ee2f9",
+            "snapshotSha256": "8f27a36e70160b53a9d173c857c604e605f064fce6cbd7a39ae0cd83d9e8670b",
             "sourceResolutionM": 4,
-            "url": "https://noaa-ocs-nationalbathymetry-pds.s3.amazonaws.com/BlueTopo/_BlueTopo_Tile_Scheme/BlueTopo_Tile_Scheme_20261222_101543.gpkg",
+            "url": "https://noaa-ocs-nationalbathymetry-pds.s3.amazonaws.com/BlueTopo/_BlueTopo_Tile_Scheme/BlueTopo_Tile_Scheme_20261222_151712.gpkg",
             "verticalDatum": "NAVD88"
           }
         ],
-        "tiles": 87,
+        "tiles": 78129,
         "tools": {
           "gdal": "3.12.2",
           "numpy": "2.5.4",
@@ -266,7 +266,7 @@
     }
   },
   "registryVersion": 1,
-  "releaseManifest": "terrain-releases/bb1126260384c4e1f38bff4063d5324f6d9ff8caf6522b44c0fb7a710361ba77.json",
+  "releaseManifest": "terrain-releases/f4a62acb8f3f2048f090d5a49fb76cb410b21b7d7a570b6c5b8de498f4a0c064.json",
   "sources": [
     {
       "acquisitionYear": 2020,
@@ -351,18 +351,18 @@
     {
       "availability": "development",
       "bounds": [
-        -82.9,
-        27.45,
-        -82.3,
-        28.15
+        -138.05,
+        16.75,
+        -64.15,
+        59.6
       ],
       "encoding": "elevation-terrarium-v1",
-      "id": "noaa-bluetopo-tampa-bay-v1",
+      "id": "noaa-bluetopo-us-v1",
       "kind": "bathymetry-grid",
-      "license": "NOAA Office of Coast Survey, National Bathymetric Source, BlueTopo. Public domain (CC0 1.0). Not for navigation. TopoStack keeps depths below NAVD88 measured by openly licensed surveys and charts, averages them to Web Mercator and rounds them to 0.1 m.",
+      "license": "NOAA Office of Coast Survey, National Bathymetric Source, BlueTopo. Public domain (CC0 1.0). Not for navigation. TopoStack keeps depths below datum measured by openly licensed surveys and charts, averages them to Web Mercator and rounds them to 0.1 m, or to whole metres below 100 m.",
       "maxZoom": 12,
       "minZoom": 8,
-      "name": "NOAA BlueTopo \u2014 Tampa Bay (trial)",
+      "name": "NOAA BlueTopo \u2014 US coasts",
       "nativeResolutionM": 4,
       "priority": 150,
       "url": "https://nauticalcharts.noaa.gov/data/bluetopo.html",
