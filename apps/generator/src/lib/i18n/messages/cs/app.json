@@ -9,7 +9,7 @@
   "panelMake": "Výroba",
   "lakeNumber": "Jezero {number}",
   "summarySetup": "{mode, select, stack {Vrstvený reliéf} other {Ploché rytí}} · {place}",
-  "summaryPlace": "{shape, select, circle {Kruh} other {Obdélník}} · {width} × {height} {unit, select, in {in} other {mm}}",
+  "summaryPlace": "{shape} · {width} × {height} {unit, select, in {in} other {mm}}",
   "summaryTerrainStack": "{count, plural, one {# vrstva} few {# vrstvy} many {# vrstvy} other {# vrstev}} · materiál {thickness} {unit, select, in {in} other {mm}}",
   "summaryTerrainContours": "{count, plural, one {# vrstevnice} few {# vrstevnice} many {# vrstevnice} other {# vrstevnic}} · zdůrazněná každá {interval}.",
   "summaryTerrainContoursOff": "Vrstevnice vypnuty",

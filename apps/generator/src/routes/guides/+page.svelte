@@ -5,7 +5,8 @@
   const base = basePath();
 </script>
 
-<Article title="Guides" intro="Everything you need to turn real terrain into a finished piece: step-by-step workflows, airspace in acrylic, how terrain and lake depths are built, and where the map data comes from.">
+<Article title="Topographic map guides" intro="Start with a project, then find the settings and export instructions for your laser.">
+  <p>Follow the steps to <a href={`${base}/guides/laser-cut-topographic-map`}>cut a layered topographic map</a>, <a href={`${base}/guides/topographic-map-engraving`}>engrave a single contour SVG</a> or <a href={`${base}/guides/custom-lake-depth-map`}>build a wooden lake map</a>.</p>
   {#each DOCS_NAV as group (group.id)}
     <section id={group.id} aria-labelledby={`${group.id}-title`}>
       <h2 id={`${group.id}-title`}>{group.title}</h2>

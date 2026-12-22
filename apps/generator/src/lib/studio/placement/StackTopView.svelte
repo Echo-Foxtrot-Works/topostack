@@ -69,7 +69,7 @@
 
 <svg class="stack-top-view" viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`} role="img" aria-label={t("water.topDownView")}>
   {#if outputMode === "engraving"}
-    {#if cropShape === "circle"}<circle cx="0" cy="0" r={cropRadiusMm(geometry)} fill="#e8cfaa" />{:else}<rect x={-geometry.widthMm / 2} y={-geometry.heightMm / 2} width={geometry.widthMm} height={geometry.heightMm} fill="#e8cfaa" />{/if}
+    {#if cropShape === "custom"}<path d={ringsPath(geometry.layers[0]!.polygons[0]!)} fill="#e8cfaa" />{:else if cropShape === "circle"}<circle cx="0" cy="0" r={cropRadiusMm(geometry)} fill="#e8cfaa" />{:else}<rect x={-geometry.widthMm / 2} y={-geometry.heightMm / 2} width={geometry.widthMm} height={geometry.heightMm} fill="#e8cfaa" />{/if}
     {#if !bare}<g fill="none" stroke="#6b4a2d" stroke-width={SCORE_BURN_WIDTH_MM}>
       {#each geometry.layers.slice(1) as layer (layer.id)}
         {#each layer.polygons as polygon}<path d={ringsPath(polygon)} />{/each}

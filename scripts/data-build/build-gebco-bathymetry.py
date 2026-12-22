@@ -20,49 +20,30 @@ tile edges fall on their meridians and on the equator.
 """
 import argparse
 from concurrent.futures import ProcessPoolExecutor
-import io
 import json
-import math
 from pathlib import Path
 import platform
 import zipfile
 
 import numpy as np
-from PIL import Image
 import rasterio
 from rasterio.transform import from_bounds
 from rasterio.warp import reproject, Resampling
 from rasterio.windows import from_bounds as window_from_bounds
 
 import tile_writer
+from ocean_tiles import TILE, VALUE_RANGE, blocks, downsample, geo_bounds, png, pyramid, tile_bounds
 from terrain_release import register, validate_candidate, validate_receipt
 
 ROOT = Path(__file__).parent.parent
-WORLD = tile_writer.WORLD
-TILE = 256
 MAX_ZOOM = 9
 BLOCK_ZOOM = 5
-VALUE_RANGE = (-11000, 10)
 
 
 def load_registration(path=ROOT / 'data/gebco-sources.json'):
     """The source entry and pin a build registers; both are reviewed in git before any build."""
     registration = json.loads(Path(path).read_text())
     return registration['source'], registration['pin']
-
-
-def tile_bounds(z, x, y):
-    span = 2 * WORLD / 2**z
-    return x * span - WORLD, WORLD - (y + 1) * span, (x + 1) * span - WORLD, WORLD - y * span
-
-
-def mercator_lat(y):
-    return math.degrees(math.atan(math.sinh(y / WORLD * math.pi)))
-
-
-def geo_bounds(z, x, y):
-    left, bottom, right, top = tile_bounds(z, x, y)
-    return left / WORLD * 180, mercator_lat(bottom), right / WORLD * 180, mercator_lat(top)
 
 
 def parse_extent(name):
@@ -109,40 +90,6 @@ def read_block(grid_path, tid_path, z, x, y, max_zoom):
     return np.where(ocean, np.maximum(np.round(depth), VALUE_RANGE[0]), np.nan).astype(np.float32)
 
 
-def downsample(values):
-    """2×2 mean of valid samples; a parent pixel is NaN only when all four children are."""
-    h, w = values.shape
-    quads = values.reshape(h // 2, 2, w // 2, 2)
-    valid = np.isfinite(quads)
-    count = valid.sum(axis=(1, 3))
-    total = np.where(valid, quads, 0).sum(axis=(1, 3))
-    with np.errstate(invalid='ignore', divide='ignore'):
-        return np.where(count > 0, np.round(total / np.maximum(count, 1)), np.nan).astype(np.float32)
-
-
-def png(values):
-    buffer = io.BytesIO()
-    Image.fromarray(tile_writer.encode(values, True, VALUE_RANGE)).save(buffer, format='PNG', optimize=True)
-    return buffer.getvalue()
-
-
-def pyramid(values, z, x, y, stop_zoom):
-    """Encoded tiles for a grid whose top-left tile is (z, x, y), from its own zoom down to stop_zoom."""
-    tiles = []
-    level, zoom = values, z + int(math.log2(values.shape[0] // TILE))
-    while True:
-        count = level.shape[0] // TILE
-        scale = 2 ** (zoom - z)
-        for row in range(count):
-            for column in range(count):
-                tile = level[row * TILE:(row + 1) * TILE, column * TILE:(column + 1) * TILE]
-                if np.isfinite(tile).any():
-                    tiles.append((zoom, x * scale + column, y * scale + row, png(tile)))
-        if zoom == stop_zoom or count == 1:
-            return tiles, level
-        level, zoom = downsample(level), zoom - 1
-
-
 def build_block(task):
     grid_path, tid_path, z, x, y, max_zoom = task
     values = read_block(grid_path, tid_path, z, x, y, max_zoom)
@@ -165,14 +112,6 @@ def extract(zip_path, directory):
                 if Path(directory / name) != target:
                     (directory / name).replace(target)
     return sorted(directory / Path(name).name for name in names)
-
-
-def blocks(bounds, z):
-    west, south, east, north = bounds
-    n = 2**z
-    to_x = lambda lon: min(n - 1, max(0, int((lon + 180) / 360 * n)))
-    to_y = lambda lat: min(n - 1, max(0, int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)))
-    return [(x, y) for y in range(to_y(north), to_y(south) + 1) for x in range(to_x(west), to_x(east - 1e-9) + 1)]
 
 
 def build(source, pin, grid_zip, tid_zip, out_dir, *, workers=8, bounds=None, max_zoom=MAX_ZOOM):

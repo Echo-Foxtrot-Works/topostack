@@ -7,7 +7,9 @@
  */
 export const SITE_ONLY_PATHS = [
   "images/cards",
+  "images/home",
   "images/examples",
+  "images/lakes",
   "images/guides",
   "images/social-crater-lake.png",
   "images/studio-crater-lake.png",

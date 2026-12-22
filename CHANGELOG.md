@@ -4,6 +4,23 @@ User-facing changes to TopoStack, newest first. Also at https://topostack.app/ch
 
 Generated from `changelog/releases.json` by `npm run changelog:prepare`; do not edit by hand. See [docs/changelog.md](docs/changelog.md).
 
+## 0.18.0 (2026-12-22)
+
+### New
+
+- **Draw or import a custom cut shape**: Choose **Place → Cut size → Custom** to draw an outline point by point or import a single closed SVG outline. Drag points to fine-tune the shape, then choose **Use shape**. The map guide, relief layers and flat engraving all follow the outline. Keep **Lock aspect ratio** on to fit the shape inside your dimensions, or turn it off to fill the exact width and height. ([#360](https://github.com/Echo-Foxtrot-Works/topostack/pull/360))
+- **Surveyed sea depths along US coasts**: Models of US bays, harbors and coasts now use NOAA survey depths, so ship channels and shoals show up where the sea floor used to look blocky or flat. This covers the Atlantic, Gulf and Pacific coasts, Southeast Alaska, Puerto Rico and the US Virgin Islands. Regenerate a coastal design to use them. For a shallow bay, turn on **Fit sea depth to these layers** to spread its depth over more sheets. Decorative only, not for navigation. ([#364](https://github.com/Echo-Foxtrot-Works/topostack/pull/364))
+
+### Improved
+
+- **More natural birch grain in the 3D preview**: Sheet faces in the 3D preview now show soft, wandering birch growth rings and fine fibres instead of faint ruled lines, and the light and dark bands that repeated every few centimetres across the model are gone. ([#352](https://github.com/Echo-Foxtrot-Works/topostack/pull/352))
+- **Preview lake depth maps and find a first project**: Compare seven [lake depth maps](https://topostack.app/lakes) with contour intervals and survey coverage before opening the studio. The homepage now shows a Crater Lake relief and links each starter to its guide. ([#358](https://github.com/Echo-Foxtrot-Works/topostack/pull/358))
+- **See 3D map examples on the homepage**: Switch between 3D, separated layers and an overhead view of the Crater Lake model on the [homepage](https://topostack.app/). Compare starter designs and lake finishes, see how acrylic airspace and wooden layers fit together, and open projects from the 3D gallery. ([#359](https://github.com/Echo-Foxtrot-Works/topostack/pull/359))
+
+### Fixed
+
+- **Generate works while a design is still opening**: Pressing **Generate terrain** before a shared design, a starter, or your saved project had finished opening was ignored, leaving no terrain. The studio now generates the design as soon as it is open. ([#362](https://github.com/Echo-Foxtrot-Works/topostack/pull/362))
+
 ## 0.17.2 (2026-12-15)
 
 ### Improved

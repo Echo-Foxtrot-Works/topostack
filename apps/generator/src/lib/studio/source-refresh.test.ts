@@ -38,6 +38,12 @@ describe("stale source data", () => {
     expect(markStaleSourceData(source, { showBuildings: false }, zoomedIn, { ...zoomedIn, showBuildings: false })).toBe(source);
   });
 
+  it("reloads cropped rail data when only the custom points change", () => {
+    const before = { ...DEFAULT_PROJECT, showRail: true, cropShape: "custom" as const, customCrop: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }] };
+    const patch = { customCrop: [...before.customCrop.slice(0, 2), { x: 0.5, y: 1 }] };
+    expect(markStaleSourceData(loaded(), patch, before, { ...before, ...patch }).vectorStatus).toBe("not-requested");
+  });
+
   it("still reloads on water changes", () => {
     expect(stale(loaded(), { showWater: false }).vectorStatus).toBe("not-requested");
   });

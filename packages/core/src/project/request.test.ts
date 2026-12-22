@@ -263,7 +263,7 @@ describe("request patches", () => {
 
 describe("describing a project", () => {
   it("round-trips through a request to the same design", () => {
-    const original = expandProjectRequest(parsed({ ...rainier, output: "flat", title: "Rainier", paintTemplates: ["water", "national-park"], publicLands: { boundaries: ["wilderness"], names: true, hatched: true }, aviation: { airspace: true, airports: true }, airspaceStack: { form: "volumes", thicknessMm: 2, rod: { shape: "square" } }, markers: [{ lat: 46.85, lon: -121.76 }] }));
+    const original = expandProjectRequest(parsed({ ...rainier, shape: "custom", customCrop: [{ x: 0, y: 0 }, { x: 1, y: 0.8 }, { x: 0, y: 1 }], output: "flat", title: "Rainier", paintTemplates: ["water", "national-park"], publicLands: { boundaries: ["wilderness"], names: true, hatched: true }, aviation: { airspace: true, airports: true }, airspaceStack: { form: "volumes", thicknessMm: 2, rod: { shape: "square" } }, markers: [{ lat: 46.85, lon: -121.76 }] }));
     const described = describeProject(original);
     const again = expandProjectRequest(parsed(described));
     // A box's point is its middle latitude, a hair from the Mercator center the request named.
@@ -307,6 +307,9 @@ describe("request schema", () => {
 
   const cases: Array<[string, unknown]> = [
     ["minimal", rainier],
+    ["custom cut", { ...rainier, shape: "custom", customCrop: [{ x: 0, y: 0 }, { x: 1, y: 0.8 }, { x: 0, y: 1 }] }],
+    ["missing outline", { ...rainier, shape: "custom" }],
+    ["unused outline", { ...rainier, customCrop: [{ x: 0, y: 0 }, { x: 1, y: 0.8 }, { x: 0, y: 1 }] }],
     ["bounds", { requestVersion: 1, area: { bounds: { west: 8, south: 46, east: 8.2, north: 46.1 } } }],
     ["everything", { ...rainier, name: "R", widthMm: 450, heightMm: 450, shape: "circle", units: "imperial", output: "flat", materialThicknessMm: 1.5, verticalExaggeration: 3, contourCount: 16, details: { water: false, scaleBar: false }, title: "R", laser: { kerfMm: 0, workAreaWidthMm: 0, workAreaHeightMm: 300 }, markers: [{ lat: 1, lon: 2, symbol: "cross", name: "x" }] }],
     ["wrong version", { ...rainier, requestVersion: 2 }],

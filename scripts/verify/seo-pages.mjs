@@ -1,3 +1,4 @@
+import { FEATURED_LAKES, featuredLakeCard } from "../../apps/generator/src/lib/site/featured-lakes.ts";
 import { readFileSync } from "node:fs";
 import { PUBLIC_PAGES, headline, isArticlePage, socialImage } from "../../apps/generator/src/lib/site/seo.ts";
 import { buildLakePages, lakePageSeo } from "../../apps/generator/src/lib/site/lake-pages.ts";
@@ -25,6 +26,11 @@ export function expectedPages() {
   const lakes = buildLakePages(directory, slugs);
   for (const place of buildLakePlaces(directory, slugs, lakes.trails).values()) {
     pages.set(place.path, { updated: place.updated, image: lakePageSeo(lakes.pages.get(place.trail[1].path)).image, lake: true, ...(listedInSitemap(place) ? {} : { unlisted: true }) });
+  }
+  for (const [slug] of FEATURED_LAKES) {
+    const page = pages.get(`/lake/${slug}`);
+    const lake = directory.lakes.find((entry) => slugs.get(entry.id) === slug);
+    page.image = featuredLakeCard(slug, lake.name);
   }
   return pages;
 }

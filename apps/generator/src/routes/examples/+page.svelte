@@ -7,12 +7,12 @@
   let { data } = $props();
 </script>
 
-<Article title="Topographic map examples" intro="Real TopoStack projects you can open and make: each one shows the finished relief and the settings behind it, and opens in the studio with one click.">
+<Article title="Topographic map examples" intro="Choose a landscape to see its 3D preview, layer count and material settings. Open a project in the studio to change the size or generate your own SVG cut files.">
   <ul class="gallery">
-    {#each data.examples as example (example.slug)}
+    {#each data.examples as example, index (example.slug)}
       <li>
         <a href={`${base}/examples/${example.slug}`}>
-          <img src={`${base}/images/examples/${example.slug}-800.webp`} width={Math.min(800, example.image.width)} height={Math.round(Math.min(800, example.image.width) * example.image.height / example.image.width)} loading="lazy" decoding="async" alt={`${example.place} layered relief rendered in TopoStack.`} />
+          <img src={`${base}/images/examples/${example.slug}-800.webp`} width={Math.min(800, example.image.width)} height={Math.round(Math.min(800, example.image.width) * example.image.height / example.image.width)} loading={index === 0 ? "eager" : "lazy"} decoding="async" alt={`${example.place} layered relief rendered in TopoStack.`} />
           <span class="title">{example.place}</span>
         </a>
         <span class="meta">{example.region} · {example.layers} layers{example.shape === "circle" ? " · round" : ""}</span>

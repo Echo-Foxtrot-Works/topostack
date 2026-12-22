@@ -1,4 +1,5 @@
 import { isTextFont } from "../annotate/font-data.js";
+import { validCustomCrop } from "../primitives/custom-crop.js";
 import { MERCATOR_MAX_LATITUDE } from "../primitives/units.js";
 import { AIRSPACE_STACK_FORMS, AIRSPACE_STACK_LIMITS, AIRSPACE_STACK_TINTS, LAND_CLASSES, MAX_LAND_EXCLUSIONS } from "../types.js";
 import {
@@ -62,7 +63,8 @@ export function validateProject(config: ProjectConfigV1): void {
   if (config.units !== "metric" && config.units !== "imperial") throw new Error("Project units must be metric or imperial.");
   if (config.outputMode !== "stack" && config.outputMode !== "engraving") throw new Error("Project output mode must be stack or engraving.");
   if (config.waterFillPattern !== "none" && config.waterFillPattern !== "lines" && config.waterFillPattern !== "ripples" && config.waterFillPattern !== "dots") throw new Error("Water fill pattern must be none, lines, ripples, or dots.");
-  if (config.cropShape !== "rectangle" && config.cropShape !== "circle") throw new Error("Crop shape must be rectangle or circle.");
+  if (config.cropShape !== "rectangle" && config.cropShape !== "circle" && config.cropShape !== "custom") throw new Error("Crop shape must be rectangle, circle or custom.");
+  if (config.cropShape === "custom" && !validCustomCrop(config.customCrop)) throw new Error("Custom crop must be a single non-crossing outline spanning 0 to 1 on both axes.");
   if (!config.elevationLabelPosition || typeof config.elevationLabelPosition !== "object") throw new Error("Elevation label position is required.");
   if (!config.textStyle || typeof config.textStyle !== "object") throw new Error("Text style is required.");
   if (!config.lineStyle || typeof config.lineStyle !== "object") throw new Error("Line style is required.");

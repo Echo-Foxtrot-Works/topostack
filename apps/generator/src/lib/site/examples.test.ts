@@ -16,7 +16,12 @@ describe("example projects", () => {
 
   it("ships a captured render, sharing card and importable project for each published example", () => {
     for (const example of EXAMPLES) {
-      for (const image of [`images/examples/${example.slug}.webp`, `images/examples/${example.slug}-800.webp`, exampleImage(example).url.slice(1)]) {
+      for (const image of [
+        `images/home/${example.slug}.webp`,
+        `images/examples/${example.slug}.webp`,
+        `images/examples/${example.slug}-800.webp`,
+        exampleImage(example).url.slice(1),
+      ]) {
         expect(existsSync(staticFile(image)), image).toBe(true);
       }
       const file = JSON.parse(readFileSync(staticFile(`examples/${example.slug}.json`), "utf8"));

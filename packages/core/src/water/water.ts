@@ -63,7 +63,7 @@ function ringCrossings(ring: Point2D[], y: number, into: number[]): void {
   }
 }
 
-function polygonCells(polygon: Polygon2D, grid: ElevationGrid, config: ProjectConfigV1): Int32Array {
+export function polygonCells(polygon: Polygon2D, grid: ElevationGrid, config: ProjectConfigV1): Int32Array {
   const result: number[] = [];
   const outer = ringBounds(polygon.outer);
   if (!(outer.minY <= outer.maxY)) return new Int32Array(0);

@@ -1,6 +1,6 @@
 import { ARTWORK_CATEGORIES, ENGRAVE, ENGRAVE_LINE, type MarkerClearance, clearLineData, markerClearance, markingGroups, pathData, escapeXml, svgDocument } from "./svg-primitives.js";
 import { flatArtworkMarkings, markingClearances } from "../pipeline/marking-clip.js";
-import { cropRadiusMm } from "../primitives/crop.js";
+import { cropBoundary, cropRadiusMm } from "../primitives/crop.js";
 import { formatNumber as format } from "../primitives/format.js";
 import { openContourPath } from "../pipeline/contours.js";
 import { waterPatternStrokes } from "../water/water-pattern.js";
@@ -33,6 +33,7 @@ function engravingWaterPatternPaths(ir: GeometryIRV1, config: ProjectConfigV1, c
 
 function engravingBorder(config: ProjectConfigV1): string {
   if (!config.showEngravingBorder) return "";
+  if (config.cropShape === "custom") return `<path id="engraving-border" d="${pathData(cropBoundary(config), 0, 0, true)}" ${ENGRAVE_LINE}/>`;
   if (config.cropShape === "circle") return `<circle id="engraving-border" cx="0" cy="0" r="${format(cropRadiusMm(config))}" ${ENGRAVE_LINE}/>`;
   return `<rect id="engraving-border" x="${format(-config.widthMm / 2)}" y="${format(-config.heightMm / 2)}" width="${format(config.widthMm)}" height="${format(config.heightMm)}" ${ENGRAVE_LINE}/>`;
 }

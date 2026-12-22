@@ -113,13 +113,28 @@ export async function upsampledFromAncestors(archive: Pick<TerrainArchive, "getZ
   });
 }
 
+/** An ocean grid at least this fine resolves the shore itself, so it may correct low base terrain. */
+const FINE_OCEAN_GRID_M = 50;
+/** Base terrain up to this height may be shallow water the composite interpolated to just above sea level. */
+const FINE_OCEAN_BASE_MAX_M = 2;
 /**
- * True for a base pixel an ocean grid may replace: both the grid and the base
- * terrain put it below sea level. Land, lakes above sea level and the coast the
- * base terrain already draws are never moved by a coarse ocean grid.
+ * A fine grid is read for tiles with ground this low, though it replaces only
+ * lower ground here: the base composite can stand well above the sea across a
+ * whole tile. At Ketchikan its lowest point in 600 m of fjord reaches 26 m.
  */
-function oceanPixel(source: number, base: number): boolean {
-  return source < 0 && base <= 0;
+const FINE_OCEAN_TILE_MAX_M = 50;
+
+/**
+ * The highest base elevation an ocean grid may replace with a depth. A coarse
+ * grid needs the base terrain at or below sea level too, so it never moves the
+ * coast. A fine grid holds surveyed water, and the base composite puts a sixth
+ * of upper Tampa Bay at 0-2 m; deferring to it there leaves blocky holes. Land a
+ * fine grid sinks by mistake is raised again by `fitTerrainToCoastline`. Depths
+ * over higher base terrain are returned as `heldDepths`, for the map's sea
+ * outline to decide.
+ */
+function oceanBaseLimit(source: TerrainSource): number {
+  return source.nativeResolutionM <= FINE_OCEAN_GRID_M ? FINE_OCEAN_BASE_MAX_M : 0;
 }
 
 /** Overlay only valid bare-earth samples, atomically per archive, before resampling. */
@@ -129,16 +144,20 @@ export async function applyPreferredTerrain(apiBase: string, bounds: GeoBounds, 
   const imagerySources: string[] = [];
   const owners = tiles.map(() => new Uint16Array(256 * 256));
   const selectedSources: TerrainSource[] = [];
+  // Per source, the depths found over base terrain above the limit, one array per tile.
+  const heldDepths: Array<{ source: TerrainSource; tiles: Array<Float32Array | undefined> }> = [];
   const attempts: Array<{ id: string; name: string; status: "selected" | "no-coverage" | "unavailable" }> = [];
   const failures: Array<{ source: TerrainSource; tiles: TerrainTile[] }> = [];
   for (const source of rankTerrainSources(sources)) {
     signal?.throwIfAborted();
     const [west, south, east, north] = source.bounds;
     const ocean = source.kind === "bathymetry-grid";
+    const baseLimit = oceanBaseLimit(source);
+    const tileLimit = baseLimit > 0 ? FINE_OCEAN_TILE_MAX_M : baseLimit;
+    const reaches = (tile: TerrainTile, limit: number) => !ocean || tile.values.some((value) => value <= limit);
     // Zooms past the archive's deepest level are upsampled from its ancestors.
-    // Ocean grids skip tiles whose base terrain never reaches sea level.
-    const selected = tiles.filter((tile) => tile.z >= source.minZoom && owners[tiles.indexOf(tile)]!.some((owner) => owner === 0) &&
-      (!ocean || tile.values.some((value) => value <= 0)));
+    // Ocean grids skip tiles whose base terrain is all too high to be sea.
+    const selected = tiles.filter((tile) => tile.z >= source.minZoom && owners[tiles.indexOf(tile)]!.some((owner) => owner === 0) && reaches(tile, tileLimit));
     if (!selected.length || bounds.east <= west || bounds.west >= east || bounds.north <= south || bounds.south >= north) continue;
     try {
       const archive = createArchive(`${apiBase}/v1/terrain-sources/${source.id}.pmtiles`, signal);
@@ -160,20 +179,28 @@ export async function applyPreferredTerrain(apiBase: string, bounds: GeoBounds, 
       ]);
       const preferred = selected.map((tile) => tile.z <= source.maxZoom ? direct[native.indexOf(tile)] : upsampled[finer.indexOf(tile)]);
       signal?.throwIfAborted();
-      let applied = false;
+      let applied = false, holds = false;
+      const held: Array<Float32Array | undefined> = tiles.map(() => undefined);
       const ownerId = selectedSources.length + 1;
       selected.forEach((tile, index) => {
         const values = preferred[index];
         if (!values) return;
-        const ownership = owners[tiles.indexOf(tile)]!;
+        const tileIndex = tiles.indexOf(tile);
+        const ownership = owners[tileIndex]!;
         for (let i = 0; i < values.length; i += 1) {
-          if (ownership[i] === 0 && Number.isFinite(values[i]) && (!ocean || oceanPixel(values[i]!, tile.values[i]!))) {
+          if (ownership[i] !== 0 || !Number.isFinite(values[i]) || (ocean && values[i]! >= 0)) continue;
+          if (!ocean || tile.values[i]! <= baseLimit) {
             tile.values[i] = values[i]!; ownership[i] = ownerId; applied = true;
+          } else if (baseLimit > 0) {
+            (held[tileIndex] ??= new Float32Array(values.length).fill(Number.NaN))[i] = values[i]!; holds = true;
           }
         }
       });
-      attempts.push({ id: source.id, name: source.name, status: applied ? "selected" : "no-coverage" });
-      if (applied) {
+      if (holds) heldDepths.push({ source, tiles: held });
+      // Held depths count as a contribution: the credit must be in place before the map decides.
+      const contributes = applied || holds;
+      attempts.push({ id: source.id, name: source.name, status: contributes ? "selected" : "no-coverage" });
+      if (contributes) {
         selectedSources.push(source);
         datasetVersions.push(source.id);
         attribution.push({ name: source.name, url: source.url, license: source.license });
@@ -181,11 +208,12 @@ export async function applyPreferredTerrain(apiBase: string, bounds: GeoBounds, 
       }
     } catch (error) {
       if (signal?.aborted) throw error;
-      failures.push({ source, tiles: selected });
+      // Low-lying land far from the sea is read too, and loses nothing when a sea grid is down.
+      failures.push({ source, tiles: selected.filter((tile) => reaches(tile, baseLimit)) });
       attempts.push({ id: source.id, name: source.name, status: "unavailable" });
     }
   }
   // Decide only after every ranked source had its chance to fill the gaps.
   const unavailable = failures.some((failure) => failureFellBackToBase(bounds, failure.source.bounds, tiles, owners, failure.tiles));
-  return { datasetVersions, attribution, imagerySources, unavailable, owners, selectedSources, attempts };
+  return { datasetVersions, attribution, imagerySources, unavailable, owners, selectedSources, heldDepths, attempts };
 }

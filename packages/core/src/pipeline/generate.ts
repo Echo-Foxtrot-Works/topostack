@@ -4,6 +4,7 @@ import { groundWidthMFor, horizontalScaleFor } from "./stack-plan.js";
 import { aviationFeatures, aviationRequested } from "./aviation.js";
 import { assertGeographicBounds, validateProject } from "./validate.js";
 import { projectFingerprint } from "./fingerprint.js";
+import { applySeaDepths } from "../water/sea-depths.js";
 import { smoothLakeShorelines } from "../water/lake-shoreline.js";
 import { cropBoundary as boundary } from "../primitives/crop.js";
 import { selectElevationLabels } from "../annotate/label-placement.js";
@@ -210,7 +211,7 @@ function* generationSteps(config: ProjectConfigV1, source: SourceBundleV1, optio
   const cached = session?.terrain?.input === input && session.terrain.key === key ? session.terrain : undefined;
   // Drop the previous map before allocating another large grid and contour stack.
   if (session && !cached) { session.terrain = undefined; session.airspace = undefined; }
-  source = cached?.source ?? smoothLakeShorelines(source, config);
+  source = cached?.source ?? applySeaDepths(smoothLakeShorelines(source, config), config);
   const grid = cached?.grid ?? measuredElevationGrid(source.elevation);
   const flatEngraving = config.outputMode === "engraving";
   const context: GenerationContext = {
@@ -352,8 +353,8 @@ function* generationSteps(config: ProjectConfigV1, source: SourceBundleV1, optio
     verticalExaggeration: ladder.stack.verticalExaggeration,
     horizontalScale: horizontalScaleFor(config.widthMm, source.bounds),
     // Started at sea level, nothing below it is shown, whatever the sea sheet sits at.
-    minElevationM: ladder.seaLevelStart ? SEA_LEVEL_M : realElevation(config.cropShape === "circle" ? Math.max(visibleMin, ladderBase) : modelGrid.min, ladder.seaFitScale),
-    maxElevationM: config.cropShape === "circle" ? Math.max(visibleMax, ladderBase) : modelGrid.max,
+    minElevationM: ladder.seaLevelStart ? SEA_LEVEL_M : realElevation(config.cropShape !== "rectangle" ? Math.max(visibleMin, ladderBase) : modelGrid.min, ladder.seaFitScale),
+    maxElevationM: config.cropShape !== "rectangle" ? Math.max(visibleMax, ladderBase) : modelGrid.max,
     landReliefM: landMax - landMin,
     waterDepthBelowLandM: ladder.depthBelowLandM,
     layers,

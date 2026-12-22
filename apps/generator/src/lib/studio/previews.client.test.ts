@@ -63,8 +63,9 @@ describe("preview resource cleanup", () => {
   let component: ReturnType<typeof mount> | undefined;
   beforeAll(() => {
     Object.defineProperty(globalThis, "ResizeObserver", { configurable: true, value: class { constructor(callback: ResizeObserverCallback) { resizeCallbacks.push(callback); } observe() {} disconnect() {} unobserve() {} } });
-    // jsdom has no 2D canvas; the wood texture only needs drawing calls to exist.
-    const context = new Proxy({}, { get: (_target, key) => key === "createLinearGradient" ? () => ({ addColorStop() {} }) : () => undefined, set: () => true });
+    // jsdom has no 2D canvas; the wood textures only need drawing calls to exist.
+    const stubs: Record<PropertyKey, unknown> = { createLinearGradient: () => ({ addColorStop() {} }), createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4) }) };
+    const context = new Proxy({}, { get: (_target, key) => stubs[key] ?? (() => undefined), set: () => true });
     Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { configurable: true, value: () => context });
   });
   afterEach(async () => { if (component) await unmount(component); component = undefined; three.renderers.length = 0; maplibre.maps.length = 0; resizeCallbacks.length = 0; vi.unstubAllGlobals(); });

@@ -50,7 +50,7 @@ function showDesign(input: PreviewInput): void {
   place.textContent = project.location.label;
   stats.replaceChildren();
   stat("Output", project.outputMode === "engraving" ? "Flat engraving" : "Layered stack");
-  stat("Size", `${project.widthMm} × ${project.heightMm} mm${project.cropShape === "circle" ? ", circle" : ""}`);
+  stat("Size", `${project.widthMm} × ${project.heightMm} mm${project.cropShape === "rectangle" ? "" : ", " + project.cropShape}`);
   if (project.outputMode !== "engraving") stat("Material", `${project.materialThicknessMm} mm sheets`);
   if (input.estimatedSheets !== undefined && project.outputMode !== "engraving") stat("Planned", `about ${input.estimatedSheets} sheets`);
   attribution.textContent = input.attribution ?? "Terrain: Mapzen Terrain Tiles · Map data © OpenStreetMap contributors";

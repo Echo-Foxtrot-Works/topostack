@@ -1,10 +1,10 @@
 # Website and README visuals
 
-The [airspace website visuals](airspace-example/README.md) include the conceptual homepage SVG, a real Denver FAA preview and its importable capture project.
+The [airspace website visuals](airspace-example/README.md) include the homepage model, the studio preview and their shared Denver project.
 
 The [Walden Pond announcement example](walden-example/README.md) includes reviewed chart screenshots, a generated terrain preview, source credits, and an importable project.
 
-- `workflows.svg` reuses the homepage's layered-relief and flat-engraving diagrams, with styles embedded for GitHub.
+- `workflows.svg` shows the layered-relief and flat-engraving workflows, with styles embedded for GitHub.
 - `studio-crater-lake.png` is a direct 1280 × 900 studio screenshot of freshly generated Crater Lake terrain using USGS lake-floor survey data. The script copies it to `apps/generator/static/images/studio-crater-lake.png` for the homepage and example page.
 - `apps/generator/static/images/social-crater-lake.png` is a 1200 × 630 sharing card composed around an unaltered screenshot of the same app-rendered model. Open Graph and Twitter metadata use this card.
 - `topostack-stack.webp` is the README's animated preview: `atomm/assets/topostack-cover-loop-v9.mp4` (the studio's native 3D render of the Crater Lake stack, see `atomm/media-provenance.json`) cropped to the model, scaled to 800 px and re-encoded at 12 fps by `node scripts/dev/make-readme-media.mjs`. Rerun it after the cover loop is recaptured.
@@ -29,7 +29,27 @@ Set `TOPOSTACK_APP_URL` if the frontend uses a different origin. The script requ
 
 The captured project is 406.4 × 270.933 mm with 3.175 mm material, requested 4× terrain exaggeration, 1.75× water-depth exaggeration, and Fit lake depth enabled. Layer limits can reduce the applied terrain scale. Attribution and coverage warnings remain visible in the studio screenshot.
 
-Regenerate after changes to the UI, theme, survey data, or `TerrainIllustration.svelte`; visually inspect both PNGs before committing. No AI-generated terrain is used.
+Regenerate after changes to the UI, theme or survey data. Visually inspect both PNGs before committing.
+
+## Homepage models
+
+The homepage uses transparent WebPs in `apps/generator/static/images/home`.
+The [Crater Lake render settings](../seo-operations.md#first-project-paths-and-related-content)
+also apply to the painted close-up. The second close-up uses the fitted
+insert and ledge generated with 0.12 mm clearance. The insert is raised to
+show the opening around Wizard Island.
+
+For each published project, load `static/examples/<slug>.json` through
+`parseProject`, generate fresh terrain in the studio and extrude the resulting
+cut polygons at the project's material thickness. Render the model in Blender
+with birch faces and dark edges. Save a 760 × 532 transparent WebP as
+`images/home/<slug>.webp`. Keep these views separate from the studio captures
+in `images/examples`. The homepage reads its labels from the example registry.
+
+The two Mount Fuji diagrams add a location pin and separate groups of sheets
+to highlight layer 10. The Lake Tahoe diagram lifts a selection of contours
+above the lake bed. These are explanatory overlays. The exported cut geometry
+comes from the studio.
 
 ## Atomm Tips pictures
 

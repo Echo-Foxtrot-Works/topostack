@@ -1,5 +1,6 @@
 import { pageSecurityPolicy } from "../scripts/lib/static-headers.mjs";
 import { expect, test } from "@playwright/test";
+import { EXAMPLES } from "../apps/generator/src/lib/site/examples";
 import { NO_STORAGE } from "./studio-panels";
 import { readFileSync } from "node:fs";
 
@@ -16,6 +17,60 @@ test("homepage explains the product without JavaScript", async ({ browser, baseU
   }
   await page.getByText("View data sources and credits").click();
   await expect(page.getByRole("link", { name: "OpenStreetMap contributors" })).toBeVisible();
+  await context.close();
+});
+
+test("the Crater Lake views load on demand and work without JavaScript", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 375, height: 812 } });
+  const page = await context.newPage();
+  const angles: string[] = [];
+  page.on("response", (response) => {
+    const path = new URL(response.url()).pathname;
+    if (/\/(layers|above)-view\.webp$/.test(path) && response.ok()) angles.push(path);
+  });
+  await page.goto("/");
+  const model = page.getByRole("img", { name: /Crater Lake in 26 layers/ });
+  const views = page.getByRole("group", { name: "Crater Lake model view" });
+  await expect(model).toBeVisible();
+  await expect(views.getByRole("radio", { name: "3D" })).toBeChecked();
+  expect(angles).toEqual([]);
+  for (const [name, image] of [["Layers", "layers"], ["Top", "above"]]) {
+    const option = views.getByRole("radio", { name, exact: true });
+    await option.click();
+    await expect(option).toBeChecked();
+    await expect.poll(() => angles).toContain(`/images/home/${image}-view.webp`);
+    await expect(model).toHaveCSS("opacity", "0");
+  }
+  await views.getByRole("radio", { name: "3D" }).click();
+  await expect(model).toHaveCSS("opacity", "1");
+  await expect(page.locator("#first-project img")).toHaveCount(3);
+  await context.close();
+});
+
+test("the homepage links every 3D example and loads the fabrication models without JavaScript", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 375, height: 812 } });
+  const page = await context.newPage();
+  const loaded = new Set<string>();
+  page.on("response", (response) => {
+    if (response.ok() && response.headers()["content-type"]?.includes("image/webp")) loaded.add(new URL(response.url()).pathname);
+  });
+  await page.goto("/");
+  const gallery = page.locator("#examples");
+  for (const { slug, place } of EXAMPLES) {
+    const link = gallery.getByRole("link", { name: place });
+    expect(new URL(await link.getAttribute("href") ?? "", baseURL).pathname).toBe(`/examples/${slug}`);
+    expect(new URL(await link.locator("img").getAttribute("src") ?? "", baseURL).pathname).toBe(`/images/home/${slug}.webp`);
+  }
+  const models = page.locator("main section:not(.hero, #first-project) img[src*='/images/home/']");
+  await expect(models).toHaveCount(EXAMPLES.length + 6);
+  for (const image of await models.all()) {
+    await expect(image).toHaveAttribute("loading", "lazy");
+    await image.scrollIntoViewIfNeeded();
+    const src = new URL(await image.getAttribute("src") ?? "", baseURL).pathname;
+    await expect.poll(() => loaded.has(src), { message: src }).toBe(true);
+  }
+  await gallery.getByText("See Crater Lake in the studio").click();
+  await expect(gallery.getByRole("img", { name: /TopoStack studio/ })).toBeVisible();
   await context.close();
 });
 
@@ -111,7 +166,7 @@ test("mobile readers can navigate guides, examples and the studio with correct m
   await page.getByText("Browse guides", { exact: true }).click();
   await page.getByRole("navigation", { name: "Guides menu" }).getByRole("link", { name: "Crater Lake example", exact: true }).click();
   await expect(page).toHaveTitle("Crater Lake Topographic Map: A Terrain Project | TopoStack");
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Get started");
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Examples");
   await expect(page.getByRole("navigation", { name: "Previous and next guides" }).getByRole("link", { name: /Next\s*Layered map guide/ })).toBeVisible();
   await expect(page.locator("article img")).toBeVisible();
   await page.getByRole("link", { name: "Open Crater Lake in the studio", exact: true }).click();
@@ -158,6 +213,21 @@ test("lake depth pages list surveyed lakes without JavaScript and link into the 
   await context.close();
 });
 
+test("the lake directory leads to a full depth preview without JavaScript", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 375, height: 812 } });
+  const page = await context.newPage();
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Explore TopoStack" }).getByRole("link", { name: "Lake maps" }).click();
+  await page.getByRole("link", { name: /^Lake Okeechobee depth map/ }).click();
+  await expect(page).toHaveTitle("Lake Okeechobee Depth Map, Florida | TopoStack");
+  await expect(page.getByText("Lake Okeechobee averages 9 ft (2.7 m) deep.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "South Florida Water Management District", exact: true }).first()).toHaveAttribute("href", "https://www.sfwmd.gov/our-work/lake-okeechobee");
+  await expect(page.getByRole("img", { name: /Full-size depth map of Lake Okeechobee/ })).toBeVisible();
+  await expect(page.locator("figcaption").first()).toContainText("Hatching marks modeled depths");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /lake-okeechobee.*jpg$/);
+  await context.close();
+});
+
 test("the region index and the lake search both lead to a lake's own page", async ({ page }) => {
   await page.goto("/lakes");
   await page.getByRole("link", { name: "Mille Lacs", exact: true }).first().click();
@@ -174,9 +244,9 @@ test("the region index and the lake search both lead to a lake's own page", asyn
 
 test("the example gallery leads to an example with its render, sharing card and importable project", async ({ page, request }) => {
   await page.goto("/examples");
-  await expect(page).toHaveTitle("Topographic Map Examples: Laser-Cut Terrain Projects | TopoStack");
+  await expect(page).toHaveTitle("Laser-Cut Topographic Map Examples | TopoStack");
   await page.getByRole("link", { name: /Mount Fuji/ }).first().click();
-  await expect(page).toHaveTitle("Mount Fuji Topographic Map: A Laser-Cut Project | TopoStack");
+  await expect(page).toHaveTitle("Mount Fuji Topographic Map for Laser Cutting | TopoStack");
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://topostack.app/images/examples/mount-fuji-card.jpg");
   await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "article");
   await expect(page.locator("article picture img")).toBeVisible();

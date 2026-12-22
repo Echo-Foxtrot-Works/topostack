@@ -5,6 +5,7 @@
 </script>
 
 <Article title="Create a topographic map SVG for laser engraving" intro="Draw a landscape with contour lines on one surface. TopoStack's flat engraving workflow exports one SVG at your chosen physical size, with optional roads, trails, water and labels.">
+  <p><a href={`${base}/studio?starter=engraving`}>Try a 150 × 100 mm Crater Lake engraving</a>. Generate the terrain, inspect the lines around the rim and download the SVG. For a personal route, <a href={`${base}/guides/custom-data`}>add a GPS track or markers</a> before exporting.</p>
   <h2>What you need</h2>
   <p>A browser with an internet connection, a surface to engrave, and laser software that can import SVG files. TopoStack is free to use and needs no account. It prepares artwork; you choose the machine settings for your material.</p>
   <h2>1. Choose flat engraving and set the size</h2>
@@ -24,6 +25,7 @@
     <li>Import the SVG into your laser software and confirm its physical dimensions and engraving operation.</li>
   </ol>
   <p>The primary file ends in <strong>-engraving.svg</strong>. It contains one blue (<code>#2366FF</code>) <strong>ENGRAVE</strong> group with named detail groups, and no CUT or SCORE groups. The complete project adds a project file with your settings, a README and <strong>ATTRIBUTION.txt</strong>.</p>
+  <p>For the import settings, see the <a href={`${base}/guides/lightburn`}>LightBurn</a> and <a href={`${base}/guides/xtool-studio`}>xTool Studio</a> guides.</p>
   <h2>Check before you engrave</h2>
   <p class="note">A successful SVG export prepares artwork, not machine settings. Verify the scale and the engraving operation, and make a small test on your material before engraving the full piece.</p>
   <h2>Common questions</h2>

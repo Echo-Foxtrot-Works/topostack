@@ -2,6 +2,7 @@ import { AIRSPACE_STACK_FORMS, GOLF_STYLES, golfDetailDefaults, AIRSPACE_STACK_L
 import { fnv1aHex, stableStringify } from "../primitives/hash.js";
 import { DEFAULT_AIRSPACE_STACK } from "../pipeline/airspace-settings.js";
 import { boundsAround, boundsForProject, coverBounds, isMercatorBounds, MERCATOR_MAX_LATITUDE, wrapLongitude, zoomForBounds } from "./bounds.js";
+import { validCustomCrop } from "../primitives/custom-crop.js";
 import { parseProject } from "./parse.js";
 
 /**
@@ -102,6 +103,7 @@ export interface ProjectRequestSettings {
   widthMm?: number;
   heightMm?: number;
   shape?: CropShape;
+  customCrop?: ProjectConfigV1["customCrop"];
   units?: UnitSystem;
   /** `layered` cuts a stack of sheets; `flat` engraves contour lines on one sheet. */
   output?: "layered" | "flat";
@@ -179,7 +181,7 @@ const DETAIL_FIELDS: Record<keyof ProjectRequestDetails, keyof ProjectConfigV1> 
   scaleBar: "showScaleBar",
 };
 
-const SETTINGS_KEYS = ["placeLabel", "name", "widthMm", "heightMm", "shape", "units", "output", "materialThicknessMm", "verticalExaggeration", "contourCount", "seaDepthLayers", "details", "aviation", "airspaceStack", "paintTemplates", "publicLands", "golf", "title", "laser", "markers"] as const;
+const SETTINGS_KEYS = ["placeLabel", "name", "widthMm", "heightMm", "shape", "customCrop", "units", "output", "materialThicknessMm", "verticalExaggeration", "contourCount", "seaDepthLayers", "details", "aviation", "airspaceStack", "paintTemplates", "publicLands", "golf", "title", "laser", "markers"] as const;
 const DEFAULT_PLACE_LABEL = "Custom coordinates";
 const DEFAULT_NAME = "Terrain model";
 
@@ -405,7 +407,11 @@ function settingsValue(record: Record<string, unknown>, issues: Issues): Project
   if (record.name !== undefined) settings.name = text(record.name, "name", limits.nameLength, issues);
   if (record.widthMm !== undefined) settings.widthMm = numberIn(record.widthMm, "widthMm", limits.sizeMm, issues);
   if (record.heightMm !== undefined) settings.heightMm = numberIn(record.heightMm, "heightMm", limits.sizeMm, issues);
-  if (record.shape !== undefined) settings.shape = oneOf(record.shape, "shape", ["rectangle", "circle"] as const, issues);
+  if (record.shape !== undefined) settings.shape = oneOf(record.shape, "shape", ["rectangle", "circle", "custom"] as const, issues);
+  if (settings.shape === "custom") {
+    if (validCustomCrop(record.customCrop)) settings.customCrop = record.customCrop.map(({ x, y }) => ({ x, y }));
+    else issues.add("customCrop", "Provide a simple outline spanning 0 to 1 on both axes.");
+  } else if (record.customCrop !== undefined) issues.add("customCrop", "Choose the custom shape to supply an outline.");
   if (record.units !== undefined) settings.units = oneOf(record.units, "units", ["metric", "imperial"] as const, issues);
   if (record.output !== undefined) settings.output = oneOf(record.output, "output", ["layered", "flat"] as const, issues);
   if (record.materialThicknessMm !== undefined) settings.materialThicknessMm = numberIn(record.materialThicknessMm, "materialThicknessMm", limits.materialThicknessMm, issues);
@@ -487,7 +493,10 @@ export function requestPatch(project: ProjectConfigV1, change: ProjectRequestSet
     };
   }
   if (change.name) patch.name = change.name;
-  if (change.shape) patch.cropShape = change.shape;
+  if (change.shape) {
+    patch.cropShape = change.shape;
+    if (change.shape === "custom" || project.customCrop) patch.customCrop = change.customCrop;
+  }
   if (change.units) patch.units = change.units;
   if (change.output) patch.outputMode = change.output === "flat" ? "engraving" : "stack";
   if (change.materialThicknessMm !== undefined) patch.materialThicknessMm = change.materialThicknessMm;
@@ -588,6 +597,7 @@ export function describeProject(project: ProjectConfigV1): ProjectRequestV1 {
     widthMm: project.widthMm,
     heightMm: project.heightMm,
     shape: project.cropShape,
+    ...(project.cropShape === "custom" ? { customCrop: project.customCrop } : {}),
     units: project.units,
     output: project.outputMode === "engraving" ? "flat" : "layered",
     materialThicknessMm: project.materialThicknessMm,

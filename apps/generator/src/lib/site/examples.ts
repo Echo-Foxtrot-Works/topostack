@@ -208,8 +208,8 @@ export function exampleProject<T extends Record<string, unknown>>(template: T, e
 
 export function exampleMeta(example: ExampleConfig): { title: string; description: string } {
   return {
-    title: `${example.keywords.replace(/\b\w/g, (letter) => letter.toUpperCase())}: A Laser-Cut Project | TopoStack`,
-    description: `Make a layered ${example.place} map from real elevation data. See the finished render and the settings used, then open the project in TopoStack.`,
+    title: `${example.keywords.replace(/\b\w/g, (letter) => letter.toUpperCase())} for Laser Cutting | TopoStack`,
+    description: `Make a ${example.shape === "circle" ? "round" : "layered"} ${example.place} map at ${Math.round(example.widthMm)} mm wide. See the relief, layer count and settings, then download the project or open it in the studio.`,
   };
 }
 
@@ -222,6 +222,7 @@ export function examplePageSeo(example: ExampleConfig): PageSeo {
     canonical: SITE_ORIGIN + path,
     registered: true,
     image: exampleImage(example),
+    primaryImage: `/images/examples/${example.slug}.webp`,
     article: { headline: title.replace(/\s*\|\s*TopoStack$/, ""), published: example.published, updated: example.updated },
     breadcrumbs: [
       { name: "TopoStack", item: SITE_ORIGIN + "/" },

@@ -9,7 +9,20 @@
 </script>
 
 <Article title="Lake depth maps by region" intro={`TopoStack includes surveyed lake-floor data for ${total.toLocaleString("en-US")} lakes and basins. Pick a region, open a lake in the studio, and cut its depths as layers for a wooden lake map.`}>
-  <p>Most topographic map tools show a lake as a flat hole. With a surveyed lake, TopoStack builds the lake floor from published depth measurements, so each layer of a stacked map follows the real drop-offs, bays and deep holes. That is what makes a lake map recognizable to the people who fish, sail or live on it.</p>
+  <p><a href={`${base}/guides/lake-depth-data`}>Search the directory by lake name</a> or browse the regions below. For a first project, follow the <a href={`${base}/guides/custom-lake-depth-map`}>wooden lake map tutorial</a>.</p>
+
+  <h2>Preview a lake floor</h2>
+  <p>Compare these depth maps before opening the studio. Each uses its own contour interval and color scale. Hatching marks areas with modeled depths.</p>
+  <ul class="featured">
+    {#each data.featured as lake (lake.path)}
+      <li>
+        <a href={`${base}${lake.path}`}>
+          <img src={`${base}/images/lakes/${lake.file}`} width="76" height="76" loading="lazy" alt="" />
+          <span>{lake.name} depth map<span class="meta">{lake.place} · {lake.interval} m contours</span></span>
+        </a>
+      </li>
+    {/each}
+  </ul>
 
   <h2>Regions with surveyed lakes</h2>
   <ul class="regions">
@@ -30,6 +43,12 @@
 </Article>
 
 <style>
+  .featured { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 294px), 1fr)); gap: 20px; }
+  .featured li { padding: 0; margin: 0; }
+  .featured a { display: flex; gap: 14px; align-items: center; text-decoration: none; line-height: 1.4; }
+  .featured a:hover { text-decoration: underline; }
+  .featured img { width: 76px; height: 76px; object-fit: cover; }
+  .featured .meta { display: block; margin-top: 4px; }
   .regions { list-style: none; padding: 0; display: grid; gap: 4px; }
   .regions li { padding-block: 12px; border-bottom: 1px solid var(--loidolt-border); }
   .regions h3 { margin: 0 0 4px; font-size: 20px; }

@@ -49,18 +49,19 @@ const CHANGELOG_PUBLISHED = "2026-09-21";
 
 export const PUBLIC_PAGES: Record<string, PageMeta> = {
   "/": {
-    title: "Free Topographic Map Generator for Laser Cutting | TopoStack",
-    description: "Create layered terrain maps and flat topographic engravings from real elevation data. Customize your design and export SVG files free in your browser.",
+    title: "Free Laser-Cut Topographic Map Maker | TopoStack",
+    description: "Turn real terrain into laser-cut maps. Preview layers in 3D or draw contours for engraving, then download SVG files for free. No account required.",
     label: "Home",
+    image: socialCard("home", "Crater Lake rendered in birch and blue layers beside the TopoStack laser map maker description."),
     published: "2026-08-19",
-    updated: "2026-10-10",
+    updated: "2026-12-22",
   },
   "/guides": {
     title: "Topographic Map Guides and Documentation | TopoStack",
-    description: "Guides for making layered and engraved topographic maps, building acrylic airspace, understanding terrain, lake-depth data and export files, troubleshooting, and TopoStack's sources, credits and privacy.",
+    description: "Learn to make laser-cut maps, engrave contour lines and model lake depths. Follow a project from terrain selection to SVG export and assembly.",
     label: "Guides",
     published: "2026-09-17",
-    updated: "2026-10-10",
+    updated: "2026-12-22",
     image: socialCard("guides", "TopoStack guides card with an assembled Crater Lake relief rendered in the studio."),
   },
   "/guides/laser-cut-topographic-map": {
@@ -68,12 +69,12 @@ export const PUBLIC_PAGES: Record<string, PageMeta> = {
     description: "Make a layered terrain map from real elevation data. Choose material thickness, preview your stack, and export SVG cut panels with an assembly guide.",
     label: "Layered map guide",
     published: "2026-09-15",
-    updated: "2026-09-18",
+    updated: "2026-12-22",
     image: socialCard("guides-laser-cut-topographic-map", "Laser-cut topographic map guide card with an exploded stack of Crater Lake layers rendered in the studio."),
   },
   "/guides/lightburn": {
     title: "Open Topographic Map Projects in LightBurn | TopoStack",
-    description: "Open each panel on its own LightBurn page with named cut, score and engraving layers. Find individual files for earlier versions and instructions for SVG import.",
+    description: "Open a TopoStack project in LightBurn with named cut, score and engraving layers. Check sizing and kerf, or import SVG files into older versions.",
     label: "LightBurn workflow",
     published: "2026-10-08",
     updated: "2026-11-23",
@@ -92,7 +93,7 @@ export const PUBLIC_PAGES: Record<string, PageMeta> = {
     description: "Create a flat contour map for laser engraving. Set contour density, add roads and water, and export a single SVG at your chosen physical size.",
     label: "Engraving guide",
     published: "2026-09-15",
-    updated: "2026-10-13",
+    updated: "2026-12-22",
     image: socialCard("guides-topographic-map-engraving", "Topographic map engraving guide card with a flat Crater Lake contour engraving in the studio."),
   },
   "/guides/split-large-maps": {
@@ -140,19 +141,19 @@ export const PUBLIC_PAGES: Record<string, PageMeta> = {
     description: "Make a layered wooden lake map from surveyed depth data. Find your lake, frame the shoreline, set depth layers, paint the water and export SVG files.",
     label: "Custom lake depth map",
     published: "2026-09-21",
-    updated: "2026-09-23",
+    updated: "2026-12-22",
     image: socialCard("guides-custom-lake-depth-map", "Custom lake depth map guide card with a layered Lake Tahoe relief showing the surveyed lake floor."),
   },
   "/lakes": {
-    title: "Lake Depth Maps for Laser Cutting: Surveyed Lakes by Region | TopoStack",
-    description: "Browse thousands of lakes with surveyed depth data in Minnesota, Ontario, Finland, Norway, Switzerland and the Great Lakes, and turn one into a layered wood lake map.",
+    title: "Lake Depth Maps by Region for Laser Cutting | TopoStack",
+    description: "Find surveyed lakes by region, explore depth maps and make a layered wood map. Browse by state, county or lake name, then export SVG files for your laser.",
     label: "Lake depth maps by region",
     published: "2026-09-21",
-    updated: "2026-09-21",
+    updated: "2026-12-22",
     image: socialCard("lakes", "Lake depth maps card with a Crater Lake relief whose lake floor is cut as layers."),
   },
   "/guides/how-lake-depths-work": {
-    title: "How Lake Depths Work: Surveys, Predictions and Layers | TopoStack",
+    title: "How Lake Surveys and Estimates Become Map Layers | TopoStack",
     description: "Learn how TopoStack combines lake surveys, shoreline terrain and depth estimates, handles missing data, and turns lake floors into cut layers.",
     label: "How lake depths work",
     published: "2026-09-16",
@@ -184,7 +185,7 @@ export const PUBLIC_PAGES: Record<string, PageMeta> = {
     image: socialCard("guides-custom-data", "Custom data card with a traced lake depth chart beside its generated lake bed in the studio."),
   },
   "/guides/custom-markers-and-paths": {
-    title: "Add Custom Markers and Trails to a Topographic Map | TopoStack",
+    title: "Add Markers and Trails to a Topographic Map | TopoStack",
     description: "Engrave your own summit markers, hiking routes and boundaries on a topographic map. Import a GPX, KML or GeoJSON file, or enter coordinates.",
     label: "Custom markers and paths",
     published: "2026-09-17",
@@ -192,7 +193,7 @@ export const PUBLIC_PAGES: Record<string, PageMeta> = {
     image: socialCard("guides-custom-markers-and-paths", "Custom markers and paths card with the studio's marker settings beside a Crater Lake relief."),
   },
   "/guides/custom-graphics": {
-    title: "Add a Logo or Graphic to a Laser-Cut Topographic Map | TopoStack",
+    title: "Add a Logo or SVG Graphic to a Laser-Cut Map | TopoStack",
     description: "Upload an SVG logo or badge, place and rotate it on your topographic map, and engrave it, score its outline or cut it out of the layer.",
     label: "Custom graphics",
     published: "2026-09-23",
@@ -248,7 +249,7 @@ export const PUBLIC_PAGES: Record<string, PageMeta> = {
     image: socialCard("guides-browser-agents", "Browser agents guide card with the TopoStack studio's controls beside a Crater Lake relief."),
   },
   "/guides/mcp-server": {
-    title: "MCP Server Reference: Tools, Resources and Limits | TopoStack",
+    title: "MCP Server Tools, Resources and Limits | TopoStack",
     description: "The tools, resources and prompts of TopoStack's remote MCP server, the in-chat preview app, protocol behavior, error codes and rate limits.",
     label: "MCP server reference",
     published: "2026-09-25",
@@ -280,16 +281,16 @@ export const PUBLIC_PAGES: Record<string, PageMeta> = {
     image: socialCard("guides-troubleshooting", "Troubleshooting card with studio notices shown above a Crater Lake relief."),
   },
   "/examples": {
-    title: "Topographic Map Examples: Laser-Cut Terrain Projects | TopoStack",
-    description: "Layered topographic map projects of the Grand Canyon, Yosemite, Mount Rainier, Mount Fuji and more, with renders, settings and projects that open in the studio.",
+    title: "Laser-Cut Topographic Map Examples | TopoStack",
+    description: "Explore laser-cut maps of the Grand Canyon, Mount Fuji and more. See each 3D preview, check layer counts and open the project in the free studio.",
     label: "Examples",
     published: "2026-09-21",
-    updated: "2026-09-21",
+    updated: "2026-12-22",
     image: socialCard("examples", "Topographic map examples card with layered reliefs of Mount Fuji, Yosemite Valley and Mount Rainier."),
   },
   "/examples/crater-lake": {
     title: "Crater Lake Topographic Map: A Terrain Project | TopoStack",
-    description: "Explore the Crater Lake terrain preview in TopoStack, follow the project setup, and learn how to generate fresh terrain for layered or engraved SVG exports.",
+    description: "Recreate a 24-layer Crater Lake relief with surveyed depths. See the dimensions, sheet thickness and depth settings, then generate your own SVG files.",
     label: "Crater Lake example",
     published: "2026-09-15",
     updated: "2026-09-25",
@@ -353,6 +354,8 @@ export interface PageSeo {
   /** Registered in PUBLIC_PAGES, so eligible for indexing, the sitemap and breadcrumbs. */
   registered: boolean;
   image: SocialImage;
+  /** A representative on-page image, separate from the social card. */
+  primaryImage?: string;
   article?: { headline: string; published: string; updated: string };
   breadcrumbs: { name: string; item: string }[];
   /** A lake page's subject: schema.org LakeBodyOfWater with its survey box ("south west north east"). */
@@ -364,9 +367,10 @@ export function pageSeo(path: string): PageSeo | undefined {
   const meta = registered ?? (path === "/studio" ? STUDIO_META : undefined);
   if (!meta) return undefined;
   const canonical = SITE_ORIGIN + path;
+  const parent = path.startsWith("/examples/") ? "/examples" : path.startsWith("/guides/") ? DOCS_HOME : undefined;
   const breadcrumbs = registered && path !== "/" ? [
     { name: "TopoStack", item: SITE_ORIGIN + "/" },
-    ...(path === DOCS_HOME ? [] : [{ name: PUBLIC_PAGES[DOCS_HOME]!.label, item: SITE_ORIGIN + DOCS_HOME }]),
+    ...(parent ? [{ name: PUBLIC_PAGES[parent]!.label, item: SITE_ORIGIN + parent }] : []),
     { name: registered.label, item: canonical },
   ] : [];
   return {
@@ -375,6 +379,7 @@ export function pageSeo(path: string): PageSeo | undefined {
     canonical,
     registered: Boolean(registered),
     image: socialImage(path),
+    ...(path === "/" ? { primaryImage: "/images/home/relief-view.webp" } : {}),
     // Only pages with recorded dates claim article metadata, so a new page cannot
     // advertise a publication date before one is written down for it.
     ...(registered && isArticlePage(path) ? { article: { headline: headline(registered.title), published: registered.published, updated: registered.updated } } : {}),

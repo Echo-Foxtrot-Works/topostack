@@ -9,7 +9,7 @@
   "panelMake": "加工",
   "lakeNumber": "湖 {number}",
   "summarySetup": "{mode, select, stack {積層レリーフ} other {平面彫刻}} · {place}",
-  "summaryPlace": "{shape, select, circle {円形} other {長方形}} · {width} × {height} {unit, select, in {in} other {mm}}",
+  "summaryPlace": "{shape} · {width} × {height} {unit, select, in {in} other {mm}}",
   "summaryTerrainStack": "{count, plural, other {# 層}} · 素材 {thickness} {unit, select, in {in} other {mm}}",
   "summaryTerrainContours": "{count, plural, other {等高線 # 本}} · {interval} 本ごとに計曲線",
   "summaryTerrainContoursOff": "等高線オフ",

@@ -2,7 +2,7 @@ import { graphicOperationFor } from "../types.js";
 import { removeTinyRing } from "./contours.js";
 import { groundWidthMFor } from "./stack-plan.js";
 import polygonClipping, { type MultiPolygon } from "polygon-clipping";
-import { clipPolyline, normalizeMultiPolygon, pointInPreparedPolygons, pointInRing, type PreparedPolygons, preparePolygons, toMultiPolygon } from "../primitives/geometry2d.js";
+import { clipPolyline, close, normalizeMultiPolygon, ringFitsInsidePolygon, pointInPreparedPolygons, pointInRing, type PreparedPolygons, preparePolygons, toMultiPolygon } from "../primitives/geometry2d.js";
 import { labelGeometry } from "../annotate/labels.js";
 import { labelFootprint, placeElevationLabelStack, type CoordinatedElevationLabel } from "../annotate/label-placement.js";
 import { geoPointToMapPoint, longitudeInBounds, markerCenterForAnchor, markerPolygons } from "../annotate/markers.js";
@@ -31,20 +31,26 @@ interface AnnotationPlacer {
 const INSET_CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
 
 /** Whether a square `inset` either side of every point stays inside the crop, so a stroke that wide drawn through them is not cut off. */
-function insetFits(points: Point2D[], inset: number, clip: Point2D[]): boolean {
+function insetFits(points: Point2D[], inset: number, { clip, config }: GenerationContext): boolean {
+  // Endpoints can straddle a notch even if every vertex fits.
+  if (config.cropShape === "custom") return ringFitsInsidePolygon(points, { outer: clip, holes: [] }, inset);
   return points.every(({ x, y }) => INSET_CORNERS.every(([dx, dy]) => pointInRing({ x: x + dx * inset, y: y + dy * inset }, clip)));
 }
 
-export function annotationPlacer({ config, clip, warnings, flatEngraving }: GenerationContext, clips: LayerClip[]): AnnotationPlacer {
+export function labelBoxFits(context: GenerationContext, { left, right, top, bottom }: { left: number; right: number; top: number; bottom: number }): boolean {
+  return insetFits(close([{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }]), context.config.lineStyle.annotationMm / 2, context);
+}
+
+export function annotationPlacer(context: GenerationContext, clips: LayerClip[]): AnnotationPlacer {
+  const { config, warnings, flatEngraving } = context;
   const baseLayer = clips[0]!.layer;
   return {
-    // All crop boundaries are convex, so endpoint/label-box checks suffice.
     fits(markings, item) {
       const fits = markings.every((marking) => {
         const points = [...marking.points];
         // The text's own footprint, turned with it and including glyphs past their advance box.
         if (marking.label && marking.points[0]) points.push(...labelFootprint(marking.label, marking.points[0], marking.labelRotationRad ?? 0, marking.textStyle ?? DEFAULT_TEXT_STYLE, 0));
-        return insetFits(points, config.lineStyle.annotationMm / 2, clip);
+        return insetFits(points, config.lineStyle.annotationMm / 2, context);
       });
       if (!fits) warnings.push({ code: "LABEL_OMITTED", message: `${ANNOTATION_NAMES[item]} was omitted because it does not fit the material. Increase the output size or reduce the annotation size.`, messageKey: "annotationOmitted", params: { item } });
       return fits;
@@ -214,8 +220,9 @@ export function placeMarkers({ config, source, flatEngraving }: GenerationContex
 }
 
 /** Whether every point of a graphic keeps the annotation line inside the crop; warns naming it when not. */
-function graphicFits({ config, clip, warnings }: GenerationContext, polygons: Polygon2D[], placedIndex: number): boolean {
-  const fits = polygons.length > 0 && polygons.every(({ outer }) => insetFits(outer, config.lineStyle.annotationMm / 2, clip));
+function graphicFits(context: GenerationContext, polygons: Polygon2D[], placedIndex: number): boolean {
+  const { config, warnings } = context;
+  const fits = polygons.length > 0 && polygons.every(({ outer }) => insetFits(outer, config.lineStyle.annotationMm / 2, context));
   if (!fits && polygons.length) warnings.push({ code: "LABEL_OMITTED", message: `Graphic ${placedIndex + 1} was omitted because it does not fit the material. Make it smaller or move it inward.`, messageKey: "graphicOmitted", params: { number: placedIndex + 1 } });
   return fits;
 }

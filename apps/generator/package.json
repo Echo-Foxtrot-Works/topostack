@@ -1,6 +1,6 @@
 {
   "name": "@topostack/generator",
-  "version": "0.17.2",
+  "version": "0.18.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,7 +15,7 @@
   "dependencies": {
     "@loidolt/theme-styles": "^0.14.1",
     "@loidolt/theme-svelte": "^0.14.1",
-    "@lucide/svelte": "^1.90.0",
+    "@lucide/svelte": "^1.94.0",
     "@mapbox/vector-tile": "^3.0.0",
     "@topostack/core": "*",
     "@topostack/nest-wasm": "*",
@@ -31,15 +31,15 @@
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^4.0.1",
-    "@sveltejs/kit": "^3.5.2",
+    "@sveltejs/kit": "^3.5.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/d3-contour": "^3.0.6",
     "@types/three": "^0.187.0",
     "@webgpu/types": "^0.1.74",
-    "jsdom": "^31.2.0",
-    "svelte": "^5.60.2",
-    "svelte-check": "^4.7.9",
-    "vite": "^8.4.2",
+    "jsdom": "^31.3.0",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.1",
+    "vite": "^8.4.4",
     "vitest": "^4.1.0"
   }
 }

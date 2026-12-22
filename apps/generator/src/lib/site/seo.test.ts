@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { USAGE_LANDINGS } from "@topostack/data-contracts/usage";
+import { FEATURED_LAKES, featuredLakeCard } from "$lib/site/featured-lakes";
 import { LAKE_REGIONS, lakeRegionCard } from "$lib/site/lake-pages";
 import { DEFAULT_SOCIAL_IMAGE, PUBLIC_PAGES, headline, isArticlePage, pageSeo, socialImage } from "$lib/site/seo";
 
@@ -20,6 +21,13 @@ describe("public page metadata", () => {
     }
   });
 
+  it("keeps hubs at the root and both kinds of examples under Examples", () => {
+    for (const path of ["/examples", "/lakes", "/privacy", "/guides"]) {
+      expect(pageSeo(path)?.breadcrumbs.map(({ item }) => new URL(item).pathname)).toEqual(["/", path]);
+    }
+    expect(pageSeo("/examples/crater-lake")?.breadcrumbs.map(({ name }) => name)).toEqual(["TopoStack", "Examples", "Crater Lake example"]);
+  });
+
   it("gives every page a sharing card with declared dimensions", () => {
     for (const [path] of entries) {
       const image = socialImage(path);
@@ -28,7 +36,7 @@ describe("public page metadata", () => {
       expect(image.height, path).toBeGreaterThanOrEqual(630);
       expect(image.alt.length, path).toBeGreaterThan(20);
     }
-    expect(socialImage("/")).toBe(DEFAULT_SOCIAL_IMAGE);
+    expect(socialImage("/").url).toBe("/images/cards/home.jpg");
     expect(socialImage("/guides/split-large-maps")).not.toBe(DEFAULT_SOCIAL_IMAGE);
   });
 
@@ -65,6 +73,7 @@ describe("public page metadata", () => {
 });
 
 const staticDir = new URL("../../../static/", import.meta.url);
+const featuredCards = [...FEATURED_LAKES.keys()].map((slug) => featuredLakeCard(slug, slug));
 const cardsDir = new URL("images/cards/", staticDir);
 
 /** Pixel size from a baseline or progressive JPEG's start-of-frame segment. */
@@ -85,7 +94,7 @@ describe("sharing cards", () => {
       expect(existsSync(new URL(image.url.slice(1), staticDir)), `${path}: ${image.url}`).toBe(true);
     }
     const regionCards = LAKE_REGIONS.map((region) => lakeRegionCard(region.slug));
-    for (const card of [...entries.map(([path]) => socialImage(path)), ...regionCards].filter((image) => image.url.startsWith("/images/cards/"))) {
+    for (const card of [...entries.map(([path]) => socialImage(path)), ...regionCards, ...featuredCards].filter((image) => image.url.startsWith("/images/cards/"))) {
       const bytes = readFileSync(new URL(card.url.slice(1), staticDir));
       expect(jpegSize(bytes), card.url).toEqual({ width: card.width, height: card.height });
       // Link previews fetch the card on every share; keep it light.
@@ -96,7 +105,7 @@ describe("sharing cards", () => {
   it("gives every guide, hub and lake region its own card and leaves no stray files", () => {
     const own = entries.filter(([path]) => path.startsWith("/guides") || path === "/lakes" || path === "/examples");
     for (const [path] of own) expect(socialImage(path), path).not.toBe(DEFAULT_SOCIAL_IMAGE);
-    const urls = [...entries.map(([path]) => socialImage(path).url), ...LAKE_REGIONS.map((region) => lakeRegionCard(region.slug).url)];
+    const urls = [...entries.map(([path]) => socialImage(path).url), ...LAKE_REGIONS.map((region) => lakeRegionCard(region.slug).url), ...featuredCards.map((card) => card.url)];
     const cards = urls.filter((url) => url.startsWith("/images/cards/"));
     expect(new Set(cards).size, "a card is shared between pages").toBe(cards.length);
     expect(readdirSync(cardsDir).map((file) => `/images/cards/${file}`).sort()).toEqual([...cards].sort());

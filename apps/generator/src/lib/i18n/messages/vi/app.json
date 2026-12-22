@@ -9,7 +9,7 @@
   "panelMake": "Gia công",
   "lakeNumber": "Hồ {number}",
   "summarySetup": "{mode, select, stack {Phù điêu nhiều lớp} other {Khắc phẳng}} · {place}",
-  "summaryPlace": "{shape, select, circle {Hình tròn} other {Hình chữ nhật}} · {width} × {height} {unit, select, in {in} other {mm}}",
+  "summaryPlace": "{shape} · {width} × {height} {unit, select, in {in} other {mm}}",
   "summaryTerrainStack": "{count, plural, other {# lớp}} · vật liệu {thickness} {unit, select, in {in} other {mm}}",
   "summaryTerrainContours": "{count, plural, other {# đường đồng mức}} · cái mỗi {interval}",
   "summaryTerrainContoursOff": "Tắt đường đồng mức",

@@ -7,7 +7,7 @@ import { examplePageSeo } from "$lib/site/examples";
 import { PUBLISHED_EXAMPLES } from "$lib/site/examples.server";
 import type { LayoutServerLoad } from "./$types";
 
-// A lake's page shares the sharing card of the region list that names it.
+// Pages without a featured map use their region's card.
 function placeSeo(place: LakePlace) {
   const region = LAKE_PAGES.get(place.trail[1]!.path);
   return lakePlaceSeo(place, region ? lakePageSeo(region).image : DEFAULT_SOCIAL_IMAGE);

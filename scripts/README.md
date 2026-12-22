@@ -14,6 +14,7 @@ Run by `npm run build` in the generator or by CI after a build.
 | --- | --- | --- |
 | `check-node.mjs` | Fail fast when the local Node.js release cannot run the script tests (needs native type stripping) | `npm run test:scripts` |
 | `build-font-glyphs.mjs` | Convert the curated typefaces in `assets/fonts/` into the studio's glyph files and picker samples ([fonts.md](../docs/fonts.md)); `font-glyphs.test.mjs` fails when the committed output is stale | manual |
+| `bundle-lake-previews.mjs` | Copy a reviewed render directory into the public site and record its preview metadata ([seo-operations.md](../docs/seo-operations.md)) | manual |
 | `build-locator-data.mjs` | Build `apps/generator/src/lib/site/locator-data.json`, the Natural Earth map data behind the locator on each lake page, clipped to the area around the directory's lakes ([seo-operations.md](../docs/seo-operations.md)) | manual, when the lake directory reaches a new area |
 | `check-web-budget.mjs` | Measure the built site against the JavaScript, CSS, and HTML budgets | `npm run budget:web` |
 | `check-worker-bundle.mjs` | Hold the map-api Worker script to its gzip budget and fail when geometry code (clipper, contour tracing, generation, export) reaches it; reads the dry-run build in `workers/map-api/dist/` | `npm run budget:worker` (CI `build-and-budget`) |
@@ -55,6 +56,7 @@ Raster and vector processing that needs rasterio, fiona, scipy, and shapely. One
 | `benchmark-terrain.py` | Time the terrain packaging pipeline for a set of regions | manual |
 | `build-faa-aviation.py` | Build the FAA aviation archive (airspace, special use airspace, runways, airports, navaids, obstacles) from pinned source files (`--sources` selects an isolated candidate registration); needs `tippecanoe` and `pmtiles` | manual: [faa-aviation.md](../docs/faa-aviation.md) |
 | `build-gebco-bathymetry.py` | Build the global GEBCO_2026 ocean-depth archive (z0-9, land masked) from the pinned GeoTIFF and TID zips, and register it (`--register`) | manual: [ocean-bathymetry.md](../docs/ocean-bathymetry.md) |
+| `build-bluetopo-bathymetry.py` | Build the US coastal depth archive (z8-12) from pinned NOAA BlueTopo tiles, about 100 GB streamed and resumable; `--pin` re-pins NOAA's current tiles, `--register` registers it | manual: [ocean-bathymetry.md](../docs/ocean-bathymetry.md) |
 | `build-gsi-terrain.py` | Fetch GSI elevation tiles politely and resumably, then build Japan's 5 m shard and 10 m national terrain archives (development-only until GSI approves) | manual: [gsi-terrain.md](../docs/gsi-terrain.md) |
 | `build-hrdem-terrain.py` | Package NRCan HRDEM rasters into terrain archives and register them in the catalog | manual: [hrdem-terrain.md](../docs/hrdem-terrain.md), [terrain-expansion-plan.md](../docs/terrain-expansion-plan.md) |
 | `terrain_release.py` | Write a local terrain registry release with revised deployment availability for existing archive IDs | manual: `python3 scripts/data-build/terrain_release.py --availability development\|all <source-id> ...` ([restore a pilot](../docs/terrain-coverage.md#preparing-a-release)) |

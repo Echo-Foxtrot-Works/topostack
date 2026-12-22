@@ -209,7 +209,7 @@ export function panelSummary(panel: DisclosureId, project: ProjectConfigV1, stac
   const stack = project.outputMode === "stack";
   switch (panel) {
     case "setup": return t("app.summarySetup", { mode: stack ? "stack" : "engraving", place: project.location.label.split(",")[0] });
-    case "place": return t("app.summaryPlace", { shape: project.cropShape === "circle" ? "circle" : "rectangle", width: shownLength(project.widthMm, project.units), height: shownLength(project.heightMm, project.units), unit });
+    case "place": return t("app.summaryPlace", { shape: t(`place.shape.${project.cropShape}`), width: shownLength(project.widthMm, project.units), height: shownLength(project.heightMm, project.units), unit });
     case "terrain": return stack ? t("app.summaryTerrainStack", { count: stackLayerCount, thickness: shownLength(project.materialThicknessMm, project.units), unit }) : project.showEngravingContours ? t("app.summaryTerrainContours", { count: project.engravingContourCount, interval: project.engravingIndexInterval }) : t("app.summaryTerrainContoursOff");
     case "features": {
       const count = [project.showRoads, project.showTrails, project.showRail, buildingOutlinesEnabled(project), project.showTransportationLabels, project.showBoundaries, project.showCoordinateGrid, !stack && project.showEngravingBorder, Boolean(project.lands?.boundaries.length), Boolean(project.golf), stack && project.paintTemplates.some((kind) => kind !== "water")].filter(Boolean).length;

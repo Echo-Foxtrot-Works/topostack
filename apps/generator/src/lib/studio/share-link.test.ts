@@ -10,7 +10,8 @@ const fragment = (bytes: Uint8Array) => `#p=1.${Buffer.from(bytes).toString("bas
 describe("share links", () => {
   it("round-trips a project through the URL fragment and drops the query string", () => {
     const project: ProjectConfigV1 = {
-      ...DEFAULT_PROJECT, name: "Mount Tam", widthMm: 360, explodedPreview: 0.8,
+      ...DEFAULT_PROJECT, cropShape: "custom", customCrop: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0.25, y: 1 }],
+      name: "Mount Tam", widthMm: 360, explodedPreview: 0.8,
       markers: [{ id: "m1", lat: 37.92, lon: -122.58, symbol: "star", sizeMm: 8 }],
       customLines: [{ id: "l1", kind: "trail", points: [{ lat: 37.9, lon: -122.6 }, { lat: 37.93, lon: -122.57 }] }],
     };

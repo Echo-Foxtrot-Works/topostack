@@ -9,7 +9,7 @@
   "panelMake": "Fabricar",
   "lakeNumber": "Lago {number}",
   "summarySetup": "{mode, select, stack {Relevo em camadas} other {Gravação plana}} · {place}",
-  "summaryPlace": "{shape, select, circle {Círculo} other {Retângulo}} · {width} × {height} {unit, select, in {in} other {mm}}",
+  "summaryPlace": "{shape} · {width} × {height} {unit, select, in {in} other {mm}}",
   "summaryTerrainStack": "{count, plural, one {# camada} other {# camadas}} · material de {thickness} {unit, select, in {in} other {mm}}",
   "summaryTerrainContours": "{count, plural, one {# curva} other {# curvas}} · mestra a cada {interval}",
   "summaryTerrainContoursOff": "Curvas desativadas",

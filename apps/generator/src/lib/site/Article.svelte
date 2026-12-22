@@ -6,7 +6,8 @@
   import { page } from "$app/state";
   import { afterNavigate } from "$app/navigation";
   import type { Snippet } from "svelte";
-  import { PUBLIC_PAGES } from "$lib/site/seo";
+  import { SITE_ORIGIN } from "$lib/site/site";
+  import type { PageSeo } from "$lib/site/seo";
   import { DOCS_HOME, DOCS_NAV, docsNeighbours, docsSection, headingId } from "$lib/site/docs";
   const base = basePath();
   // Pages outside the guides (the generated lake pages) pass their own breadcrumb trail.
@@ -18,6 +19,9 @@
 
   const path = $derived(page.url.pathname.replace(/\/$/, "") || "/");
   const section = $derived(docsSection(path));
+  const breadcrumbs = $derived(trail ?? (page.data as { seo?: PageSeo }).seo?.breadcrumbs.slice(1).map(({ name, item }) => ({
+    path: item.slice(SITE_ORIGIN.length), label: name,
+  })) ?? []);
   const neighbours = $derived(docsNeighbours(path));
   let article = $state<HTMLElement>();
   let menuOpen = $state(false);
@@ -78,16 +82,15 @@
       </details>
       <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href={`${base}/`}>TopoStack</a>
-        {#if trail}
-          {#each trail as step, index (step.path)}
-            <span aria-hidden="true">/</span>
-            {#if index === trail.length - 1}<span aria-current="page">{step.label}</span>{:else}<a href={`${base}${step.path}`}>{step.label}</a>{/if}
-          {/each}
-        {:else}
-          {#if path !== DOCS_HOME}<span aria-hidden="true">/</span><a href={`${base}${DOCS_HOME}`}>Guides</a>{/if}
-          {#if section}<span aria-hidden="true">/</span><span>{section.title}</span>{/if}
-          <span aria-hidden="true">/</span><span aria-current="page">{PUBLIC_PAGES[path]?.label ?? "Page"}</span>
-        {/if}
+        {#each breadcrumbs as step, index (step.path)}
+          <span aria-hidden="true">/</span>
+          {#if index === breadcrumbs.length - 1}
+            {#if section && path.startsWith("/guides/")}<span>{section.title}</span><span aria-hidden="true">/</span>{/if}
+            <span aria-current="page">{step.label}</span>
+          {:else}
+            <a href={`${base}${step.path}`}>{step.label}</a>
+          {/if}
+        {/each}
       </nav>
       {/if}
       <header><h1>{title}</h1><p class="intro">{intro}</p></header>
@@ -139,7 +142,7 @@
   .docs-menu[open] summary::after { content: "−"; }
   .docs-menu nav { padding: 0 14px 8px; }
   .breadcrumb { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; margin-bottom: 40px; color: var(--loidolt-text-muted); }
-  h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.15; letter-spacing: -0.035em; margin: 0 0 24px; }
+  h1 { text-wrap: balance; overflow-wrap: anywhere; font-size: clamp(32px, 5vw, 48px); line-height: 1.15; letter-spacing: -0.035em; margin: 0 0 24px; }
   .intro { font-size: 19px; line-height: 1.65; color: var(--loidolt-text-muted); margin-bottom: 40px; }
   .docs-layout :global(a) { color: var(--loidolt-text-accent); text-underline-offset: 4px; }
   .docs-layout :global(a:focus-visible), summary:focus-visible { outline: 2px solid var(--loidolt-accent); outline-offset: 4px; }

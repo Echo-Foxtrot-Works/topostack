@@ -6,6 +6,7 @@ Sea floors come from the [GEBCO_2026 Grid](https://www.gebco.net/data-products/g
 
 - **Registration:** `gebco-2026-ocean-v1` is a terrain source of kind `bathymetry-grid`, with priority 100, zooms 0–9 and the `MSL` datum. See [terrain-selection.md](terrain-selection.md).
 - **Where it applies:** it replaces only pixels that both GEBCO and the base terrain put at or below sea level. It never moves the coastline or lifts land, and tiles whose base terrain is all above sea level are never fetched.
+- **Fine grids:** a grid of 50 m or finer also replaces base terrain up to 2 m, and base terrain of any height inside the map's sea outline (`applySeaDepths`). See [terrain-selection.md](terrain-selection.md#coverage-and-failure-behavior).
 - **Closer views:** requests finer than z9 are upsampled bilinearly from z9. Where GEBCO has no data, the base value stands in at the corners, so the coast feathers into the base over one GEBCO cell.
 - **Depth in the model:** ocean depth reaches the model through the DEM, as before. `keepDemBasin` in `packages/core/src/water/water.ts` scales depths below sea level by the water depth exaggeration, so nothing in core changed.
 - **Fitting the sea:** with a depth-layer limit and `fitSeaDepth`, `fitSeaToLadder` scales the sea about sea level so the depth exceeded by only 2% of its cells lands that many steps below sea level. It stretches a bay shallower than one land step as well as compressing a deep shelf; land and the step are untouched. Without it, a sea no deeper than one step raises the `SEA_DEPTH_FLAT` notice, which offers the fit. A fitted depth sheet keeps its ladder elevation in `elevationM` and carries the water depth it stands for in `realElevationM`; engraved labels, the assembly guide and the studio readouts show that (`layerElevationM`). Agents set the same thing with the request field `seaDepthLayers`.
@@ -64,3 +65,23 @@ node scripts/provision/provision-lake-data.mjs .topostack/gebco/build-1/gebco-20
 GEBCO Compilation Group (2026) GEBCO 2026 Grid. Public domain; free to use with attribution. Not for navigation.
 
 The studio credits it whenever it contributes depths. Agent coverage answers list it under `terrain.ocean` and credit it for any area that may reach the sea.
+
+## US coasts: NOAA BlueTopo
+
+`noaa-bluetopo-us-v1` holds surveyed depths for the US coasts, z8–12, above GEBCO at priority 150. It covers the Atlantic, Gulf and Pacific coasts of the contiguous states, Southeast Alaska, Puerto Rico and the US Virgin Islands. NOAA has published nothing for Hawaii, the Pacific territories or the rest of Alaska. Results are in [reports/bluetopo-us-coasts-2026-12-22.md](reports/bluetopo-us-coasts-2026-12-22.md).
+
+```bash
+$REQ scripts/data-build/build-bluetopo-bathymetry.py \
+  --cache .topostack/bluetopo/cache --out-dir .topostack/bluetopo/us-1 [--pin] --register
+node --env-file=.env scripts/provision/provision-lake-data.mjs .topostack/bluetopo/us-1/noaa-bluetopo-us-v1.pmtiles \
+  --source=noaa-bluetopo-us-v1 --provision --promote --expected-sha256=<receipt sha256> [--prod]
+```
+
+- NOAA's tiles are about 100 GB, so the builder downloads, checks, reduces and deletes them one at a time. The reduced tiles take about 9 GB in the cache, and an interrupted run resumes from them.
+- `scripts/data/bluetopo-sources.json` holds the source, the excluded areas and the pin. `--pin` lists NOAA's current tiles in the cache as `tiles-<digest>.json`, and the pin records that list's digest.
+- NOAA replaces tiles in place, sometimes before its tile scheme lists them. Such a tile is pinned by the hash of the file on the day. If a run reports missing tiles, run it again with `--pin`.
+- An archive can be rebuilt only from a kept cache: the tile list and the `parts-*` directory.
+- The Great Lakes are excluded. They are not sea, and have their own survey archives.
+- Depths are in decimetres to 100 m and whole metres below.
+- NOAA's interpolated fill is left out, because it spreads false water along the shore, and so are cells from a source without an open licence.
+- Heights are NAVD88, except Puerto Rico and the US Virgin Islands, which NOAA publishes above mean sea level. The difference is within the tolerance of the other height systems.

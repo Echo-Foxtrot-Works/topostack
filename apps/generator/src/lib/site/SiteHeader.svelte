@@ -10,19 +10,33 @@
   let { meta = "Studio", content, home = false, static: plain = false }: { meta?: string; content: string; home?: boolean; static?: boolean } = $props();
 </script>
 
+{#snippet destinations()}
+  <a class="header-guide" href={`${base}/examples`}>Examples</a>
+  <a class="header-guide" href={`${base}/lakes`}>Lake maps</a>
+  <a class="header-guide" href={`${base}/guides`}>Guides</a>
+{/snippet}
+
 <SkipLink targetId={content} label="Skip to content" />
 <Topbar class="site-topbar">
-  {#snippet brand()}<Brand name="TopoStack" {meta} href={`${base}/`} />{/snippet}
+  {#snippet brand()}
+    <Brand name="TopoStack" {meta} href={`${base}/`}>
+      {#snippet mark()}{#if home}<img class="mark" src={`${base}/favicon.svg`} width="34" height="34" alt="" />{/if}{/snippet}
+    </Brand>
+  {/snippet}
   {#snippet actions()}
     <a class="header-guide" href={home ? "#how-it-works" : `${base}/#how-it-works`}>How it works</a>
-    <a class="header-guide" href={`${base}/guides`}>Guides</a>
+    {@render destinations()}
     <a class="header-guide star-link" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer"><Star size={13} aria-hidden="true" /> Star on GitHub<span class="ldt-visually-hidden"> (opens in a new tab)</span></a>
     <a class="header-cta" href={`${base}/studio`}>Start creating <ArrowRight size={16} aria-hidden="true" /></a>
     {#if !plain}<ThemeToggle {theme} label="Color scheme" />{/if}
   {/snippet}
 </Topbar>
+{#if home}<nav class="mobile-nav" aria-label="Explore TopoStack">{@render destinations()}</nav>{/if}
 
 <style>
+  .mark { align-self: center; }
+  @media (max-width: 359px) { .mark { display: none; } }
+  .mobile-nav { display: none; }
   :global(.site-topbar) { position: sticky; top: 0; z-index: 20; padding-inline: clamp(20px, 5vw, 80px); border-bottom: 1px solid var(--loidolt-border); }
   .header-guide { color: var(--loidolt-text-muted); font: 12px var(--loidolt-font-utility); text-decoration: none; }
   .header-guide.star-link { display: none; align-items: center; gap: 6px; }
@@ -35,8 +49,13 @@
     .header-cta:hover { background: var(--loidolt-accent-hover); color: var(--loidolt-on-accent); }
   }
   a:focus-visible { outline: 2px solid var(--loidolt-accent); outline-offset: 5px; }
+  @media (min-width: 761px) and (max-width: 950px) {
+    :global(.site-topbar .ldt-brand__meta) { display: none; }
+  }
   @media (max-width: 760px) {
     .header-guide { display: none; }
+    .mobile-nav { display: flex; padding-inline: 20px; border-bottom: 1px solid var(--loidolt-border); }
+    .mobile-nav .header-guide { display: grid; place-items: center; flex: 1; min-height: 44px; }
     .header-cta { font-size: 12px; padding-inline: 12px; gap: 8px; }
     :global(.site-topbar .ldt-brand__meta) { display: none; }
     :global(.site-topbar) { flex-wrap: nowrap; }

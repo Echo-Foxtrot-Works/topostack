@@ -75,7 +75,7 @@ import { readFileSync } from "node:fs";
 import { DEFAULT_PROJECT, generateGeometry } from "@topostack/core";
 import { loadTerrain } from "$lib/domain/data-provider";
 import { loadElevation } from "$lib/domain/elevation-loader";
-import { worldXToLon, worldYToLat } from "$lib/domain/tile-math";
+import { latToWorldY, lonToWorldX, worldXToLon, worldYToLat } from "$lib/domain/tile-math";
 import fixture from "$lib/domain/fixtures/hrdem-alexander-z14.json";
 import edgeFixture from "$lib/domain/fixtures/hrdem-alexander-edge-z14.json";
 import { decodeTerrainPng } from "@topostack/data-contracts/terrain-png";
@@ -206,7 +206,7 @@ it("accepts trench depths only from ocean grids", async () => {
 
 describe("ocean grids", () => {
   const land = validateTerrainCatalog(terrainCatalog).sources[0]!;
-  const ocean = { ...land, id: "ocean-test-v1", kind: "bathymetry-grid" as const, verticalDatum: "MSL" as const, minZoom: 0, maxZoom: 14 };
+  const ocean = { ...land, id: "ocean-test-v1", kind: "bathymetry-grid" as const, verticalDatum: "MSL" as const, minZoom: 0, maxZoom: 14, nativeResolutionM: 463 };
   beforeEach(() => {
     mocks.getMetadata.mockResolvedValue({ topostack_dataset: ocean.id, topostack_encoding: ocean.encoding, topostack_vertical_datum: ocean.verticalDatum });
     mocks.getHeader.mockResolvedValue({ tileType: 2, minZoom: 0, maxZoom: 14, minLon: -78.97, minLat: 46.44, maxLon: -78.9, maxLat: 46.49 });
@@ -225,6 +225,79 @@ describe("ocean grids", () => {
     expect(coast.values[200]).toBe(-300);
     expect(result.owners[0]![10]).toBe(0);
     expect(result.owners[0]![200]).toBe(1);
+  });
+
+  it("lets a fine grid deepen low base terrain that a coarse grid must leave", async () => {
+    const { elevationPng } = await import("../../../../../workers/map-api/test/terrain-fixture");
+    // Shallow water the base puts at 0.1 m and 2 m, then real land at 2.5 m.
+    const shallows = () => ({ ...tile(), values: Float32Array.from({ length: 65536 }, (_, i) => [0.1, 2, 2.5, 12][i % 4]!) });
+    mocks.getZxy.mockResolvedValue({ data: elevationPng(() => -3) });
+    for (const [nativeResolutionM, expected] of [[463, [0.1, 2, 2.5, 12]], [4, [-3, -3, 2.5, 12]]] as const) {
+      const target = shallows();
+      await applyPreferredTerrain("", bounds, [target], undefined, [{ ...ocean, nativeResolutionM }]);
+      expected.forEach((value, index) => expect(target.values[index]).toBeCloseTo(value));
+    }
+    // A fine grid still cannot lift a pixel: only depths below sea level apply.
+    mocks.getZxy.mockResolvedValue({ data: elevationPng(() => 1) });
+    const target = shallows();
+    await applyPreferredTerrain("", bounds, [target], undefined, [{ ...ocean, nativeResolutionM: 4 }]);
+    expect(target.values[0]).toBeCloseTo(0.1);
+  });
+
+  it("holds a fine grid's depths over higher base terrain for the map to decide", async () => {
+    const { elevationPng } = await import("../../../../../workers/map-api/test/terrain-fixture");
+    const target = { ...tile(), values: Float32Array.from({ length: 65536 }, (_, i) => [1, 30, 90][i % 3]!) };
+    mocks.getZxy.mockResolvedValue({ data: elevationPng((x) => (x < 128 ? -40 : 1)) });
+    const fine = { ...ocean, nativeResolutionM: 4 };
+    const result = await applyPreferredTerrain("", bounds, [target], undefined, [fine]);
+    expect([...target.values.subarray(0, 3)]).toEqual([-40, 30, 90]);
+    expect(result.heldDepths).toHaveLength(1);
+    const held = result.heldDepths[0]!.tiles[0]!;
+    expect([...held.subarray(0, 3)]).toEqual([Number.NaN, -40, -40]);
+    // Values at or above sea level are never held.
+    expect(held.subarray(129, 256).every(Number.isNaN)).toBe(true);
+
+    // The same depths from a coarse grid are dropped, as before.
+    const coarse = { ...tile(), values: new Float32Array(65536).fill(-1) };
+    coarse.values[1] = 30;
+    expect((await applyPreferredTerrain("", bounds, [coarse], undefined, [ocean])).heldDepths).toEqual([]);
+  });
+
+  it("reads a fine grid where all base terrain is a little too high, but not on high ground", async () => {
+    const { elevationPng } = await import("../../../../../workers/map-api/test/terrain-fixture");
+    const fine = { ...ocean, nativeResolutionM: 4 };
+    mocks.getZxy.mockResolvedValue({ data: elevationPng(() => -40) });
+    const fjord = { ...tile(), values: new Float32Array(65536).fill(26) };
+    const result = await applyPreferredTerrain("", bounds, [fjord], undefined, [fine]);
+    expect(fjord.values[0]).toBe(26);
+    expect(result.heldDepths[0]!.tiles[0]![0]).toBe(-40);
+    expect(result.datasetVersions).toEqual([fine.id]);
+    // Losing the archive there is no fallback: the terrain is what it was before it was read.
+    mocks.getZxy.mockRejectedValue(new Error("Unavailable"));
+    expect(await applyPreferredTerrain("", bounds, [fjord], undefined, [fine])).toMatchObject({ unavailable: false, heldDepths: [], attempts: [{ status: "unavailable" }] });
+    mocks.createArchive.mockClear();
+    await applyPreferredTerrain("", bounds, [tile()], undefined, [fine]);
+    expect(mocks.createArchive).not.toHaveBeenCalled();
+  });
+
+  it("resamples held depths onto the elevation grid", async () => {
+    const { elevationPng } = await import("../../../../../workers/map-api/test/terrain-fixture");
+    const fine = validateTerrainCatalog(terrainCatalog).sources.find(({ id }) => id.startsWith("noaa-bluetopo"))!;
+    const [minLon, minLat, maxLon, maxLat] = fine.bounds;
+    mocks.getHeader.mockResolvedValue({ tileType: 2, minZoom: fine.minZoom, maxZoom: fine.maxZoom, minLon, minLat, maxLon, maxLat });
+    mocks.getMetadata.mockResolvedValue({ topostack_dataset: fine.id, topostack_encoding: fine.encoding, topostack_vertical_datum: fine.verticalDatum });
+    mocks.getZxy.mockResolvedValue({ data: elevationPng((x) => (x < 100 ? -8 : 1)) });
+    vi.stubGlobal("fetch", async () => new Response(elevationPng(() => 30), { headers: { "x-topostack-dataset": "mapzen-fixture" } }));
+    // 64 native pixels across the edge of the survey, starting on a pixel center in Tampa Bay.
+    const westX = Math.floor(lonToWorldX(-82.6, 12) / 256) * 256 + 68.5, northY = Math.floor(latToWorldY(27.8, 12) / 256) * 256 + 100.5;
+    const area = { west: worldXToLon(westX, 12), east: worldXToLon(westX + 63, 12), north: worldYToLat(northY, 12), south: worldYToLat(northY + 63, 12) };
+    const { elevation, seaDepths } = await loadElevation(area, 12);
+    expect(elevation.values.every((value) => value === 30)).toBe(true);
+    expect(seaDepths).toHaveLength(1);
+    expect(seaDepths![0]!.source.id).toBe(fine.id);
+    const first = seaDepths![0]!.values.subarray(0, elevation.width);
+    expect(first[0]).toBe(-8);
+    expect(first[elevation.width - 1]).toBeNaN();
   });
 
   it("keeps the archived Monterey Bay sounding through mosaic repair and resampling", async () => {

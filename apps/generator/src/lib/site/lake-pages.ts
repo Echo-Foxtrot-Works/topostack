@@ -38,7 +38,7 @@ export const LAKE_REGIONS: readonly RegionConfig[] = [
   { slug: "norway", name: "Norway", sources: ["nve-norway-lakes-v1"], split: "alphabet", about: "The Norwegian Water Resources and Energy Directorate (NVE) publishes depth contours for hundreds of lakes, from lowland lakes to mountain reservoirs." },
   { slug: "switzerland", name: "Switzerland and border lakes", titleName: "Swiss Lake", description: "Surveyed lake-floor grids from swisstopo for Swiss and border lakes, including Lake Geneva, Lake Constance and Lake Neuchâtel. Make a layered wood lake map.", sources: ["swissbathy3d-v1"], about: "swisstopo’s swissBATHY3D is a high-resolution lake-floor model of the major Swiss lakes, including lakes shared with France, Germany, Austria and Italy. Coverage follows the published survey footprint." },
   { slug: "great-lakes", name: "Great Lakes", titleName: "Great Lakes", description: "NOAA surveyed depth grids for Lake Superior, Michigan, Huron, Erie, Ontario and Lake St. Clair. Make a layered wood Great Lakes map or an engraving.", sources: ["noaa-great-lakes-v1"], about: "NOAA’s Great Lakes bathymetry is a surveyed grid covering all five Great Lakes and Lake St. Clair, detailed enough for a whole-lake relief or a close-up of one bay." },
-  { slug: "united-states", name: "United States lakes and reservoirs", titleName: "US Lake and Reservoir", split: "state", description: "Depth data for Crater Lake, Lake Tahoe, Lake Okeechobee, Lake Champlain, Lake Pontchartrain and hundreds more US lakes and reservoirs. Make a layered wood lake map or an engraving.", sources: ["usgs-crater-lake-v1", "usgs-lake-tahoe-v1", "usgs-mono-lake-v1", "twdb-texas-reservoirs-v1", "usbr-reservoirs-v1", "noaa-nbs-florida-v1", "noaa-nbs-gulf-coast-v1", "noaa-nbs-atlantic-coast-v1", "noaa-nbs-great-lakes-basin-v1", "noaa-nbs-california-v1", "noaa-nbs-northwest-coast-v1", "noaa-nbs-inland-northwest-v1", "noaa-nbs-alaska-v1", "noaa-nbs-caribbean-v1", "noaa-enc-florida-v1", "noaa-enc-gulf-coast-v1", "noaa-enc-atlantic-coast-v1", "noaa-enc-great-lakes-basin-v1", "noaa-enc-new-york-vermont-v1", "noaa-enc-california-v1", "noaa-enc-columbia-river-v1", "noaa-enc-alaska-v1"], about: "Multibeam surveys from USGS cover Crater Lake, Lake Tahoe and Mono Lake, and reservoir surveys from the Texas Water Development Board and the Bureau of Reclamation cover selected reservoirs. NOAA’s National Bathymetric Source adds measured depths for hundreds of lakes, lagoons and coastal ponds, from Lake Pontchartrain and the St. Johns River lakes to Lake Washington and Lake Pend Oreille; only the surveyed parts are used. NOAA nautical charts add Lake Okeechobee, Lake Champlain, the New York canal lakes and Michigan’s inland and harbour lakes from charted contours and soundings. Minnesota has its own page." },
+  { slug: "united-states", name: "United States lakes and reservoirs", titleName: "US Lake and Reservoir", split: "state", description: "Explore the depths of Crater Lake, Lake Tahoe, Lake Okeechobee and other US lakes and reservoirs. Find a survey and make a layered wood map.", sources: ["usgs-crater-lake-v1", "usgs-lake-tahoe-v1", "usgs-mono-lake-v1", "twdb-texas-reservoirs-v1", "usbr-reservoirs-v1", "noaa-nbs-florida-v1", "noaa-nbs-gulf-coast-v1", "noaa-nbs-atlantic-coast-v1", "noaa-nbs-great-lakes-basin-v1", "noaa-nbs-california-v1", "noaa-nbs-northwest-coast-v1", "noaa-nbs-inland-northwest-v1", "noaa-nbs-alaska-v1", "noaa-nbs-caribbean-v1", "noaa-enc-florida-v1", "noaa-enc-gulf-coast-v1", "noaa-enc-atlantic-coast-v1", "noaa-enc-great-lakes-basin-v1", "noaa-enc-new-york-vermont-v1", "noaa-enc-california-v1", "noaa-enc-columbia-river-v1", "noaa-enc-alaska-v1"], about: "Multibeam surveys from USGS cover Crater Lake, Lake Tahoe and Mono Lake, and reservoir surveys from the Texas Water Development Board and the Bureau of Reclamation cover selected reservoirs. NOAA’s National Bathymetric Source adds measured depths for hundreds of lakes, lagoons and coastal ponds, from Lake Pontchartrain and the St. Johns River lakes to Lake Washington and Lake Pend Oreille; only the surveyed parts are used. NOAA nautical charts add Lake Okeechobee, Lake Champlain, the New York canal lakes and Michigan’s inland and harbour lakes from charted contours and soundings. Minnesota has its own page." },
 ];
 
 export interface LakeListing {
@@ -250,7 +250,7 @@ function buildPages(directory: LakeDirectory): { pages: Map<string, LakePage>; r
 
     pages.set(path, {
       path,
-      title: `${region.titleName ?? `${region.name} Lake`} Depth Maps for Laser Cutting | TopoStack`,
+      title: `${region.titleName ?? `${region.name} Lake`} Depth Maps | TopoStack`,
       description: region.description ?? `${plural(lakes.length, "lake")} in ${region.name} with ${kindText(kinds)}${top.length ? `, including ${listFrom(namesOf(top))}` : ""}. Make a layered wood lake map or an engraving.`,
       label: region.name,
       heading: `${region.name} lake depth maps`,
@@ -269,7 +269,12 @@ function buildPages(directory: LakeDirectory): { pages: Map<string, LakePage>; r
   }
   // Each lake is listed on exactly one page: its county, state or letter page, or the region page itself.
   const trails = new Map<string, LakePage["trail"]>();
-  for (const page of pages.values()) for (const lake of page.lakes) trails.set(lake.id, page.trail);
+  for (const page of pages.values()) {
+    // Keep complete lake names when a list runs long. Shorten the invitation first.
+    if (page.description.length > 160) page.description = page.description.replace(/\. (Turn any|Open any|Make a).*$/, ". Export SVG layers.");
+    if (page.description.length > 160) page.description = page.description.replace(/, including .*?\. Export SVG layers\.$/, ". Make a layered wood map or engraving.");
+    for (const lake of page.lakes) trails.set(lake.id, page.trail);
+  }
   return { pages, regions, trails };
 }
 

@@ -113,6 +113,7 @@
   // drag now only moves the preview and records one history entry on release.
   let explodedDrag = $state.raw<number | undefined>(undefined);
   let searchOpen = $state(false);
+  let cropEditorOpen = $state(false);
   let mapAspectLocked = $state(false);
   // Placing markers, drawing paths, names and depth charts: the maker's own data.
   const customData = new CustomDataActions({
@@ -213,6 +214,11 @@
   const defaultModeFor = (outputMode: ProjectConfigV1["outputMode"]): PreviewMode => outputMode === "engraving" ? "engraving" : threeUnavailable ? "2d" : "3d";
   let generationAbort: AbortController | undefined;
   // Preview and modal components load on first use, keeping inactive workflows out of the initial bundle.
+  const cropEditor = new LazyComponent(() => import("$lib/studio/CustomCropDialog.svelte"), (error) => {
+    console.error("TopoStack could not load the custom shape editor.", error);
+    cropEditorOpen = false;
+    status = t("app.customDataToolsFailed");
+  });
   const locationDialog = new LazyComponent(() => import("$lib/studio/LocationDialog.svelte"), (error) => {
     console.error("TopoStack could not load place search.", error); searchOpen = false; status = t("status.placeSearchLoadFailed");
   });
@@ -268,6 +274,7 @@
     // Standalone only, so English like the rest of that shell.
     if (outcome === "skipped") status = "Setup guide skipped · reopen it from the studio menu";
   }
+  const CropEditor = $derived(cropEditor.component);
   const LocationDialog = $derived(locationDialog.component);
   const CustomDataView = $derived(customDataView.component);
   const CustomDataNav = $derived(customDataNav.component);
@@ -300,6 +307,7 @@
   // no fallback view, so they wait for the Retry button instead of looping.
   $effect(() => {
     if (searchOpen) locationDialog.load();
+    if (cropEditorOpen) cropEditor.load();
     if (!startupSettled) return;
     if (mode === "custom") { customDataView.load(); customDataNav.load(); }
     // Markers, paths and imported files are placed on the same map as map view.
@@ -485,6 +493,10 @@
     // A link that names a design, even one that fails to open, is not a first visit to guide.
     // Read now: opening the link removes it from the address bar.
     const startup = { restoredProject: false, openedLink: /^#?p=/.test(window.location.hash) || ["starter", "example", "lake"].some((name) => new URLSearchParams(window.location.search).has(name)) };
+    // Generate works while startup is still opening a project, but swapping that
+    // project in discards the run. Remember it, and generate what was opened.
+    let generateOpened = false;
+    const carryEarlyGenerate = () => { if (generationState === "loading" || activeSource.sourceKind === "real") generateOpened = true; };
     void restoreStartupProject({
       loadProject,
       search: window.location.search,
@@ -508,6 +520,7 @@
         startup.restoredProject = true;
         // A Generate or edit started before the restore finished belongs to
         // the default project; it must neither overwrite nor be undone into it.
+        carryEarlyGenerate();
         invalidatePendingPreview();
         projectHistory.reset();
         replaceSourceProject(saved, createProjectPreviewSource(saved));
@@ -515,10 +528,11 @@
       openLinkedLake: (next, previous) => openProject(next, previous, { keepWarnings: true }),
       generate: () => { void generate(); },
       openSharedProject: (next, previous) => {
+        carryEarlyGenerate();
         openProject(next, previous);
         trackUsage("share_link_opened", next.outputMode);
       },
-      openExample: (next, previous) => openProject(next, previous),
+      openExample: (next, previous) => { carryEarlyGenerate(); openProject(next, previous); },
       setStatus: (message) => { status = message; },
     }).then(({ autosave }) => {
       if (!cancelled && !embeddedInPlatform && import.meta.env.VITE_SITE_ENV !== "atomm") {
@@ -527,6 +541,8 @@
       }
       // A failed primary read or backup leaves both persistence keys protected.
       if (!cancelled && autosave) booted = true;
+      // Examples and lakes are already generating here.
+      if (!cancelled && generateOpened && generationState !== "loading" && activeSource.sourceKind !== "real") void generate();
       if (!cancelled) loadRealTerrain();
       window.clearTimeout(startupWait);
       settleStartup();
@@ -781,6 +797,7 @@
 
   function updateFabrication(patch: Partial<ProjectConfigV1>, delayMs = PREVIEW_REFRESH_DELAY_MS): Promise<void> {
     patch = edits.retainAirspaceThickness(project, patch);
+    if (patch.cropShape && patch.cropShape !== "custom" && project.customCrop) patch = { ...patch, customCrop: undefined };
     if (patch.outputMode === "engraving") {
       const placed = patch.placedGraphics ?? project.placedGraphics;
       const graphics = graphicsForOutputMode("engraving", placed);
@@ -1059,6 +1076,8 @@
     set selectedAirspaceLevel(value) { selectedAirspaceLevel = value; },
     get explodedDrag() { return explodedDrag; },
     set explodedDrag(value) { explodedDrag = value; },
+    get cropEditorOpen() { return cropEditorOpen; },
+    set cropEditorOpen(value) { cropEditorOpen = value; },
     get searchOpen() { return searchOpen; },
     set searchOpen(value) { searchOpen = value; },
     get resetOpen() { return resetOpen; },
@@ -1091,9 +1110,9 @@
 
 {#snippet customDataTools()}{#if CustomDataNav}<CustomDataNav />{:else if customDataNav.failed}<p class="panel-loading" role="alert">{t("app.customDataToolsFailed")} <Button class="btn btn-secondary" onclick={() => customDataNav.load()}>{t("app.retry")}</Button></p>{:else}<p class="panel-loading" role="status">{t("app.loadingCustomDataTools")}</p>{/if}{/snippet}
 
-{#snippet locationSearch()}
-  <!-- One dialog for both shells: the embedded and standalone branches rendered
-       identical copies, so a prop or handler change had to be made twice. -->
+{#snippet studioDialogs()}
+  <!-- Keep modal drafts outside the settings rail, which changes layout on phones. -->
+  {#if cropEditorOpen && CropEditor}<CropEditor onClose={() => cropEditorOpen = false} />{/if}
   {#if searchOpen && LocationDialog}<LocationDialog {project} presets={PRESETS} onChoose={choosePlace} onCoordinates={(lat, lon) => updateLocation({ lat, lon, label: t("app.customCoordinates") })} onClose={closeLocationDialog} />{/if}
 {/snippet}
 
@@ -1108,7 +1127,7 @@
     {/snippet}
     {#snippet parameters(openLakeDepthHelp)}<LayerDock /><div class="settings-panels"><SettingsPanels {openLakeDepthHelp} /></div>{/snippet}
     {#snippet preview(openLakeDepthHelp)}<PreviewPanel {openLakeDepthHelp} />{/snippet}
-    {#snippet dialogs()}{@render locationSearch()}{/snippet}
+    {#snippet dialogs()}{@render studioDialogs()}{/snippet}
   </AtommWorkbench>{:else}<main role="status" aria-busy={!atommLayoutFailed}>{#if atommLayoutFailed}{t("app.layoutFailed")}{/if}</main>{/if}
 {:else}
 <AppShell class="app-shell">
@@ -1159,7 +1178,7 @@
     {#snippet panelsStep()}<NestsAndSeams disabled={exportPhase === "preparing"} />{/snippet}
     {#snippet sheetsStep()}<SheetLayoutSection disabled={Boolean(exportBlockedBy)} />{#if geometry.waterInserts?.length}<SheetLayoutSection material="acrylic" disabled={Boolean(exportBlockedBy)} />{/if}{/snippet}
   </ExportDialog>
-  {@render locationSearch()}
+  {@render studioDialogs()}
 </AppShell>
 
 {/if}

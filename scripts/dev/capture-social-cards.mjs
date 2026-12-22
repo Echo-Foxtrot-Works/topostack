@@ -2,6 +2,8 @@ import { mkdir, readFile, stat } from "node:fs/promises";
 import { extname } from "node:path";
 import { chromium } from "playwright";
 import { captureSocialCard, escapeHtml, socialCardHtml } from "../lib/social-card.mjs";
+import { FEATURED_LAKES, featuredLakeCard } from "../../apps/generator/src/lib/site/featured-lakes.ts";
+import { lakePlaceSlugs } from "../../apps/generator/src/lib/site/lake-places.ts";
 import { PUBLIC_PAGES } from "../../apps/generator/src/lib/site/seo.ts";
 import { LAKE_REGIONS, lakeRegionCard } from "../../apps/generator/src/lib/site/lake-pages.ts";
 
@@ -32,6 +34,7 @@ const shot = (file, crop) => ({ kind: "shot", file, crop });
 
 // Card text is short and written for a feed: the page title reads too long at 50 px.
 const PAGE_CARDS = {
+  "/": { kicker: "Free map maker", title: "Laser-cut topographic maps", intro: "Pick a place, preview the layers and export SVG files for cutting or engraving. No account required.", media: render("apps/generator/static/images/home/relief-view.webp"), footer: `Crater Lake, Oregon · USGS and modeled depths, exaggerated · ${TERRAIN}` },
   "/guides/lightburn": { kicker: "LightBurn workflow", title: "From terrain SVG to laser job", intro: "Check size, assign operations, apply kerf once and preview before cutting.", media: shot(`${TIPS}export.webp`), footer: `TopoStack export dialog · Software screenshot · ${TERRAIN}` },
   "/guides/xtool-studio": { kicker: "xTool Studio workflow", title: "From terrain SVG to xTool job", intro: "Check size, set Cut, Score and Engrave by color, and apply kerf once.", media: shot(`${TIPS}export.webp`), footer: `TopoStack export dialog · Software screenshot · ${TERRAIN}` },
   "/guides": { kicker: "Guides", title: "Guides for laser-cut terrain maps", intro: "Layered reliefs, flat engravings, lake depths, your own data and export files.", media: shot(`${TIPS}assembly.webp`), footer: `Crater Lake, Oregon, in the TopoStack studio · ${TERRAIN}` },
@@ -168,6 +171,20 @@ for (const [path, meta] of Object.entries(PUBLIC_PAGES)) {
 }
 for (const path of Object.keys(PAGE_CARDS)) if (!PUBLIC_PAGES[path]?.image?.url.startsWith("/images/cards/")) throw new Error(`${path} has a card recipe but does not declare a socialCard() image`);
 const directory = JSON.parse(await readFile(new URL("apps/generator/static/data/lake-depth-directory.json", root), "utf8"));
+const slugs = lakePlaceSlugs(directory, JSON.parse(await readFile(new URL("apps/generator/src/lib/site/lake-slugs.json", root), "utf8")));
+for (const [slug, preview] of FEATURED_LAKES) {
+  const lake = directory.lakes.find((entry) => slugs.get(entry.id) === slug);
+  const source = directory.sources.find((entry) => entry.id === lake.sourceId);
+  const credit = source.id === "ontario-lakes-v1" ? "Contains information licensed under the Open Government Licence – Ontario" : source.name;
+  cards.push({
+    url: featuredLakeCard(slug, lake.name).url,
+    kicker: "Depth map",
+    title: lake.name === "Minnetonka" ? "Lake Minnetonka" : lake.name,
+    intro: `Explore the lake floor in ${preview.contourIntervalM} m contours and plan a layered map for your laser.`,
+    footer: `${credit} · Terrain by Mapzen · Includes modeled depths · Decorative use only`,
+    media: render(`apps/generator/static/images/lakes/${preview.file}`),
+  });
+}
 for (const region of LAKE_REGIONS) {
   const recipe = REGION_CARDS[region.slug];
   if (!recipe) throw new Error(`Lake region ${region.slug} has no card`);

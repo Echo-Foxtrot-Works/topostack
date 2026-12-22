@@ -8,7 +8,7 @@ Omitting it defaults to non-indexable development behavior. Other accepted
 values are `development` and `atomm`; unknown values fail the build.
 CI sets the value explicitly per deployment and verifies generated metadata.
 
-- Homepage, both guides, Crater Lake example and privacy page: indexable in production.
+- The homepage, guides, examples, lake pages, changelog and policy pages are eligible for indexing in production.
 - Studio: prerendered metadata/loading shell, client-loaded editor, always noindex.
 - Development and Atomm artifacts: noindex in HTML and static response headers,
   and a robots.txt that disallows every crawler, so Google stops fetching dev
@@ -90,13 +90,14 @@ preview wherever the page is shared.
 
 Every guide, the `/guides`, `/lakes` and `/examples` hubs, and each lake region
 have their own card, so a link shared on a forum, in chat or on social media
-shows what that page is about. The homepage, `/examples/crater-lake`, the
-changelog and the policy pages keep the default Crater Lake card
-(`social-crater-lake.png`); examples use the card their capture writes.
+shows what that page is about. The homepage uses `home.jpg`. The Crater Lake
+example, changelog and policy pages keep the default `social-crater-lake.png`.
+Other examples use the card their capture writes. Featured lakes use their
+own depth maps in `lake-<slug>.jpg`.
 
 - Guide and hub cards are declared with `socialCard(name, alt)` in `seo.ts`;
   `name` is the path without its leading slash, `/` replaced by `-`, and the
-  file is `static/images/cards/<name>.jpg`. Lake pages use
+  file is `static/images/cards/<name>.jpg`. Other lake pages use
   `lakeRegionCard(slug)`, shared by the region's county, state and letter-range
   pages.
 - `scripts/dev/capture-social-cards.mjs` draws them (1200×630 JPEG, quality 85,
@@ -142,7 +143,7 @@ generated at build time from `static/data/lake-depth-directory.json` by
 
 ### One page per lake
 
-Each page opens with a locator map, drawn at build time as inline SVG (no
+Each page includes a locator map, drawn at build time as inline SVG (no
 script) by `buildLocator()` in `lake-locator.ts` and `LakeLocator.svelte`. It
 shows at least 400 km, or three times the survey area, around the lake, with
 Natural Earth 1:50m land, lakes and borders. The survey area appears as a box, or
@@ -154,14 +155,42 @@ by `node scripts/build/build-locator-data.mjs` from Natural Earth v5.1.2. Run it
 again when the lake directory reaches a new area, because features outside every
 lake's map window are dropped.
 
-**Depth previews (not published yet).** `node scripts/dev/render-lake-previews.mjs --sample` renders a top-down depth map for each lake page:
-- **Data:** the studio's own terrain and survey data from the map API, via `loadTerrain`, `smoothLakeShorelines` and `carveWaterDepth` at true depth.
-- **Image:** shaded land, the lake floor tinted by depth, contours at a round interval, and a hatch over modelled depths. `apps/generator/src/lib/site/lake-preview/render.ts` draws it.
-- **Scale:** colours, contours and the reported maximum come from the previewed lake's own cells, at the 99.5th-percentile depth. Other water in frame cannot set them.
-- **Refusals:** a lake is not saved when its outline is missing or its survey is unavailable. Whole-Great-Lake frames currently exceed the lake and vector loaders, the same limit the studio hits, so the six Great Lakes wait for that fix.
-- **Frame shape:** the frame is the lake's studio framing, widened along its short side to at most 2:1, so long, narrow lakes such as Champlain show more of their valley instead of becoming a thin strip.
-- **Speed and size:** about 10 s and 25–80 KB per lake.
-- **Next step:** publishing them (R2, a Worker route and the page image) is a separate change.
+### Featured depth previews
+
+The maps on `/lakes` come from `apps/generator/src/lib/site/featured-lakes.json`.
+Their WebP files ship under `static/images/lakes/` and take precedence over
+the optional bulk R2 pin. The Atomm build removes them. Each featured page includes
+a static map, a link to the full-size image, the survey coverage and the
+contour interval. The darkest color marks the 99.5th percentile of the target
+lake's modeled and surveyed depth values. Keep the distinction between that
+color limit and a measured maximum depth in the captions. Published averages
+and maximum depths are maintained with source links in `featured-lakes.ts`.
+Check each reference against the lake and its units before adding one.
+
+To refresh the current selection, render into a fresh directory with `cwebp`
+installed. Review `index.html` before bundling. Check the shoreline against the
+survey, modeled areas, source credits and whether the lake fills its frame.
+Leave unreliable renders out of the selection.
+
+```sh
+selection=$(mktemp -d)
+slugs=$(node -p 'Object.keys(require("./apps/generator/src/lib/site/featured-lakes.json").lakes).join(",")')
+node scripts/dev/render-lake-previews.mjs --slugs "$slugs" --out "$selection"
+```
+
+After review, run these commands from the same shell. The bundle step replaces
+the featured selection. Remove obsolete map and card files if a lake was dropped.
+
+```sh
+node scripts/build/bundle-lake-previews.mjs "$selection"
+node scripts/dev/capture-social-cards.mjs $(node -p 'Object.keys(require("./apps/generator/src/lib/site/featured-lakes.json").lakes).map(slug => "lake-" + slug).join(" ")')
+```
+
+Commit the reviewed WebPs, JPEGs and manifest together. Refreshing a preview
+changes its page date. The bulk workflow in `scripts/provision/provision-lake-previews.mjs`
+is independent of these bundled assets.
+
+### Lake pages and survey coverage
 
 Named lakes with a surveyed grid, or with contours covering at least
 `PLACE_PAGE_MIN_KM2` (5 km²) of survey area, also get a page of their own at
@@ -197,6 +226,15 @@ links to its page, with a small **studio** link beside it. The featured lakes on
 ## Example projects
 
 ### First-project paths and related content
+
+The Crater Lake images in `static/images/home` are offline Blender renders of
+TopoStack's cut geometry. The 26-layer model uses the default Crater Lake center
+at zoom 11, a 406.4 × 270.933 mm rectangle, 3.175 mm sheets, 2.75× vertical
+exaggeration and 1.45× depth exaggeration. Roads, trails and labels are off.
+It combines Mapzen terrain with the USGS survey and modeled gaps. The layers
+view separates groups of sheets. The three smaller previews use the individual
+starter settings. Keep the images and layer count in sync when regenerating
+them. Refresh the sharing card with `node scripts/dev/capture-social-cards.mjs home`.
 
 The homepage's three starters use `/studio?starter=relief`, `engraving` or `lake`. Descriptions live in `site/starters.ts`; settings are built lazily by `studio/starter-project.ts` from a fresh default project, never from saved machine settings. Startup restores a saved design first and opens the starter as an undoable change. Shared designs take precedence. The starter query is consumed so reloads retain edits; the first-visit checklist waits for an explicit Generate after size/material review. Fabrication exports still require current real terrain.
 

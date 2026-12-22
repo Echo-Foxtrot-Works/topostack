@@ -42,6 +42,13 @@ describe("relief sampling", () => {
     expect(sampleRelief(tileBounds(12, 655, 1415), true, [{ tile, png }]).maxM).toBe(500);
   });
 
+  it("uses only the samples inside a custom outline", () => {
+    const tile = { z: 12, x: 655, y: 1415 };
+    const png = elevationPng((x, y) => x > 190 && y > 190 ? 4500 : 500);
+    const outline = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }];
+    expect(sampleRelief(tileBounds(12, 655, 1415), false, [{ tile, png }], outline).maxM).toBe(500);
+  });
+
   it("sizes a coastal crop from the land, not the sea floor", () => {
     const tile = { z: 12, x: 655, y: 1415 };
     const png = elevationPng((column) => column < 128 ? -900 : 300);
