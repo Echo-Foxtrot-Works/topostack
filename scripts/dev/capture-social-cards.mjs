@@ -34,7 +34,7 @@ const shot = (file, crop) => ({ kind: "shot", file, crop });
 
 // Card text is short and written for a feed: the page title reads too long at 50 px.
 const PAGE_CARDS = {
-  "/": { kicker: "Free map maker", title: "Laser-cut topographic maps", intro: "Pick a place, preview the layers and export SVG files for cutting or engraving. No account required.", media: render(`${EXAMPLES}crater-lake-800.webp`), footer: `Crater Lake, Oregon · Studio preview with exaggerated USGS lake depths · ${TERRAIN}` },
+  "/": { kicker: "Free map maker", title: "Laser-cut topographic maps", intro: "Pick a place, preview the layers and export SVG files for cutting or engraving. No account required.", media: render("apps/generator/static/images/home/relief-view.webp"), footer: `Crater Lake, Oregon · USGS and modeled depths, exaggerated · ${TERRAIN}` },
   "/guides/lightburn": { kicker: "LightBurn workflow", title: "From terrain SVG to laser job", intro: "Check size, assign operations, apply kerf once and preview before cutting.", media: shot(`${TIPS}export.webp`), footer: `TopoStack export dialog · Software screenshot · ${TERRAIN}` },
   "/guides/xtool-studio": { kicker: "xTool Studio workflow", title: "From terrain SVG to xTool job", intro: "Check size, set Cut, Score and Engrave by color, and apply kerf once.", media: shot(`${TIPS}export.webp`), footer: `TopoStack export dialog · Software screenshot · ${TERRAIN}` },
   "/guides": { kicker: "Guides", title: "Guides for laser-cut terrain maps", intro: "Layered reliefs, flat engravings, lake depths, your own data and export files.", media: shot(`${TIPS}assembly.webp`), footer: `Crater Lake, Oregon, in the TopoStack studio · ${TERRAIN}` },

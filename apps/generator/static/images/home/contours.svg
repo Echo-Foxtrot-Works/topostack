@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-730 -510 1460 1020" fill="none" stroke="#888">
+  <defs><path id="rim" vector-effect="non-scaling-stroke" d="M-254 -1Q-252 4 -244 21 -236 37 -227 54 -219 70 -205 86 -192 102 -176 119 -161 135 -142 149 -123 163 -103 173 -84 183 -63 189 -42 194 -21 199 -1 204 22 208 44 212 64 210 84 207 104 203 123 198 145 189 167 180 187 164 207 147 220 127 233 107 243 88 252 69 259 50 265 31 263 10 260 -12 253 -31 246 -51 237 -74 227 -97 214 -120 201 -143 185 -163 168 -184 151 -200 133 -217 111 -228 89 -239 70 -243 51 -247 34 -246 16 -246 -2 -244 -20 -242 -38 -236 -56 -231 -74 -225 -93 -219 -112 -211 -132 -204 -152 -195 -172 -187 -191 -175 -210 -164 -224 -149 -239 -134 -247 -118 -255 -102 -258 -85 -262 -69 -262 -53 -262 -38 -259 -22 -256 -7 -254 -1Z"/></defs>
+  <use href="#rim" transform="scale(0.640) rotate(-27.0)"/>
+  <use href="#rim" transform="scale(0.715) rotate(-25.7)"/>
+  <use href="#rim" transform="scale(0.790) rotate(-24.4)"/>
+  <use href="#rim" transform="scale(0.865) rotate(-23.1)"/>
+  <use href="#rim" transform="scale(0.940) rotate(-21.8)"/>
+  <use href="#rim" transform="scale(1.015) rotate(-20.5)"/>
+  <use href="#rim" transform="scale(1.090) rotate(-19.2)"/>
+  <use href="#rim" transform="scale(1.165) rotate(-17.9)"/>
+  <use href="#rim" transform="scale(1.240) rotate(-16.6)"/>
+  <use href="#rim" transform="scale(1.315) rotate(-15.3)"/>
+  <use href="#rim" transform="scale(1.390) rotate(-14.0)"/>
+  <use href="#rim" transform="scale(1.465) rotate(-12.7)"/>
+  <use href="#rim" transform="scale(1.540) rotate(-11.4)"/>
+  <use href="#rim" transform="scale(1.615) rotate(-10.1)"/>
+  <use href="#rim" transform="scale(1.690) rotate(-8.8)"/>
+  <use href="#rim" transform="scale(1.765) rotate(-7.5)"/>
+  <use href="#rim" transform="scale(1.840) rotate(-6.2)"/>
+  <use href="#rim" transform="scale(1.915) rotate(-4.9)"/>
+  <use href="#rim" transform="scale(1.990) rotate(-3.6)"/>
+  <use href="#rim" transform="scale(2.065) rotate(-2.3)"/>
+  <use href="#rim" transform="scale(2.140) rotate(-1.0)"/>
+  <use href="#rim" transform="scale(2.215) rotate(0.3)"/>
+  <use href="#rim" transform="scale(2.290) rotate(1.6)"/>
+  <use href="#rim" transform="scale(2.365) rotate(2.9)"/>
+  <use href="#rim" transform="scale(2.440) rotate(4.2)"/>
+  <use href="#rim" transform="scale(2.515) rotate(5.5)"/>
+  <use href="#rim" transform="scale(2.590) rotate(6.8)"/>
+  <use href="#rim" transform="scale(2.665) rotate(8.1)"/>
+  <use href="#rim" transform="scale(2.740) rotate(9.4)"/>
+  <use href="#rim" transform="scale(2.815) rotate(10.7)"/>
+  <use href="#rim" transform="scale(2.890) rotate(12.0)"/>
+  <use href="#rim" transform="scale(2.965) rotate(13.3)"/>
+  <use href="#rim" transform="scale(3.040) rotate(14.6)"/>
+  <use href="#rim" transform="scale(3.115) rotate(15.9)"/>
+  <use href="#rim" transform="scale(3.190) rotate(17.2)"/>
+  <use href="#rim" transform="scale(3.265) rotate(18.5)"/>
+  <use href="#rim" transform="scale(3.340) rotate(19.8)"/>
+  <use href="#rim" transform="scale(3.415) rotate(21.1)"/>
+</svg>

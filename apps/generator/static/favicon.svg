@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
   <title>TopoStack</title>
-  <!-- Simplified from TerrainIllustration.svelte; bold contours stay legible in browser tabs. -->
+  <!-- Bold contours stay legible in browser tabs. -->
   <rect width="512" height="512" rx="104" fill="#161814" />
   <g fill="#1e211c" stroke="#f0895c" stroke-width="16" stroke-linejoin="round">
     <path d="M 108.4 346.9 C 68.5 330.1 114.7 314.88 130.45 300.18 C 149.35 281.27 201.85 290.73 228.1 273.4 C 257.5 254.5 307.9 268.15 329.95 282.85 C 352 297.55 402.4 290.73 423.4 311.2 C 448.6 334.3 407.65 345.85 378.25 358.45 C 347.8 372.1 310 362.12 277.45 373.15 C 237.55 386.27 207.1 371.05 172.45 367.38 C 142 364.23 131.5 356.88 108.4 346.9 Z" />

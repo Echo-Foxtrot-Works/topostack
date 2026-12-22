@@ -18,7 +18,11 @@
 
 <SkipLink targetId={content} label="Skip to content" />
 <Topbar class="site-topbar">
-  {#snippet brand()}<Brand name="TopoStack" {meta} href={`${base}/`} />{/snippet}
+  {#snippet brand()}
+    <Brand name="TopoStack" {meta} href={`${base}/`}>
+      {#snippet mark()}{#if home}<img class="mark" src={`${base}/favicon.svg`} width="34" height="34" alt="" />{/if}{/snippet}
+    </Brand>
+  {/snippet}
   {#snippet actions()}
     <a class="header-guide" href={home ? "#how-it-works" : `${base}/#how-it-works`}>How it works</a>
     {@render destinations()}
@@ -30,6 +34,8 @@
 {#if home}<nav class="mobile-nav" aria-label="Explore TopoStack">{@render destinations()}</nav>{/if}
 
 <style>
+  .mark { align-self: center; }
+  @media (max-width: 359px) { .mark { display: none; } }
   .mobile-nav { display: none; }
   :global(.site-topbar) { position: sticky; top: 0; z-index: 20; padding-inline: clamp(20px, 5vw, 80px); border-bottom: 1px solid var(--loidolt-border); }
   .header-guide { color: var(--loidolt-text-muted); font: 12px var(--loidolt-font-utility); text-decoration: none; }

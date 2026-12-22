@@ -1,5 +1,6 @@
 import { pageSecurityPolicy } from "../scripts/lib/static-headers.mjs";
 import { expect, test } from "@playwright/test";
+import { EXAMPLES } from "../apps/generator/src/lib/site/examples";
 import { NO_STORAGE } from "./studio-panels";
 import { readFileSync } from "node:fs";
 
@@ -16,6 +17,60 @@ test("homepage explains the product without JavaScript", async ({ browser, baseU
   }
   await page.getByText("View data sources and credits").click();
   await expect(page.getByRole("link", { name: "OpenStreetMap contributors" })).toBeVisible();
+  await context.close();
+});
+
+test("the Crater Lake views load on demand and work without JavaScript", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 375, height: 812 } });
+  const page = await context.newPage();
+  const angles: string[] = [];
+  page.on("response", (response) => {
+    const path = new URL(response.url()).pathname;
+    if (/\/(layers|above)-view\.webp$/.test(path) && response.ok()) angles.push(path);
+  });
+  await page.goto("/");
+  const model = page.getByRole("img", { name: /Crater Lake in 26 layers/ });
+  const views = page.getByRole("group", { name: "Crater Lake model view" });
+  await expect(model).toBeVisible();
+  await expect(views.getByRole("radio", { name: "3D" })).toBeChecked();
+  expect(angles).toEqual([]);
+  for (const [name, image] of [["Layers", "layers"], ["Top", "above"]]) {
+    const option = views.getByRole("radio", { name, exact: true });
+    await option.click();
+    await expect(option).toBeChecked();
+    await expect.poll(() => angles).toContain(`/images/home/${image}-view.webp`);
+    await expect(model).toHaveCSS("opacity", "0");
+  }
+  await views.getByRole("radio", { name: "3D" }).click();
+  await expect(model).toHaveCSS("opacity", "1");
+  await expect(page.locator("#first-project img")).toHaveCount(3);
+  await context.close();
+});
+
+test("the homepage links every 3D example and loads the fabrication models without JavaScript", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 375, height: 812 } });
+  const page = await context.newPage();
+  const loaded = new Set<string>();
+  page.on("response", (response) => {
+    if (response.ok() && response.headers()["content-type"]?.includes("image/webp")) loaded.add(new URL(response.url()).pathname);
+  });
+  await page.goto("/");
+  const gallery = page.locator("#examples");
+  for (const { slug, place } of EXAMPLES) {
+    const link = gallery.getByRole("link", { name: place });
+    expect(new URL(await link.getAttribute("href") ?? "", baseURL).pathname).toBe(`/examples/${slug}`);
+    expect(new URL(await link.locator("img").getAttribute("src") ?? "", baseURL).pathname).toBe(`/images/home/${slug}.webp`);
+  }
+  const models = page.locator("main section:not(.hero, #first-project) img[src*='/images/home/']");
+  await expect(models).toHaveCount(EXAMPLES.length + 6);
+  for (const image of await models.all()) {
+    await expect(image).toHaveAttribute("loading", "lazy");
+    await image.scrollIntoViewIfNeeded();
+    const src = new URL(await image.getAttribute("src") ?? "", baseURL).pathname;
+    await expect.poll(() => loaded.has(src), { message: src }).toBe(true);
+  }
+  await gallery.getByText("See Crater Lake in the studio").click();
+  await expect(gallery.getByRole("img", { name: /TopoStack studio/ })).toBeVisible();
   await context.close();
 });
 
