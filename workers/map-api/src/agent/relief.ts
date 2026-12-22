@@ -1,5 +1,5 @@
 import { decodeTerrainPng } from "@topostack/data-contracts/terrain-png";
-import { TILE_SIZE, latToWorldY, lonToWorldX, type GeoBounds, type ReliefSample } from "@topostack/core/project";
+import { TILE_SIZE, latToWorldY, lonToWorldX, pointInRing, type ProjectConfigV1, type GeoBounds, type ReliefSample } from "@topostack/core/project";
 
 /**
  * A coarse look at the ground inside a crop: at most four low-zoom Terrarium
@@ -9,6 +9,7 @@ import { TILE_SIZE, latToWorldY, lonToWorldX, type GeoBounds, type ReliefSample 
  */
 export const MAX_RELIEF_TILES = 4;
 const MAX_RELIEF_ZOOM = 12;
+type Outline = ProjectConfigV1["customCrop"];
 
 export interface ReliefTile { z: number; x: number; y: number }
 
@@ -83,7 +84,7 @@ function isArtifact(values: Float32Array, row: number, column: number, threshold
  * sea, samples at or below 0 m are left out so the ocean floor does not
  * inflate the relief.
  */
-export function sampleRelief(bounds: GeoBounds, circle: boolean, tiles: ReadonlyArray<{ tile: ReliefTile; png: Uint8Array }>): ReliefEstimate {
+export function sampleRelief(bounds: GeoBounds, circle: boolean, tiles: ReadonlyArray<{ tile: ReliefTile; png: Uint8Array }>, outline?: Outline): ReliefEstimate {
   const zoom = tiles[0]?.tile.z ?? 0;
   const west = lonToWorldX(bounds.west, zoom);
   const east = lonToWorldX(bounds.east, zoom);
@@ -109,6 +110,10 @@ export function sampleRelief(bounds: GeoBounds, circle: boolean, tiles: Readonly
         if (distance < nearest.distance) nearest = { distance, value };
         const inside = circle ? distance <= 1 : Math.abs(dx) <= 1 && Math.abs(dy) <= 1;
         if (!inside) continue;
+        if (outline) {
+          if (value >= min && value <= max) continue;
+          if (!pointInRing({ x: (dx + 1) / 2, y: (dy + 1) / 2 }, outline)) continue;
+        }
         // Only a sample that would move the range is worth checking for an artifact.
         if ((value < min || value > max) && isArtifact(values, row, column, artifactM)) continue;
         min = Math.min(min, value); max = Math.max(max, value);
@@ -123,11 +128,11 @@ export function sampleRelief(bounds: GeoBounds, circle: boolean, tiles: Readonly
 }
 
 /** Fetch the tiles through `loadTile` (the Worker's own cached terrain route) and sample them. */
-export async function estimateRelief(bounds: GeoBounds, circle: boolean, loadTile: (tile: ReliefTile) => Promise<Uint8Array>): Promise<ReliefEstimate> {
+export async function estimateRelief(bounds: GeoBounds, circle: boolean, loadTile: (tile: ReliefTile) => Promise<Uint8Array>, outline?: Outline): Promise<ReliefEstimate> {
   const tiles = reliefTiles(bounds);
   // A crop across the antimeridian has unwrapped longitudes, so its window
   // runs past the world's last column; those tiles are fetched from the far side.
   const wrap = (tile: ReliefTile) => ({ ...tile, x: ((tile.x % 2 ** tile.z) + 2 ** tile.z) % 2 ** tile.z });
   const loaded = await Promise.all(tiles.map(async (tile) => ({ tile, png: await loadTile(wrap(tile)) })));
-  return sampleRelief(bounds, circle, loaded);
+  return sampleRelief(bounds, circle, loaded, outline);
 }

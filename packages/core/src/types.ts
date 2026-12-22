@@ -1,4 +1,5 @@
-export type CropShape = "rectangle" | "circle";
+export type CropShape = "rectangle" | "circle" | "custom";
+export const MAX_CUSTOM_CROP_POINTS = 512;
 export type OutputMode = "stack" | "engraving";
 export type TrailPattern = "solid" | "dashed" | "dotted";
 export type WaterFillPattern = "none" | "lines" | "ripples" | "dots";
@@ -413,6 +414,8 @@ export interface ProjectConfigV1 {
   name: string;
   location: GeoPoint & { label: string; zoom: number; bounds?: GeoBounds };
   cropShape: CropShape;
+  /** One simple outline spanning [0, 1] on both axes, Y down. Closure is implicit. */
+  customCrop?: Point2D[];
   units: UnitSystem;
   /** Physical result: a layered cut model or one flat engrave-only graphic. */
   outputMode: OutputMode;

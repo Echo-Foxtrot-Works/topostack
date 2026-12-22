@@ -9,7 +9,7 @@
   "panelMake": "Fertigung",
   "lakeNumber": "See {number}",
   "summarySetup": "{mode, select, stack {Schichtrelief} other {Flachgravur}} · {place}",
-  "summaryPlace": "{shape, select, circle {Kreis} other {Rechteck}} · {width} × {height} {unit, select, in {in} other {mm}}",
+  "summaryPlace": "{shape} · {width} × {height} {unit, select, in {in} other {mm}}",
   "summaryTerrainStack": "{count, plural, one {# Schicht} other {# Schichten}} · {thickness} {unit, select, in {in} other {mm}} Material",
   "summaryTerrainContours": "{count, plural, one {# Höhenlinie} other {# Höhenlinien}} · Zähllinie alle {interval}",
   "summaryTerrainContoursOff": "Höhenlinien aus",

@@ -63,8 +63,10 @@ export function markStaleSourceData(source: SourceBundleV1, patch: Partial<Proje
   // Shorelines, waterway and boundary lines, and footprints are filtered at finished size.
   const sizeFilterChanged = patch.widthMm !== undefined || patch.heightMm !== undefined || patch.minimumFeatureMm !== undefined;
   const needsWater = sourceRequirements(nextProject).water;
-  const reloadBuildings = buildings ? !hadBuildings || patch.cropShape !== undefined : hadBuildings && source.vectorStatus === "partial";
-  const refilterVectors = sizeFilterChanged && (needsWater || nextProject.showBoundaries || buildings || nextProject.showRail);
+  // Both rail and building loaders discard features outside the actual outline.
+  const cropChanged = "cropShape" in patch || "customCrop" in patch;
+  const reloadBuildings = buildings ? !hadBuildings || cropChanged : hadBuildings && source.vectorStatus === "partial";
+  const refilterVectors = (sizeFilterChanged && (needsWater || nextProject.showBoundaries || buildings || nextProject.showRail)) || (cropChanged && nextProject.showRail);
   const changesVectorDetails = refilterVectors || reloadBuildings || reloadsLayer || "showWater" in patch || (patch.showWaterDepth === true && !sourceProject.showWater) || enablesPaintWater;
   if (changesVectorDetails) next = { ...next, vectorStatus: "not-requested" };
   // A later edit can re-enable water while reusing this same source.
@@ -217,7 +219,7 @@ export async function refreshRequiredMapData(source: SourceBundleV1, config: Pro
 
 /** Only the settings that change what `refreshRequiredMapData` loads or assembles. */
 function preparationKey(config: ProjectConfigV1): string {
-  return JSON.stringify([sourceRequirements(config), config.showWater, config.showRoads, config.showTrails, config.showRail, buildingOutlinesEnabled(config), config.showBoundaries, config.aviation ?? null, config.airspaceStack?.classes ?? null, config.minimumFeatureMm, config.cropShape, config.widthMm, config.heightMm, config.location.zoom, config.userDepthCharts ?? null]);
+  return JSON.stringify([sourceRequirements(config), config.showWater, config.showRoads, config.showTrails, config.showRail, buildingOutlinesEnabled(config), config.showBoundaries, config.aviation ?? null, config.airspaceStack?.classes ?? null, config.minimumFeatureMm, config.cropShape, config.customCrop, config.widthMm, config.heightMm, config.location.zoom, config.userDepthCharts ?? null]);
 }
 
 /**
@@ -234,7 +236,7 @@ export class SourcePreparationCache {
     const patch = projectPatch(sourceProject, previewProject);
     const key = preparationKey(nextProject);
     // Everything besides `key` that shapes the output for a given input object.
-    const inputSignature = JSON.stringify([sourceProject.widthMm, sourceProject.heightMm, sourceProject.minimumFeatureMm, sourceProject.cropShape, buildingOutlinesEnabled(sourceProject), sourceProject.showWater, sourceProject.outputMode, ...changedProjectKeys(sourceProject, previewProject).filter((name) => name.startsWith("show") || name === "paintTemplates" || name === "aviation" || name === "airspaceStack" || name === "userDepthCharts").sort(), patch.showWaterDepth ?? null, sourceProject.aviation ?? null, sourceProject.airspaceStack?.classes ?? null]);
+    const inputSignature = JSON.stringify([sourceProject.widthMm, sourceProject.heightMm, sourceProject.minimumFeatureMm, sourceProject.cropShape, sourceProject.customCrop, buildingOutlinesEnabled(sourceProject), sourceProject.showWater, sourceProject.outputMode, ...changedProjectKeys(sourceProject, previewProject).filter((name) => name.startsWith("show") || name === "paintTemplates" || name === "aviation" || name === "airspaceStack" || name === "userDepthCharts").sort(), patch.showWaterDepth ?? null, sourceProject.aviation ?? null, sourceProject.airspaceStack?.classes ?? null]);
     const entry = this.entry;
     if (entry && entry.key === key) {
       if (entry.input === active && entry.inputSignature === inputSignature) return entry.output;

@@ -13,7 +13,7 @@ export const ANCHOR_VECTORS: Record<NorthArrowAnchor, Point2D> = {
 
 /**
  * Center, relative to the artwork center, of an annotation anchored inside the
- * crop. A rectangle keeps `halfWidth`/`halfHeight` plus the clearance inside
+ * crop. A rectangular or custom frame keeps `halfWidth`/`halfHeight` plus the clearance inside
  * each edge; a circle keeps `radialHalfExtent` inside the radius.
  */
 export function anchoredCenter(
@@ -25,7 +25,7 @@ export function anchoredCenter(
 ): Point2D {
   const vector = ANCHOR_VECTORS[placement.anchor];
   const offset = placement.offset;
-  if (config.cropShape === "rectangle") {
+  if (config.cropShape !== "circle") {
     const availableX = Math.max(0, config.widthMm / 2 - halfWidth - ANNOTATION_CLEARANCE_MM);
     const availableY = Math.max(0, config.heightMm / 2 - halfHeight - ANNOTATION_CLEARANCE_MM);
     return {
@@ -61,7 +61,7 @@ export function placementAt(
   radialHalfExtent = Math.max(halfWidth, halfHeight),
 ): NorthArrowPlacementV1 {
   const round = (value: number) => Math.round(value * 1e6) / 1e6;
-  if (config.cropShape === "rectangle") {
+  if (config.cropShape !== "circle") {
     const availableX = Math.max(0, config.widthMm / 2 - halfWidth - ANNOTATION_CLEARANCE_MM);
     const availableY = Math.max(0, config.heightMm / 2 - halfHeight - ANNOTATION_CLEARANCE_MM);
     const x = availableX > 0 ? clamp(center.x / availableX, -1, 1) : 0;

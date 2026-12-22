@@ -17,7 +17,9 @@ const bundle = new URL("../../workers/map-api/dist/index.js", import.meta.url);
 // only the footprint layer from each upstream tile (about 87.8 kB gzip).
 // Revision evidence and the active FAA release check bring the script to 89.3 kB gzip.
 // The golf archive route, its registration and the agent golf field bring it to 91.5 kB gzip.
-const BUDGET_GZIP = 93_000;
+// Custom outline validation and relief sampling bring the Worker to 94,842
+// bytes gzip. Polygon clipping and contour generation stay in the browser.
+const BUDGET_GZIP = 96_000;
 
 // Identifiers that only exist in the geometry engine and its dependencies.
 const FORBIDDEN = ["ClipperLib", "contourDensity", "polygon-clipping", "generateGeometry", "buildFabricationPackage", "planSheets"];

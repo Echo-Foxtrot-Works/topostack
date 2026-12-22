@@ -10,14 +10,15 @@
   // height or shape edit leaves the map area stale, so drawing the surface and
   // border from the live project would frame old contours at the new size and
   // stop `openContourPath` recognizing the crop edges it clipped them to.
-  let { geometry, project, cropShape, artworkOnly = false }: { geometry: GeometryIRV1; project: ProjectConfigV1; cropShape: ProjectConfigV1["cropShape"]; artworkOnly?: boolean } = $props();
+  let { geometry, project, cropShape, customCrop, artworkOnly = false }: { geometry: GeometryIRV1; project: ProjectConfigV1; cropShape: ProjectConfigV1["cropShape"]; customCrop?: ProjectConfigV1["customCrop"]; artworkOnly?: boolean } = $props();
   const shadowId = $props.id();
   // A rename or slider tick replaces `project` and `geometry` without changing
   // any of these, so reading them through narrow derivations keeps polygon
   // clipping and path building out of every keystroke.
   const widthMm = $derived(geometry.widthMm);
   const heightMm = $derived(geometry.heightMm);
-  const crop = $derived({ widthMm, heightMm, cropShape });
+  const crop = $derived({ widthMm, heightMm, cropShape, customCrop });
+  const outline = $derived(cropShape === "custom" ? linePath(geometry.layers[0]!.polygons[0]!.outer) + " Z" : "");
   const layers = $derived(geometry.layers);
   const waterFillPattern = $derived(project.waterFillPattern);
   const waterPatternAreas = $derived(geometry.waterPatternAreas);
@@ -29,7 +30,9 @@
 
 {#snippet artwork()}
     <defs><filter id={shadowId}><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.2" /></filter></defs>
-    {#if crop.cropShape === "circle"}
+    {#if outline}
+      <path d={outline} class="engraving-surface" data-preview-shadow filter={`url(#${shadowId})`} />
+    {:else if crop.cropShape === "circle"}
       <circle cx="0" cy="0" r={cropRadiusMm(crop)} class="engraving-surface" data-preview-shadow filter={`url(#${shadowId})`} />
     {:else}
       <rect x={-crop.widthMm / 2} y={-crop.heightMm / 2} width={crop.widthMm} height={crop.heightMm} class="engraving-surface" data-preview-shadow filter={`url(#${shadowId})`} />
@@ -57,7 +60,7 @@
       {/each}
     </g>
     {#if project.showEngravingBorder}
-      {#if crop.cropShape === "circle"}<circle cx="0" cy="0" r={cropRadiusMm(crop)} class="engraving-border" stroke-width={SCORE_BURN_WIDTH_MM} />{:else}<rect x={-crop.widthMm / 2} y={-crop.heightMm / 2} width={crop.widthMm} height={crop.heightMm} class="engraving-border" stroke-width={SCORE_BURN_WIDTH_MM} />{/if}
+      {#if outline}<path d={outline} class="engraving-border" stroke-width={SCORE_BURN_WIDTH_MM} />{:else if crop.cropShape === "circle"}<circle cx="0" cy="0" r={cropRadiusMm(crop)} class="engraving-border" stroke-width={SCORE_BURN_WIDTH_MM} />{:else}<rect x={-crop.widthMm / 2} y={-crop.heightMm / 2} width={crop.widthMm} height={crop.heightMm} class="engraving-border" stroke-width={SCORE_BURN_WIDTH_MM} />{/if}
     {/if}
 {/snippet}
 

@@ -22,7 +22,7 @@ export const SUMMARY_SCHEMA: Schema = {
   required: ["name", "placeLabel", "output", "widthMm", "heightMm", "shape", "materialThicknessMm", "verticalExaggeration", "bounds"],
   properties: {
     name: { type: "string" }, placeLabel: { type: "string" }, output: { enum: ["layered", "flat"] },
-    widthMm: { type: "number" }, heightMm: { type: "number" }, shape: { enum: ["rectangle", "circle"] },
+    widthMm: { type: "number" }, heightMm: { type: "number" }, shape: { enum: ["rectangle", "circle", "custom"] },
     materialThicknessMm: { type: "number" }, verticalExaggeration: { type: "number" }, bounds: BOUNDS_SCHEMA,
   },
 };

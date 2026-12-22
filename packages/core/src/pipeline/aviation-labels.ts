@@ -1,11 +1,10 @@
 import { aviationSymbolSize, type AviationAltitudeCandidate } from "./aviation.js";
 import { fabricationLabel } from "./transportation.js";
-import { pointInRing } from "../primitives/geometry2d.js";
 import { labelInkExtent } from "../annotate/labels.js";
 import type { Point2D, OperationPath, TextStyleV1 } from "../types.js";
 import type { GenerationContext } from "./generation-context.js";
 import type { LayerClip } from "./layer-clips.js";
-import { annotationPlacer } from "./annotations.js";
+import { annotationPlacer, labelBoxFits } from "./annotations.js";
 
 const AVIATION_LABEL_LIMIT = 60;
 /** Airspace altitude labels placed at most, one per area. */
@@ -25,7 +24,7 @@ const AVIATION_TEXT_PER_SYMBOL = 0.7;
  * label or symbol.
  */
 export function placeAviationLabels(context: GenerationContext, clips: LayerClip[]): void {
-  const { config, clip, aviation } = context;
+  const { config, aviation } = context;
   if (!aviation.labels.length && !aviation.altitudes.length) return;
   const placer = annotationPlacer(context, clips);
   const textStyle = { ...config.textStyle, sizeMm: Math.min(config.textStyle.sizeMm, Math.max(AVIATION_TEXT_MIN_MM, aviationSymbolSize(config.lineStyle) * AVIATION_TEXT_PER_SYMBOL)) };
@@ -33,8 +32,7 @@ export function placeAviationLabels(context: GenerationContext, clips: LayerClip
   // Every drawn symbol, labelled or not (private fields, obstacles), and each label once placed.
   const occupied: Box[] = [...aviation.symbols];
   const overlaps = (box: Box) => occupied.some((other) => box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top);
-  const inset = config.lineStyle.annotationMm / 2;
-  const inside = (box: Box) => [[box.left - inset, box.top - inset], [box.right + inset, box.top - inset], [box.right + inset, box.bottom + inset], [box.left - inset, box.bottom + inset]].every(([x, y]) => pointInRing({ x: x!, y: y! }, clip));
+  const inside = (box: Box) => labelBoxFits(context, box);
   let placed = 0;
   for (const candidate of aviation.labels) {
     if (placed >= AVIATION_LABEL_LIMIT) break;

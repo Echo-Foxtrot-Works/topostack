@@ -9,6 +9,7 @@
   import mapWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
   import type { AddLayerObject, GeoJSONSource, GeoJSONSourceSpecification, Map as MapLibreMap, MapEventType, MapMouseEvent } from "maplibre-gl";
   import { boundsForProject, MAX_PROJECT_DIMENSION_MM, MERCATOR_MAX_LATITUDE, unwrapLongitude, type CustomLineFeatureV1, type GeoBounds, type GeoPoint, type MapMarkerV1, type ProjectConfigV1 } from "@topostack/core";
+  import { pointsToPath } from "$lib/studio/svg-path";
   import { customLineData, draftData, mapAreaData, markerDrawingKey, markerElement, markerLabel, markerPixelOffset, roundDegrees, wrapLongitude } from "$lib/studio/map-overlays";
   /** A tile or source error carries which one failed; a style error carries neither. */
   type MapErrorEvent = MapEventType["error"] & { sourceId?: string; tile?: unknown };
@@ -435,7 +436,8 @@
   const widthMm = $derived(project.widthMm);
   const heightMm = $derived(project.heightMm);
   /** Changes only when the chosen map area does, through the deriveds above. */
-  const mapArea = $derived({ selectedLocation, cropShape, widthMm, heightMm });
+  const customCrop = $derived(project.customCrop);
+  const mapArea = $derived({ selectedLocation, cropShape, customCrop, widthMm, heightMm });
   const markers = $derived(project.markers);
   const markerIcons = $derived(project.markerIcons);
   const customLines = $derived(project.customLines);
@@ -512,9 +514,16 @@
     <span>{t("preview.resizeInstructions")}</span>
   </div>
   {/if}
-  <div bind:this={guide} class="crop-guide" class:crop-guide--idle={!framing} class:crop-circle={isCircle}>
+  <div bind:this={guide} class="crop-guide" class:crop-guide--idle={!framing} class:crop-circle={cropShape !== "rectangle"}>
     {#if framing}
     {#if isCircle}<div class="circle-outline" style:width={`${100 * Math.min(project.widthMm, project.heightMm) / project.widthMm}%`} style:height={`${100 * Math.min(project.widthMm, project.heightMm) / project.heightMm}%`}></div>{/if}
+    {#if cropShape === "custom" && customCrop}
+      {@const outline = pointsToPath(customCrop) + " Z"}
+      <svg class="custom-outline" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+        <path d={`M-1000 -1000H1001V1001H-1000Z ${outline}`} fill="#20231d61" fill-rule="evenodd" />
+        <path d={outline} fill="none" stroke="white" stroke-width="2" vector-effect="non-scaling-stroke" />
+      </svg>
+    {/if}
     {#each handles as handle}
       <button type="button" class="resize-handle" aria-label={t("preview.resizeSelection", { handle: handle.name.replace(" ", "-") })} title={t("preview.resizeHandleTitle", { handle: handle.name.replace(" ", "-") })}
         style:left={`${(handle.x + 1) * 50}%`} style:top={`${(handle.y + 1) * 50}%`}
@@ -556,6 +565,7 @@
   .selection-tools span { font-size: 10px; color: var(--loidolt-text-muted); }
   .resize-handle { position: absolute; transform: translate(-50%, -50%); width: 20px; height: 20px; min-width: 0; padding: 0; border: 2px solid var(--loidolt-accent); border-radius: 3px; background: white; pointer-events: auto; touch-action: none; }
   .resize-handle:focus-visible { outline: 3px solid var(--loidolt-accent); outline-offset: 3px; }
+  .custom-outline { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .circle-outline {
     position: absolute;
     top: 50%; left: 50%;

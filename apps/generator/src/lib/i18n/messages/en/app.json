@@ -9,7 +9,7 @@
   "panelMake": "Fabricate",
   "lakeNumber": "Lake {number}",
   "summarySetup": "{mode, select, stack {Layered relief} other {Flat engraving}} · {place}",
-  "summaryPlace": "{shape, select, circle {Circle} other {Rectangle}} · {width} × {height} {unit, select, in {in} other {mm}}",
+  "summaryPlace": "{shape} · {width} × {height} {unit, select, in {in} other {mm}}",
   "summaryTerrainStack": "{count, plural, other {# layers}} · {thickness} {unit, select, in {in} other {mm}} material",
   "summaryTerrainContours": "{count, plural, other {# contours}} · index every {interval}",
   "summaryTerrainContoursOff": "Contours off",

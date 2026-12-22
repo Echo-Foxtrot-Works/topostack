@@ -9,7 +9,7 @@
   "panelMake": "Изготовление",
   "lakeNumber": "Озеро {number}",
   "summarySetup": "{mode, select, stack {Многослойный рельеф} other {Плоская гравировка}} · {place}",
-  "summaryPlace": "{shape, select, circle {Круг} other {Прямоугольник}} · {width} × {height} {unit, select, in {in} other {mm}}",
+  "summaryPlace": "{shape} · {width} × {height} {unit, select, in {in} other {mm}}",
   "summaryTerrainStack": "{count, plural, one {# слой} few {# слоя} many {# слоёв} other {# слоя}} · материал {thickness} {unit, select, in {in} other {mm}}",
   "summaryTerrainContours": "{count, plural, one {# горизонталь} few {# горизонтали} many {# горизонталей} other {# горизонтали}} · утолщённая — каждая {interval}-я",
   "summaryTerrainContoursOff": "Горизонтали выкл.",

@@ -42,7 +42,8 @@ export default defineConfig({
             // The airspace stage is for projects that build airspace. Keep
             // panel grouping and synthetic terrain with their Studio and
             // export consumers, outside the initial route's core chunk.
-            { name: "core", test: /\/packages\/core\/src\/(?!export\/|project\/(?:parse|request|schema|plan)\.ts|airspace\.ts|pipeline\/(?:synthetic-source|airspace-(?:stack|supports|partition|annotations|panels))\.ts)|node_modules\/(?:polygon-clipping|d3-contour|clipper-lib)/, priority: 25 },
+            // Only SVG import and laser-file conversion need the path reader.
+            { name: "core", test: /\/packages\/core\/src\/(?!export\/|annotate\/svg-path-data\.ts|project\/(?:parse|request|schema|plan)\.ts|airspace\.ts|pipeline\/(?:synthetic-source|airspace-(?:stack|supports|partition|annotations|panels))\.ts)|node_modules\/(?:polygon-clipping|d3-contour|clipper-lib)/, priority: 25 },
             // Capture shared site dependencies before guides so the homepage
             // never needs the guide content chunk. Split shared JS by actual
             // consumers to avoid loading guide-only navigation on the homepage.

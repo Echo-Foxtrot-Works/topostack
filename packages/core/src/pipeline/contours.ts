@@ -1,7 +1,7 @@
-import { CIRCLE_CROP_SEGMENTS, cropRadiusMm } from "../primitives/crop.js";
+import { CIRCLE_CROP_SEGMENTS, cropBoundary, cropRadiusMm } from "../primitives/crop.js";
 import { formatNumber as format } from "../primitives/format.js";
 import polygonClipping, { type MultiPolygon, type Pair, type Ring } from "polygon-clipping";
-import { clamp, pointAt, normalizeMultiPolygon, ringBounds, simplify, toRing } from "../primitives/geometry2d.js";
+import { clamp, distanceToSegment, pointAt, preparePolygons, somePreparedEdge, type PreparedPolygons, normalizeMultiPolygon, ringBounds, simplify, toRing } from "../primitives/geometry2d.js";
 import { sampleIndexAt, sampleOffset } from "../primitives/grid.js";
 import type { ElevationGrid, Point2D, Polygon2D, ProjectConfigV1 } from "../types.js";
 
@@ -91,9 +91,16 @@ export function layerForElevation(elevation: number, thresholds: number[]): numb
   return layer;
 }
 
-type EngravingCrop = Pick<ProjectConfigV1, "cropShape" | "widthMm" | "heightMm">;
+type EngravingCrop = Pick<ProjectConfigV1, "cropShape" | "customCrop" | "widthMm" | "heightMm">;
 
-function segmentOnCropBoundary(start: Point2D, end: Point2D, config: EngravingCrop): boolean {
+function segmentOnCropBoundary(start: Point2D, end: Point2D, config: EngravingCrop, custom?: PreparedPolygons): boolean {
+  if (custom) {
+    // Custom contours are clipped after smoothing. Both endpoints must lie
+    // on one edge, or a real chord between two sides would disappear too.
+    const tolerance = 1e-6;
+    const box = { minX: start.x - tolerance, minY: start.y - tolerance, maxX: start.x + tolerance, maxY: start.y + tolerance };
+    return somePreparedEdge(custom, box, (a, b) => distanceToSegment(start, a, b) <= tolerance && distanceToSegment(end, a, b) <= tolerance);
+  }
   const epsilon = 0.02;
   if (config.cropShape === "circle") {
     // Contours are clipped to a polygon, not a true circle, and simplified
@@ -124,12 +131,13 @@ function segmentOnCropBoundary(start: Point2D, end: Point2D, config: EngravingCr
  * topographic line terminates naturally at the optional border.
  */
 export function openContourPath(points: Point2D[], config: EngravingCrop): string {
+  const custom = config.cropShape === "custom" ? preparePolygons([{ outer: cropBoundary(config), holes: [] }]) : undefined;
   let result = "";
   let connected = false;
   for (let index = 1; index < points.length; index += 1) {
     const start = points[index - 1]!;
     const end = points[index]!;
-    if (segmentOnCropBoundary(start, end, config)) {
+    if (segmentOnCropBoundary(start, end, config, custom)) {
       connected = false;
       continue;
     }

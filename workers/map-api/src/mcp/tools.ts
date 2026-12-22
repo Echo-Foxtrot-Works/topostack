@@ -43,7 +43,7 @@ const number = (value: number, digits = 0) => value.toLocaleString("en-US", { ma
 
 function planText(result: ProjectPlan): string {
   const { project, plan } = result;
-  const size = `${number(project.widthMm)} × ${number(project.heightMm)} mm${project.shape === "circle" ? " circle" : ""}`;
+  const size = `${number(project.widthMm)} × ${number(project.heightMm)} mm${project.shape === "rectangle" ? "" : " " + project.shape}`;
   const body = plan.output === "flat"
     ? `flat engraving, ${size}, ${plan.metersPerStep > 0 ? `about one contour every ${number(plan.metersPerStep, 3)} m` : "no contours"}`
     : `layered, ${size}, about ${plan.sheetCount} sheets of ${number(plan.materialThicknessMm, 2)} mm (${number(plan.heightOfModelMm)} mm tall), ${number(plan.fittedVerticalExaggeration, 2)}× vertical exaggeration`;

@@ -12,6 +12,37 @@
   flex: 1;
 }
 
+.shape-switch .ldt-toggle-group__item {
+  min-width: 0;
+  height: auto;
+  padding: 6px 2px;
+  font-size: 11px;
+  letter-spacing: normal;
+  flex-direction: column;
+  gap: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.edit-crop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 6px;
+  color: var(--loidolt-accent);
+  background: var(--loidolt-surface);
+  border: 1px solid var(--loidolt-border);
+  border-radius: var(--loidolt-radius-sm, 0);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.edit-crop:hover { border-color: currentColor; }
+.edit-crop svg { height: 28px; width: auto; max-width: 64px; }
+
 .unit-switch {
   margin-bottom: var(--loidolt-space-2);
 }

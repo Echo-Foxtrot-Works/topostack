@@ -81,7 +81,7 @@
     {#if studio.mode === "map" && studio.placementBackdrop !== "3d"}
       <MapStage onUnavailable={mapUnavailable} />
     {:else if studio.mode === "engraving" && studio.placementBackdrop !== "3d"}
-      {#if studio.EngravingPreview}<EngravingPreview geometry={studio.geometry} project={studio.project} cropShape={studio.sourceProject.cropShape} />
+      {#if studio.EngravingPreview}<EngravingPreview geometry={studio.geometry} project={studio.project} cropShape={studio.sourceProject.cropShape} customCrop={studio.sourceProject.customCrop} />
       {:else if studio.engravingPreview.failed}<div class="preview-loading preview-load-failed" role="alert">{t("preview.engravingPreviewFailed")}<Button class="btn btn-secondary" onclick={() => studio.engravingPreview.load()}>{t("preview.retry")}</Button></div>
       {:else}<div class="preview-loading">{t("preview.loadingEngraving")}</div>{/if}
     {:else if studio.mode === "custom" && studio.placementBackdrop !== "3d"}

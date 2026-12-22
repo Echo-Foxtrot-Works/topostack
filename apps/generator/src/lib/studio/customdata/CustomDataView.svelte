@@ -62,7 +62,7 @@
     {:else if studio.project.outputMode === "engraving"}
       {#if studio.EngravingPreview}
         {@const Engraving = studio.EngravingPreview}
-        <Engraving geometry={studio.geometry} project={studio.project} cropShape={studio.sourceProject.cropShape} />
+        <Engraving geometry={studio.geometry} project={studio.project} cropShape={studio.sourceProject.cropShape} customCrop={studio.sourceProject.customCrop} />
       {:else}<div class="preview-loading">Loading engraving…</div>{/if}
     {:else if studio.TwoDPreview}
       {@const TwoD = studio.TwoDPreview}
