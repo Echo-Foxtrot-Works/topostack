@@ -55,6 +55,7 @@ export { golfStroke, type GolfStroke } from "./pipeline/golf.js";
 export { AVIATION_DATA_DETAILS, NO_AVIATION, aviationClassEnabled, aviationRequested, aviationStroke, type AviationAltitudeCandidate, type AviationLabelCandidate, type AviationStroke, type AviationSymbolBox } from "./pipeline/aviation.js";
 export { minimumCaliperWidth } from "./primitives/convex-hull.js";
 export { cropBoundary, cropRadiusMm } from "./primitives/crop.js";
+export { validCustomCrop } from "./primitives/custom-crop.js";
 
 export { executeGeometryTask, type GeometryTask, type GeometryBatch, type GeometryTaskResult } from "./pipeline/generation-tasks.js";
 

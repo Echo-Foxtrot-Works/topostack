@@ -1,4 +1,4 @@
-import { AIRSPACE_STACK_FORMS, AIRSPACE_STACK_LIMITS, AIRSPACE_STACK_TINTS, LAND_CLASSES, MARKER_SYMBOLS, PAINT_REGION_KINDS } from "../types.js";
+import { AIRSPACE_STACK_FORMS, AIRSPACE_STACK_LIMITS, AIRSPACE_STACK_TINTS, LAND_CLASSES, MARKER_SYMBOLS, MAX_CUSTOM_CROP_POINTS, PAINT_REGION_KINDS } from "../types.js";
 import { AIRSPACE_DEFAULT_CAP_FT, DEFAULT_AIRSPACE_STACK } from "../pipeline/airspace-settings.js";
 import { MERCATOR_MAX_LATITUDE } from "./bounds.js";
 import { PROJECT_REQUEST_AVIATION_KEYS, PROJECT_REQUEST_DETAIL_KEYS, PROJECT_REQUEST_LIMITS as LIMITS } from "./request.js";
@@ -154,7 +154,12 @@ const SETTINGS_PROPERTIES: Record<string, Schema> = {
   name: { type: "string", maxLength: LIMITS.nameLength, description: "Project name; defaults to the first part of placeLabel." },
   widthMm: range(LIMITS.sizeMm, "Finished model width in millimetres (default 300)."),
   heightMm: range(LIMITS.sizeMm, "Finished model height in millimetres (default 200)."),
-  shape: { enum: ["rectangle", "circle"], description: "Outline of the model (default rectangle)." },
+  shape: { enum: ["rectangle", "circle", "custom"], description: "Outline of the model (default rectangle). A custom shape requires customCrop." },
+  customCrop: {
+    type: "array", minItems: 3, maxItems: MAX_CUSTOM_CROP_POINTS,
+    description: "Only with shape custom. One non-crossing outline spanning 0 to 1 on both axes, from the top left. Do not repeat the first point.",
+    items: { type: "object", required: ["x", "y"], additionalProperties: false, properties: { x: range({ min: 0, max: 1 }), y: range({ min: 0, max: 1 }) } },
+  },
   units: { enum: ["metric", "imperial"], description: "Units for engraved labels and the scale bar (default metric)." },
   output: { enum: ["layered", "flat"], description: "layered: a stack of laser-cut sheets forming a 3D relief (default). flat: contour lines engraved on a single sheet." },
   materialThicknessMm: range(LIMITS.materialThicknessMm, "Sheet thickness in millimetres (default 3). Thicker material gives fewer, coarser layers."),
@@ -196,6 +201,12 @@ const SETTINGS_PROPERTIES: Record<string, Schema> = {
   },
 };
 
+const CROP_REQUIREMENT = {
+  if: { properties: { shape: { const: "custom" } }, required: ["shape"] },
+  then: { properties: { customCrop: true }, required: ["customCrop"] },
+  else: { properties: { customCrop: false } },
+};
+
 /** A complete request for a new design. */
 export const PROJECT_REQUEST_SCHEMA: Schema = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -209,6 +220,7 @@ export const PROJECT_REQUEST_SCHEMA: Schema = {
     area: AREA_SCHEMA,
     ...SETTINGS_PROPERTIES,
   },
+  ...CROP_REQUIREMENT,
 };
 
 /** A change to an open design: any settings, and optionally a new area. */
@@ -219,4 +231,5 @@ export const PROJECT_REQUEST_PATCH_SCHEMA: Schema = {
     area: AREA_SCHEMA,
     ...SETTINGS_PROPERTIES,
   },
+  ...CROP_REQUIREMENT,
 };

@@ -9,7 +9,7 @@ export const PRESETS: PlaceResult[] = [
   { id: "grand-canyon", label: "Grand Canyon, Arizona, USA", lat: 36.1069, lon: -112.1129 },
 ];
 export const UNIT_OPTIONS = [{ value: "metric", label: "Metric" }, { value: "imperial", label: "Imperial" }];
-export const SHAPE_OPTIONS = [{ value: "rectangle", label: "Rectangle" }, { value: "circle", label: "Circle" }];
+export const SHAPE_OPTIONS = ["rectangle", "circle", "custom"] as const;
 // "Custom data" is the workspace for data the maker brings: depth charts
 // today, and the markers and paths that still live in the sidebar later. It is
 // absent from engraving output, which carries no lake bed to replace.

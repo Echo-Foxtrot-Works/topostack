@@ -1,4 +1,4 @@
-import { cropRadiusMm, openContourPath, type GeometryIRV1, type Point2D, type Polygon2D, type ProjectConfigV1 } from "@topostack/core";
+import { cropBoundary, cropRadiusMm, openContourPath, type GeometryIRV1, type Point2D, type Polygon2D, type ProjectConfigV1 } from "@topostack/core";
 
 /**
  * Draws generated geometry as a small SVG for the in-chat preview: a layered
@@ -75,7 +75,7 @@ export function renderStack(ir: Pick<GeometryIRV1, "widthMm" | "heightMm" | "lay
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${viewTop} ${width} ${height}" width="100%" role="img" aria-label="Preview of ${layers.length} stacked sheets">${paths}</svg>`;
 }
 
-type EngravingConfig = Pick<ProjectConfigV1, "cropShape" | "engravingIndexInterval" | "showEngravingBorder" | "showEngravingContours">;
+type EngravingConfig = Pick<ProjectConfigV1, "cropShape" | "customCrop" | "engravingIndexInterval" | "showEngravingBorder" | "showEngravingContours">;
 
 /** A flat engraving with the same open contours and optional border as the artwork. */
 export function renderContours(ir: Pick<GeometryIRV1, "widthMm" | "heightMm" | "layers">, config: EngravingConfig, options: RenderOptions = {}): string {
@@ -83,7 +83,7 @@ export function renderContours(ir: Pick<GeometryIRV1, "widthMm" | "heightMm" | "
   const margin = 12;
   const scale = (width - margin * 2) / ir.widthMm;
   const height = Math.ceil(ir.heightMm * scale + margin * 2);
-  const crop = { widthMm: ir.widthMm, heightMm: ir.heightMm, cropShape: config.cropShape };
+  const crop = { widthMm: ir.widthMm, heightMm: ir.heightMm, cropShape: config.cropShape, customCrop: config.customCrop };
   const layers = config.showEngravingContours ? ir.layers.filter((layer) => layer.index > 0).toSorted((a, b) => a.index - b.index) : [];
   const lines = layers.map((layer) => {
     const index = layer.index % config.engravingIndexInterval === 0;
@@ -93,9 +93,11 @@ export function renderContours(ir: Pick<GeometryIRV1, "widthMm" | "heightMm" | "
     })).join("");
   }).filter(Boolean);
   const border = config.showEngravingBorder
-    ? crop.cropShape === "circle"
-      ? `<circle r="${cropRadiusMm(crop)}"/>`
-      : `<rect x="${-crop.widthMm / 2}" y="${-crop.heightMm / 2}" width="${crop.widthMm}" height="${crop.heightMm}"/>`
+    ? crop.cropShape === "custom"
+      ? `<path d="${ringPath(cropBoundary(crop), ({ x, y }) => [x, y])}"/>`
+      : crop.cropShape === "circle"
+        ? `<circle r="${cropRadiusMm(crop)}"/>`
+        : `<rect x="${-crop.widthMm / 2}" y="${-crop.heightMm / 2}" width="${crop.widthMm}" height="${crop.heightMm}"/>`
     : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="Preview of ${lines.length} engraved contour lines"><g fill="none" stroke="currentColor" stroke-width="${0.6 / scale}" transform="translate(${width / 2} ${height / 2}) scale(${scale})">${lines.join("")}${border}</g></svg>`;
 }

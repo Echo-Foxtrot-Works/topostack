@@ -1,4 +1,4 @@
-import { clamp, pointAt } from "./geometry2d.js";
+import { clamp, close, distanceToSegment, pointAt, pointInPreparedPolygons, preparePolygons, signedArea } from "./geometry2d.js";
 import { sampleIndexAt, sampleOffset } from "./grid.js";
 import type { ElevationGrid, Point2D, ProjectConfigV1 } from "../types.js";
 
@@ -10,7 +10,7 @@ export function cropRadiusMm(config: Pick<ProjectConfigV1, "widthMm" | "heightMm
   return Math.min(config.widthMm, config.heightMm) / 2;
 }
 
-export function cropBoundary(config: ProjectConfigV1): Point2D[] {
+export function cropBoundary(config: Pick<ProjectConfigV1, "widthMm" | "heightMm" | "cropShape" | "customCrop">): Point2D[] {
   const w = config.widthMm / 2;
   const h = config.heightMm / 2;
   if (config.cropShape === "rectangle") {
@@ -23,6 +23,14 @@ export function cropBoundary(config: ProjectConfigV1): Point2D[] {
     ];
   }
 
+  if (config.cropShape === "custom") {
+    if (!config.customCrop) throw new Error("Custom crop is missing its outline.");
+    // Polygon clipping merges straight runs. Use those same edges when
+    // identifying the portions of flat contours that follow this boundary.
+    const points = config.customCrop.map(({ x, y }) => ({ x: (x - 0.5) * config.widthMm, y: (y - 0.5) * config.heightMm }));
+    const ring = close(points.filter((p, i) => distanceToSegment(p, points.at(i - 1)!, points[(i + 1) % points.length]!) > 1e-10));
+    return signedArea(ring) < 0 ? ring.reverse() : ring;
+  }
   const radius = cropRadiusMm(config);
   const points = Array.from({ length: CIRCLE_CROP_SEGMENTS }, (_, index) => {
     const angle = (index / CIRCLE_CROP_SEGMENTS) * Math.PI * 2;
@@ -77,10 +85,13 @@ export function cropElevationRange(config: ProjectConfigV1, grid: ElevationGrid,
   let visibleMin = Number.POSITIVE_INFINITY;
   let visibleMax = Number.NEGATIVE_INFINITY;
   const radius = cropRadiusMm(config);
+  const boundary = config.cropShape === "rectangle" ? undefined : cropBoundary(config);
+  const custom = config.cropShape === "custom" ? preparePolygons([{ outer: boundary!, holes: [] }]) : undefined;
   for (let index = 0; index < grid.values.length; index += 1) {
     const x = sampleOffset(index % grid.width, grid.width, config.widthMm);
     const y = sampleOffset(Math.floor(index / grid.width), grid.height, config.heightMm);
     if (config.cropShape === "circle" && x * x + y * y > radius * radius) continue;
+    if (custom && !pointInPreparedPolygons({ x, y }, custom)) continue;
     const value = grid.values[index]!;
     visibleMin = Math.min(visibleMin, value);
     visibleMax = Math.max(visibleMax, value);
@@ -96,12 +107,16 @@ export function cropElevationRange(config: ProjectConfigV1, grid: ElevationGrid,
   // the ladder range. This also handles coarse grids with no interior nodes.
   const cells = { landMin, landMax, visibleMin, waterMin };
   const edge = { landMin: Infinity, landMax: -Infinity, visibleMin: Infinity, waterMin: Infinity };
-  if (config.cropShape === "circle") {
-    const boundary = cropBoundary(config);
+  if (boundary) {
     const spacing = Math.min(config.widthMm / (grid.width - 1), config.heightMm / (grid.height - 1));
     for (let segment = 0; segment < boundary.length - 1; segment += 1) {
       const start = boundary[segment]!; const end = boundary[segment + 1]!;
-      const steps = Math.max(2, Math.ceil(Math.hypot(end.x - start.x, end.y - start.y) / spacing * 2));
+      // Measure custom edges in cells so a very narrow cut cannot multiply
+      // sample counts along the long axis by the physical aspect ratio.
+      const length = custom
+        ? Math.hypot((end.x - start.x) / config.widthMm * (grid.width - 1), (end.y - start.y) / config.heightMm * (grid.height - 1))
+        : Math.hypot(end.x - start.x, end.y - start.y) / spacing;
+      const steps = Math.max(2, Math.ceil(length * 2));
       for (let step = 0; step <= steps; step += 1) {
         const point = pointAt(start, end, step / steps);
         const x = clamp(sampleIndexAt(point.x, grid.width, config.widthMm), 0, grid.width - 1);

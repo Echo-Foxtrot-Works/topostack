@@ -147,7 +147,7 @@ export async function planProject(project: ProjectConfigV1, context: AgentContex
   const bounds = boundsForProject(project);
   const coverage = areaCoverage(bounds);
   let relief: ReliefEstimate;
-  try { relief = await estimateRelief(bounds, project.cropShape === "circle", tileLoader(context)); }
+  try { relief = await estimateRelief(bounds, project.cropShape === "circle", tileLoader(context), project.customCrop); }
   catch (error) {
     if (error instanceof ReliefUnavailableError) throw new AgentError(error.status, error.message);
     throw error;

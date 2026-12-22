@@ -1,6 +1,6 @@
 // What MapCanvas draws over the map, built without the map: marker elements
 // and the GeoJSON for custom lines, the map area, and the path being drawn.
-import { boundsForProject, markerCenterForAnchor, markerIcon, markerPolygons, unwrapGeoPath, type CustomLineFeatureV1, type GeoBounds, type GeoPoint, type MapMarkerV1, type ProjectConfigV1 } from "@topostack/core";
+import { boundsForProject, latToWorldY, worldYToLat, markerCenterForAnchor, markerIcon, markerPolygons, unwrapGeoPath, type CustomLineFeatureV1, type GeoBounds, type GeoPoint, type MapMarkerV1, type ProjectConfigV1 } from "@topostack/core";
 import { t, type MessageKey } from "$lib/i18n/i18n.svelte";
 import { polygonsPath } from "$lib/studio/svg-path";
 
@@ -74,7 +74,10 @@ export function mapAreaData(project: ProjectConfigV1, show: boolean) {
   if (!show) return { type: "FeatureCollection" as const, features: [] };
   // The area generation uses, which exists even before a box was ever dragged.
   const { west, east, south, north } = boundsForProject(project);
-  const ring: [number, number][] = project.cropShape === "circle"
+  const top = latToWorldY(north, 0), bottom = latToWorldY(south, 0);
+  const ring: [number, number][] = project.cropShape === "custom" && project.customCrop
+    ? [...project.customCrop, project.customCrop[0]!].map(({ x, y }) => [west + x * (east - west), worldYToLat(top + y * (bottom - top), 0)])
+    : project.cropShape === "circle"
     ? Array.from({ length: 73 }, (_, index) => {
       const angle = (2 * Math.PI * index) / 72;
       return [(west + east) / 2 + ((east - west) / 2) * Math.cos(angle), (south + north) / 2 + ((north - south) / 2) * Math.sin(angle)];

@@ -9,7 +9,7 @@
   "panelMake": "การผลิต",
   "lakeNumber": "ทะเลสาบ {number}",
   "summarySetup": "{mode, select, stack {ภาพนูนแบบซ้อนชั้น} other {แกะสลักแบบเรียบ}} · {place}",
-  "summaryPlace": "{shape, select, circle {วงกลม} other {สี่เหลี่ยม}} · {width} × {height} {unit, select, in {in} other {mm}}",
+  "summaryPlace": "{shape} · {width} × {height} {unit, select, in {in} other {mm}}",
   "summaryTerrainStack": "{count, plural, other {# ชั้น}} · วัสดุ {thickness} {unit, select, in {in} other {mm}}",
   "summaryTerrainContours": "{count, plural, other {# เส้นชั้นความสูง}} · เส้นหลักทุก {interval}",
   "summaryTerrainContoursOff": "ปิดเส้นชั้นความสูง",

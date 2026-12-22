@@ -2,6 +2,7 @@ import { GOLF_STYLES, LAND_CLASSES, MAX_LAND_EXCLUSIONS, PAINT_REGION_KINDS, DEF
 import { markerIconPointCount } from "../annotate/marker-icons.js";
 import { isTextFont } from "../annotate/font-data.js";
 import { validateProject } from "../pipeline/validate.js";
+import { validCustomCrop } from "../primitives/custom-crop.js";
 
 /**
  * Untrusted project JSON (a saved project, an imported file, a share link, an
@@ -414,7 +415,9 @@ export function parseProject(value: unknown): ProjectConfigV1 {
       label: typeof locationRecord.label === "string" ? locationRecord.label.slice(0, 240) : "Custom coordinates",
       ...(boundsRecord ? { bounds: { west: numberValue(boundsRecord.west), south: numberValue(boundsRecord.south), east: numberValue(boundsRecord.east), north: numberValue(boundsRecord.north) } } : {}),
     },
-    cropShape: record.cropShape === "circle" ? "circle" : record.cropShape === "rectangle" ? "rectangle" : DEFAULT_PROJECT.cropShape,
+    cropShape: record.cropShape === "circle" || record.cropShape === "custom" ? record.cropShape : DEFAULT_PROJECT.cropShape,
+    ...(record.cropShape === "custom" && validCustomCrop(record.customCrop)
+      ? { customCrop: record.customCrop.map(({ x, y }) => ({ x, y })) } : {}),
     units: unitValue(record.units),
     outputMode: outputModeValue(record.outputMode),
     widthMm: numberValue(record.widthMm), heightMm: numberValue(record.heightMm), materialThicknessMm: numberValue(record.materialThicknessMm),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PROJECT, type MapMarkerV1, type MarkerIconV1 } from "@topostack/core";
+import { boundsForProject, DEFAULT_PROJECT, latToWorldY, type MapMarkerV1, type MarkerIconV1 } from "@topostack/core";
 import { customLineData, draftData, mapAreaData, markerDrawingKey, markerLabel, markerPixelOffset, roundDegrees, wrapLongitude } from "$lib/studio/map-overlays";
 
 const pin: MapMarkerV1 = { id: "m1", symbol: "pin", lat: 44.123456789, lon: -110.5 };
@@ -54,6 +54,16 @@ describe("overlay data", () => {
     expect(box[0]).toEqual(box[4]);
     const circle = mapAreaData({ ...DEFAULT_PROJECT, cropShape: "circle" }, true).features[0]!.geometry.coordinates;
     expect(circle).toHaveLength(73);
+  });
+
+  it("projects a closed custom guide at the same Mercator fractions as the cut", () => {
+    const project = { ...DEFAULT_PROJECT, cropShape: "custom" as const, customCrop: [{ x: 0, y: 0 }, { x: 1, y: 0.25 }, { x: 0, y: 1 }] };
+    const ring = mapAreaData(project, true).features[0]!.geometry.coordinates;
+    expect(ring).toHaveLength(4);
+    expect(ring[0]).toEqual(ring[3]);
+    const { east, south, north } = boundsForProject(project);
+    expect(ring[1]![0]).toBeCloseTo(east, 8);
+    expect(latToWorldY(ring[1]![1], 0)).toBeCloseTo(latToWorldY(north, 0) * 0.75 + latToWorldY(south, 0) * 0.25, 9);
   });
 
   it("draws the path so far, the segment to the pointer, and a dot per point", () => {

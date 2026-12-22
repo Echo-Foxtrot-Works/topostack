@@ -9,7 +9,7 @@
   "panelMake": "Fabrication",
   "lakeNumber": "Lac {number}",
   "summarySetup": "{mode, select, stack {Relief en couches} other {Gravure à plat}} · {place}",
-  "summaryPlace": "{shape, select, circle {Cercle} other {Rectangle}} · {width} × {height} {unit, select, in {in} other {mm}}",
+  "summaryPlace": "{shape} · {width} × {height} {unit, select, in {in} other {mm}}",
   "summaryTerrainStack": "{count, plural, one {# couche} other {# couches}} · matériau de {thickness} {unit, select, in {in} other {mm}}",
   "summaryTerrainContours": "{count, plural, one {# courbe} other {# courbes}} · maîtresse toutes les {interval}",
   "summaryTerrainContoursOff": "Courbes désactivées",

@@ -9,7 +9,7 @@
   "panelMake": "Wykonanie",
   "lakeNumber": "Jezioro {number}",
   "summarySetup": "{mode, select, stack {Relief warstwowy} other {Grawer płaski}} · {place}",
-  "summaryPlace": "{shape, select, circle {Koło} other {Prostokąt}} · {width} × {height} {unit, select, in {in} other {mm}}",
+  "summaryPlace": "{shape} · {width} × {height} {unit, select, in {in} other {mm}}",
   "summaryTerrainStack": "{count, plural, one {# warstwa} few {# warstwy} many {# warstw} other {# warstwy}} · materiał {thickness} {unit, select, in {in} other {mm}}",
   "summaryTerrainContours": "{count, plural, one {# poziomica} few {# poziomice} many {# poziomic} other {# poziomicy}} · pogrubiona co {interval}",
   "summaryTerrainContoursOff": "Poziomice wyłączone",

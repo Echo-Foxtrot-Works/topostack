@@ -122,6 +122,7 @@ export interface StudioContext {
   /** Open blocks in the platform embed, which stacks the panels as disclosures. */
   readonly openPanels: Record<DisclosureId, boolean>;
   searchOpen: boolean;
+  cropEditorOpen: boolean;
   resetOpen: boolean;
   mapAspectLocked: boolean;
   placingMarker: boolean;

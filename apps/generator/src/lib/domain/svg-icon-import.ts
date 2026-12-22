@@ -1,4 +1,4 @@
-import { buildMarkerIcon, flattenSvgPath, MAX_CUSTOM_DATA_NAME_LENGTH, MAX_CUSTOM_GRAPHIC_POINTS, type CustomGraphicV1, type MarkerIconPaint, type MarkerIconV1, type PathPolyline } from "@topostack/core";
+import { buildMarkerIcon, flattenSvgPath, MAX_CUSTOM_CROP_POINTS, type Point2D, MAX_CUSTOM_DATA_NAME_LENGTH, MAX_CUSTOM_GRAPHIC_POINTS, type CustomGraphicV1, type MarkerIconPaint, type MarkerIconV1, type PathPolyline } from "@topostack/core";
 import { t } from "$lib/i18n/i18n.svelte";
 
 /**
@@ -165,17 +165,16 @@ function drawingExtent(root: Element): number {
   return size > 0 ? size : 24;
 }
 
-/**
- * Reads SVG text into a marker icon, or throws with a message for the maker.
- * `maxPoints` and `noun` let custom graphics share the reader with a larger budget.
- */
-export function svgIconFromText(text: string, options: { id: string; name: string; maxPoints?: number; noun?: string }): SvgIconImport {
+/** Read raw geometry before expanding any strokes. A cut follows the path itself. */
+function readSvg(text: string, outlineOnly = false) {
   const document = new DOMParser().parseFromString(text, "image/svg+xml");
   const root = document.documentElement;
   if (!root || root.localName !== "svg" || document.getElementsByTagName("parsererror").length) throw new Error(t("domain.svgNotReadable"));
   const rules = parseStylesheet(document);
   const warnings = new Set<string>();
   const paints: MarkerIconPaint[] = [];
+  const outlines: PathPolyline[] = [];
+  let visits = 0;
   const tolerance = drawingExtent(root) / 4000;
   const byId = new Map<string, Element>();
   for (const element of document.getElementsByTagName("*")) {
@@ -236,7 +235,7 @@ export function svgIconFromText(text: string, options: { id: string; name: strin
   };
 
   const walk = (element: Element, parentStyle: Style, parentMatrix: Matrix, depth: number): void => {
-    if (depth > 32) return;
+    if (++visits > 10000 || depth > 32) throw new Error(t("domain.svgNotReadable"));
     const name = element.localName;
     if (IGNORED.has(name)) return;
     if (UNSUPPORTED[name]) { warnings.add(UNSUPPORTED[name]!()); return; }
@@ -264,6 +263,11 @@ export function svgIconFromText(text: string, options: { id: string; name: strin
     const scale = Math.sqrt(Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2])) || 1;
     const polylines = transformed(flattenSvgPath(data, tolerance / scale), matrix);
     if (!polylines.length) return;
+    if (outlineOnly) {
+      if (outlines.length || polylines.length !== 1) throw new Error(t("place.cropSvgHint"));
+      outlines.push(polylines[0]!);
+      return;
+    }
     const fill = paintKind(style.fill, style.fillOpacity);
     // A line encloses nothing, so only its stroke paints.
     if (fill !== "none" && name !== "line") {
@@ -276,9 +280,29 @@ export function svgIconFromText(text: string, options: { id: string; name: strin
   };
   walk(root, DEFAULT_STYLE, IDENTITY, 0);
 
+  return { outlines, paints, warnings: [...warnings] };
+}
+
+/** Read one closed path, preserving its proportions and ignoring stroke width. */
+export async function importSvgCrop(file: Pick<File, "size" | "text">): Promise<Point2D[]> {
+  if (file.size > MAX_SVG_ICON_BYTES) throw new Error(t("domain.svgGraphicTooLarge", { sizeMb: MAX_SVG_ICON_BYTES / 1_000_000 }));
+  const { outlines, warnings } = readSvg(await file.text(), true);
+  const outline = outlines[0];
+  if (!outline || warnings.length) throw new Error(t("place.cropSvgHint"));
+  const points = outline.points.filter((point, i, all) => !i || point.x !== all[i - 1]!.x || point.y !== all[i - 1]!.y);
+  const first = points[0]!, last = points.at(-1)!;
+  if (first.x !== last.x || first.y !== last.y) throw new Error(t("place.cropSvgHint"));
+  points.pop();
+  if (points.length > MAX_CUSTOM_CROP_POINTS) throw new Error(t("place.cropLimit", { max: MAX_CUSTOM_CROP_POINTS }));
+  if (points.length < 3) throw new Error(t("place.cropInvalid"));
+  return points;
+}
+
+export function svgIconFromText(text: string, options: { id: string; name: string; maxPoints?: number; noun?: string }): SvgIconImport {
+  const { paints, warnings } = readSvg(text);
   // A white-only icon (drawn for dark backgrounds) is still the icon: engrave its paint.
   const drawn = paints.every((paint) => paint.erase) ? paints.map(({ erase: _erase, ...paint }) => paint as MarkerIconPaint) : paints;
-  return { icon: buildMarkerIcon(drawn, options), warnings: [...warnings] };
+  return { icon: buildMarkerIcon(drawn, options), warnings };
 }
 
 /** The name an icon gets from its file: the file name without its extension. */

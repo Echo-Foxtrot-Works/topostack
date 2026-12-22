@@ -70,7 +70,7 @@ describe("project validation", () => {
     expect(() => validateProject({ ...DEFAULT_PROJECT, verticalExaggeration: 1.1, waterDepthExaggeration: 1.05 })).not.toThrow();
     expect(() => validateProject({ ...DEFAULT_PROJECT, verticalExaggeration: 0.5 })).toThrow(/vertical exaggeration/i);
     expect(() => validateProject({ ...DEFAULT_PROJECT, verticalExaggeration: 10.01 })).toThrow(/vertical exaggeration/i);
-    expect(() => validateProject({ ...DEFAULT_PROJECT, cropShape: "hexagon" as ProjectConfigV1["cropShape"] })).toThrow(/rectangle or circle/i);
+    expect(() => validateProject({ ...DEFAULT_PROJECT, cropShape: "hexagon" as ProjectConfigV1["cropShape"] })).toThrow(/rectangle, circle or custom/i);
     expect(() => validateProject({ ...DEFAULT_PROJECT, textStyle: { font: "serif" as ProjectConfigV1["textStyle"]["font"], sizeMm: 3 } })).toThrow(/text font/i);
     expect(() => validateProject({ ...DEFAULT_PROJECT, textStyle: { font: "technical", sizeMm: 10.1 } })).toThrow(/text size/i);
   });

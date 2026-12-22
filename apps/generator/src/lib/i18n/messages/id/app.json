@@ -9,7 +9,7 @@
   "panelMake": "Fabrikasi",
   "lakeNumber": "Danau {number}",
   "summarySetup": "{mode, select, stack {Relief berlapis} other {Grafir datar}} · {place}",
-  "summaryPlace": "{shape, select, circle {Lingkaran} other {Persegi panjang}} · {width} × {height} {unit, select, in {in} other {mm}}",
+  "summaryPlace": "{shape} · {width} × {height} {unit, select, in {in} other {mm}}",
   "summaryTerrainStack": "{count, plural, other {# lapisan}} · bahan {thickness} {unit, select, in {in} other {mm}}",
   "summaryTerrainContours": "{count, plural, other {# kontur}} · indeks tiap {interval}",
   "summaryTerrainContoursOff": "Kontur mati",
