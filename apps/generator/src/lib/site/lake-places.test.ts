@@ -49,7 +49,8 @@ describe("per-lake pages", () => {
       expect(listPaths.has(place.path)).toBe(false);
       expect(place.title, place.path).toMatch(/ \| TopoStack$/);
       expect(place.description.length, place.path).toBeGreaterThan(90);
-      expect(place.description.length, place.path).toBeLessThanOrEqual(200);
+      expect(place.description.length, place.path).toBeLessThanOrEqual(160);
+      expect(place.title, place.path).not.toMatch(/County, .*County,/);
     }
   });
 

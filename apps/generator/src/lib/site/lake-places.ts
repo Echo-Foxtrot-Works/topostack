@@ -1,4 +1,5 @@
 import { lakeStudioLink, type LakeDirectory, type LakeDirectoryEntry, type LakeDirectorySource } from "./lake-directory.ts";
+import { DEPTH_REFERENCES, FEATURED_LAKES, featuredLakeCard, type LakeDepthReference } from "./featured-lakes.ts";
 import { SITE_ORIGIN, type SocialImage } from "./site.ts";
 import type { PageSeo } from "./seo.ts";
 import { KM_PER_DEGREE_LAT, kmPerDegreeLon } from "./geo.ts";
@@ -54,6 +55,7 @@ export interface LakePlace {
   title: string;
   description: string;
   intro: string;
+  depthReference?: LakeDepthReference;
   updated: string;
   bounds: LakeDirectoryEntry["bounds"];
   center: { lat: number; lon: number };
@@ -98,7 +100,7 @@ export function listedInSitemap(page: Pick<LakePlace, "kind" | "extentKm">): boo
 }
 /** "Cook County · Minnesota, USA" → "Cook County, Minnesota"; "Ontario, Canada" → "Ontario". */
 function placeLabel(region: string): string {
-  return region.replace(/ & border lakes$/, "").replace(/, (USA|Canada)$/, "").replace(" · ", ", ");
+  return region.replace("District of Columbia · District of Columbia", "District of Columbia").replace(/ & border lakes$/, "").replace(/, (USA|Canada)$/, "").replace(" · ", ", ");
 }
 /** Names that already say what kind of water they are ("Lake Tahoe", "Rutajärvi", "Bodensee"). */
 const WATER_WORD = /\b(lakes?|lac|lago|laguna|loch|lough|ponds?|reservoir|lagoon|bay|sound|harbou?r|river|creek|bayou|basin|pool|flowage|inlet|slough|see|sjø|sjøen|vatn|vatnet|vann|vannet|järvi|jarvi|lampi|fjord|étang|etang|mere)\b|(järvi|jarvi|vatn|vatnet|vannet|sjøen|see|lampi|selkä)$/iu;
@@ -164,13 +166,19 @@ export function piecePlans(extent: { width: number; height: number }): PiecePlan
   });
 }
 
-function describe(lake: LakeDirectoryEntry, place: string, kind: LakeDirectorySource["kind"], extent: { width: number; height: number }, center: { lat: number; lon: number }): string {
-  const data = kind === "grid" ? "a surveyed depth grid" : "survey depth contours";
+function describe(lake: LakeDirectoryEntry, place: string, kind: LakeDirectorySource["kind"], extent: LakePlace["extentKm"], slug: string): string {
+  const preview = FEATURED_LAKES.get(slug);
+  if (preview) {
+    const reference = DEPTH_REFERENCES.get(slug);
+    if (reference) return `${reference.fact} Explore the depth map with ${preview.contourIntervalM} m contours and plan a laser-cut relief.`;
+    return `Explore the ${lake.name} depth map with ${preview.contourIntervalM} m contours. Check survey coverage and turn the lake floor into a layered laser-cut map.`;
+  }
+  const data = kind === "grid" ? "depth grid" : lake.sourceId.startsWith("noaa-enc-") ? "charted depths" : "depth contours";
   const size = `${formatKm(extent.width)} × ${formatKm(extent.height)} km`;
-  const full = `${lake.name} in ${place} has ${data} in TopoStack, a ${size} survey area at ${coordinateText(center)}. Make a layered laser-cut lake map or an engraving.`;
-  if (full.length <= 200) return full;
-  const short = `${lake.name}, ${place}: ${data}, ${size}, at ${coordinateText(center)}. Make a laser-cut lake map or engraving.`;
-  return short.length <= 200 ? short : `${lake.name}: ${data}, ${size}. Make a laser-cut lake map or an engraving in TopoStack.`;
+  const subject = `${lake.name}, ${place}`;
+  const full = `Make a laser-cut map of ${subject}. Check the ${size} survey area, ${data} and scale before exporting SVG layers.`;
+  if (full.length <= 160) return full;
+  return `Map ${subject} using ${kind === "grid" ? "a " : ""}${data}. Compare scales for the ${size} survey and export SVG layers.`;
 }
 
 type Located = { lake: LakeDirectoryEntry; center: { lat: number; lon: number } };
@@ -205,6 +213,11 @@ export function buildLakePlaces(directory: LakeDirectory, slugs: Map<string, str
     const extent = surveyExtentKm(lake.bounds);
     const path = lakePlacePath(slug);
     const word = lakeWord(lake.name);
+    const subject = `${lake.name}${word ? " Lake" : ""} Depth Map`;
+    const title = `${subject}, ${place} | TopoStack`;
+    const state = place.split(" County, ").at(-1)!;
+    const preview = FEATURED_LAKES.get(slug);
+    const depthReference = preview && DEPTH_REFERENCES.get(slug);
     const nearby = nearest(named, lake.id, center)
       .map(({ other, distance }) => {
         const otherSlug = slugs.get(other.lake.id);
@@ -219,10 +232,13 @@ export function buildLakePlaces(directory: LakeDirectory, slugs: Map<string, str
       ...(lake.note ? { note: lake.note } : {}),
       place,
       heading: `${lake.name}${word} depth map`,
-      title: `${lake.name}${word ? " Lake" : ""} Depth Map, ${place} | TopoStack`,
-      description: describe(lake, place, source.kind, extent, center),
-      intro: `${lake.name}${aliases.length ? ` (also ${aliases.join(", ")})` : ""} in ${place} has ${source.kind === "grid" ? "a surveyed depth grid" : "survey depth contours"} from ${source.name}. Open it in the studio to make a layered laser-cut lake map or a flat engraving of its shoreline and lake floor.`,
-      updated,
+      title: title.length <= 60 ? title : `${subject}, ${state} | TopoStack`,
+      description: describe(lake, place, source.kind, extent, slug),
+      ...(depthReference ? { depthReference } : {}),
+      intro: depthReference?.tip ?? (preview
+        ? `Explore ${lake.name} in ${place} with depth contours every ${preview.contourIntervalM} m. Open the map in the studio to turn the lake floor into laser-cut layers.`
+        : `${lake.name}${aliases.length ? ` (also ${aliases.join(", ")})` : ""} in ${place} has ${source.kind === "grid" ? "a surveyed depth grid" : "survey depth contours"} from ${source.name}. Open it in the studio to make a layered laser-cut lake map or a flat engraving of its shoreline and lake floor.`),
+      updated: preview ? [updated, preview.renderedAt.slice(0, 10)].sort().at(-1)! : updated,
       bounds: lake.bounds,
       center,
       extentKm: extent,
@@ -234,8 +250,15 @@ export function buildLakePlaces(directory: LakeDirectory, slugs: Map<string, str
       nearby,
     });
   }
-  // Two lakes with one name in one county: their coordinates tell the titles apart.
+  // Restore the county before resorting to coordinates for namesakes.
   const titles = new Map<string, number>();
+  for (const page of places.values()) titles.set(page.title, (titles.get(page.title) ?? 0) + 1);
+  for (const page of places.values()) {
+    if (titles.get(page.title)! > 1 && page.place.includes(" County, ") && !page.title.endsWith(`, ${page.place} | TopoStack`)) {
+      page.title = page.title.replace(/, [^,]+ \| TopoStack$/, `, ${page.place} | TopoStack`);
+    }
+  }
+  titles.clear();
   for (const page of places.values()) titles.set(page.title, (titles.get(page.title) ?? 0) + 1);
   for (const page of places.values()) {
     if (titles.get(page.title)! > 1) page.title = page.title.replace(" | TopoStack", ` (${coordinateText(page.center)}) | TopoStack`);
@@ -245,12 +268,15 @@ export function buildLakePlaces(directory: LakeDirectory, slugs: Map<string, str
 
 export function lakePlaceSeo(page: LakePlace, image: SocialImage): PageSeo {
   const [west, south, east, north] = page.bounds;
+  const slug = page.path.slice(LAKE_PLACE_HOME.length + 1);
+  const preview = FEATURED_LAKES.get(slug);
   return {
     title: page.title,
     description: page.description,
     canonical: SITE_ORIGIN + page.path,
     registered: true,
-    image,
+    image: preview ? featuredLakeCard(slug, page.name) : image,
+    ...(preview ? { primaryImage: `/images/lakes/${preview.file}` } : {}),
     breadcrumbs: [{ name: "TopoStack", item: SITE_ORIGIN + "/" }, ...page.trail.map((step) => ({ name: step.label, item: SITE_ORIGIN + step.path }))],
     place: {
       name: page.name,

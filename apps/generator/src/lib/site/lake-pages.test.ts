@@ -34,7 +34,7 @@ describe("generated lake pages", () => {
       expect(page.path, page.path).toMatch(/^\/lakes\/[a-z0-9-]+(\/[a-z0-9-]+)?$/);
       expect(page.title, page.path).toMatch(/ \| TopoStack$/);
       expect(page.description.length, page.path).toBeGreaterThan(90);
-      expect(page.description.length, page.path).toBeLessThanOrEqual(200);
+      expect(page.description.length, page.path).toBeLessThanOrEqual(160);
       expect(page.updated <= new Date().toISOString().slice(0, 10), page.path).toBe(true);
     }
   });

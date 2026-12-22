@@ -111,7 +111,7 @@ test("mobile readers can navigate guides, examples and the studio with correct m
   await page.getByText("Browse guides", { exact: true }).click();
   await page.getByRole("navigation", { name: "Guides menu" }).getByRole("link", { name: "Crater Lake example", exact: true }).click();
   await expect(page).toHaveTitle("Crater Lake Topographic Map: A Terrain Project | TopoStack");
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Get started");
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Examples");
   await expect(page.getByRole("navigation", { name: "Previous and next guides" }).getByRole("link", { name: /Next\s*Layered map guide/ })).toBeVisible();
   await expect(page.locator("article img")).toBeVisible();
   await page.getByRole("link", { name: "Open Crater Lake in the studio", exact: true }).click();
@@ -158,6 +158,21 @@ test("lake depth pages list surveyed lakes without JavaScript and link into the 
   await context.close();
 });
 
+test("the lake directory leads to a full depth preview without JavaScript", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 375, height: 812 } });
+  const page = await context.newPage();
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Explore TopoStack" }).getByRole("link", { name: "Lake maps" }).click();
+  await page.getByRole("link", { name: /^Lake Okeechobee depth map/ }).click();
+  await expect(page).toHaveTitle("Lake Okeechobee Depth Map, Florida | TopoStack");
+  await expect(page.getByText("Lake Okeechobee averages 9 ft (2.7 m) deep.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "South Florida Water Management District", exact: true }).first()).toHaveAttribute("href", "https://www.sfwmd.gov/our-work/lake-okeechobee");
+  await expect(page.getByRole("img", { name: /Full-size depth map of Lake Okeechobee/ })).toBeVisible();
+  await expect(page.locator("figcaption").first()).toContainText("Hatching marks modeled depths");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /lake-okeechobee.*jpg$/);
+  await context.close();
+});
+
 test("the region index and the lake search both lead to a lake's own page", async ({ page }) => {
   await page.goto("/lakes");
   await page.getByRole("link", { name: "Mille Lacs", exact: true }).first().click();
@@ -174,9 +189,9 @@ test("the region index and the lake search both lead to a lake's own page", asyn
 
 test("the example gallery leads to an example with its render, sharing card and importable project", async ({ page, request }) => {
   await page.goto("/examples");
-  await expect(page).toHaveTitle("Topographic Map Examples: Laser-Cut Terrain Projects | TopoStack");
+  await expect(page).toHaveTitle("Laser-Cut Topographic Map Examples | TopoStack");
   await page.getByRole("link", { name: /Mount Fuji/ }).first().click();
-  await expect(page).toHaveTitle("Mount Fuji Topographic Map: A Laser-Cut Project | TopoStack");
+  await expect(page).toHaveTitle("Mount Fuji Topographic Map for Laser Cutting | TopoStack");
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://topostack.app/images/examples/mount-fuji-card.jpg");
   await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "article");
   await expect(page.locator("article picture img")).toBeVisible();

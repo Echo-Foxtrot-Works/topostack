@@ -26,6 +26,7 @@ function isBuiltFile(path) {
 }
 const indexable = [];
 const titles = new Set();
+const descriptions = new Set();
 for (const file of files) {
   const html = await readFile(new URL(file, dist), "utf8");
   const document = new JSDOM(html).window.document;
@@ -37,7 +38,17 @@ for (const file of files) {
   const noindex = !production || ["/studio", "/404"].includes(path);
   assert.equal(robots.includes("noindex"), noindex, file + ": indexing policy");
   if (path === "/404") continue;
-  assert.ok(document.querySelector('meta[name="description"]')?.content, file + ": description");
+  const description = document.querySelector('meta[name="description"]')?.content;
+  assert.ok(description && !descriptions.has(description), file + ": distinct description");
+  descriptions.add(description);
+  assert.equal(document.querySelector('meta[property="og:url"]')?.content, origin + path, file + ": sharing URL");
+  for (const [attribute, prefix] of [["property", "og"], ["name", "twitter"]]) {
+    for (const [field, value] of [["title", document.title], ["description", description]]) {
+      const tags = document.querySelectorAll(`meta[${attribute}="${prefix}:${field}"]`);
+      assert.equal(tags.length, 1, file + ": unique " + prefix + ":" + field);
+      assert.equal(tags[0].content, value, file + ": consistent " + prefix + ":" + field);
+    }
+  }
   assert.equal(document.querySelectorAll('link[rel="canonical"]').length, 1, file + ": unique canonical");
   assert.equal(document.querySelector('link[rel="canonical"]').href, origin + path, file + ": production canonical");
   assert.ok(!titles.has(document.title), file + ": distinct title");
@@ -59,6 +70,24 @@ for (const file of files) {
   assert.ok(structured, file + ": structured data");
   const graph = JSON.parse(structured.textContent)["@graph"];
   assert.ok(graph.length);
+  if (pages.has(path)) {
+    const page = graph.find((node) => node["@type"] === "WebPage");
+    assert.equal(page?.["@id"], origin + path, file + ": structured page canonical");
+    assert.equal(page.description, description, file + ": structured description");
+    if (page.mainEntity) assert.ok(graph.some((node) => node["@id"] === page.mainEntity["@id"]), file + ": missing main entity");
+    if (page.primaryImageOfPage) {
+      const primary = page.primaryImageOfPage.url;
+      const matches = [...document.querySelectorAll("main img[src]")].filter((img) => new URL(img.src, origin + path).href === primary);
+      assert.ok(matches.some((img) => img.alt.trim()), file + ": primary image must be in the page with alt text");
+      assert.ok(await isBuiltFile(new URL(primary).pathname.slice(1)), file + ": missing primary image");
+    }
+    if (path !== "/") {
+      const list = graph.find((node) => node["@type"] === "BreadcrumbList")?.itemListElement;
+      assert.equal(list?.at(-1)?.item, origin + path, file + ": breadcrumb canonical");
+      assert.deepEqual([...document.querySelectorAll('nav[aria-label="Breadcrumb"] a')].map((a) => new URL(a.href, origin + path).href),
+        list.slice(0, -1).map((item) => item.item), file + ": visible and structured breadcrumb links");
+    }
+  }
   // Guides and examples carry dated article metadata; hubs and policy pages
   // must not claim a publication date they do not have.
   const articleNode = graph.find((node) => node["@type"] === "TechArticle");

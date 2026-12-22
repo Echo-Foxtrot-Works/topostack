@@ -18,9 +18,12 @@
 </script>
 
 <Article title={page.heading} intro={page.intro} trail={page.trail} static>
+  {#if page.depthReference}
+    <p><strong>{page.depthReference.fact}</strong> (<a href={page.depthReference.url}>{page.depthReference.source}</a>)</p>
+  {/if}
+  {#if preview}<LakeDepthPreview {preview} name={page.name} />{/if}
   <p class="open"><a class="start" href={`${base}${page.studioPath}`}>Open {page.name} in the studio</a></p>
   <p>The studio frames the survey area, turns on <strong>Water depth</strong> and generates the terrain, ready to adjust and export as SVG layers.</p>
-  {#if preview}<LakeDepthPreview {preview} name={page.name} />{/if}
   {#if locator}<LakeLocator map={locator} name={page.name} place={page.place} />{/if}
 
   <h2>Survey facts</h2>

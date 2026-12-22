@@ -1,21 +1,11 @@
 <script lang="ts">
-  let { variant }: { variant: "hero" | "relief" | "engraving" | "location" | "data" | "guide" } = $props();
+  let { variant }: { variant: "relief" | "engraving" | "location" | "data" | "guide" } = $props();
 
   const contour = "M-152 36 C-190 4-146-25-131-53 C-113-89-63-71-38-104 C-10-140 38-114 59-86 C80-58 128-71 148-32 C172 12 133 34 105 58 C76 84 40 65 9 86 C-29 111-58 82-91 75 C-120 69-130 55-152 36Z";
 </script>
 
-<svg viewBox={variant === "hero" ? "0 0 460 390" : "0 0 460 280"} fill="none" aria-hidden="true">
-  {#if variant === "hero"}
-    <path class="guide" d="M35 294 230 365 425 294M230 365V344M35 294V279M425 294V279M230 28V49" />
-    <g transform="translate(230 232)">
-      {#each [0, 1, 2, 3, 4, 5, 6, 7] as layer}
-        <path class="sheet" d={contour} transform={`translate(0 ${-layer * 20}) scale(${1 - layer * 0.093} ${(1 - layer * 0.093) * 0.5})`} />
-      {/each}
-    </g>
-    <path class="guide" stroke-dasharray="3 6" d="M230 54V106M398 170H433M31 252H74" />
-    <circle cx="230" cy="50" r="3" fill="currentColor" />
-    <text x="230" y="388" text-anchor="middle">REAL PLACES / NEW PERSPECTIVES</text>
-  {:else if variant === "relief"}
+<svg viewBox="0 0 460 280" fill="none" aria-hidden="true">
+  {#if variant === "relief"}
     <path class="guide" stroke-dasharray="3 6" d="M230 22V242M66 83V214M389 83V214" />
     <g transform="translate(230 206)">
       {#each [0, 1, 2, 3, 4] as layer}

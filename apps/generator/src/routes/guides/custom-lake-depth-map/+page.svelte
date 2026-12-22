@@ -5,7 +5,12 @@
   const base = basePath();
 </script>
 
-<Article title="How to make a custom lake depth map" intro="A layered lake map steps down layer by layer from the shoreline to the deepest hole, so the bays, drop-offs and islands people know from the water show up in wood. Here is how to make one of a real lake with TopoStack.">
+<Article title="How to make a custom lake depth map" intro="Turn a lake survey into a wooden relief map. Pick a shoreline, choose the number of depth layers and export SVG files to cut, paint and assemble.">
+  <figure class="tahoe">
+    <img src={`${base}/images/examples/lake-tahoe-800.webp`} width="800" height="963" alt="Studio preview of a wooden Lake Tahoe relief with a blue stepped lake floor between two mountain ranges." />
+    <figcaption>The <a href={`${base}/examples/lake-tahoe`}>Lake Tahoe project</a> uses 14 layers at 271 × 406 mm. Compare the <a href={`${base}/lake/lake-tahoe-california-nevada`}>Lake Tahoe depth map</a> to see how the basin translates into cut layers. USGS survey, Mapzen terrain and map data © OpenStreetMap contributors.</figcaption>
+  </figure>
+  <p>For a smaller project, <a href={`${base}/studio?starter=lake`}>start with a 200 × 150 mm Crater Lake map</a>. The prepared settings use 3 mm sheets.</p>
   <h2>What makes a good lake map</h2>
   <p>The difference between a lake map and a flat cutout is the lake floor. TopoStack includes surveyed depth data for thousands of lakes, so the layers follow measured depths rather than an even slope. Where a lake has no survey, the studio models depths from the shoreline and the surrounding terrain and tells you so. Surveyed lakes give the most recognizable result. If yours has no survey but you have a printed depth chart of it, you can <a href={`${base}/guides/trace-a-depth-chart`}>trace the chart</a> and carve the lake from that instead.</p>
 
@@ -32,3 +37,7 @@
   <h2>Check before you cut</h2>
   <p class="note">Confirm the imported size and your kerf setting, and cut one small layer as a test before committing the whole stack. Survey dates and water levels vary, so a lake floor from an older survey may differ from today’s lake.</p>
 </Article>
+
+<style>
+  .tahoe img { max-height: 55vh; object-fit: contain; background: #20231d; }
+</style>

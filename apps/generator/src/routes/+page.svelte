@@ -26,19 +26,22 @@
   <main id="landing-content">
     <section class="hero" aria-labelledby="landing-title">
       <div class="hero-copy">
-        <p class="eyebrow">Real terrain. Ready to make.</p>
+        <p class="eyebrow">Free topographic map generator</p>
         <h1 id="landing-title">Turn real terrain into <span>laser-cut topographic maps.</span></h1>
-        <p class="intro">A place you love. A thing you make. Create layered terrain reliefs and flat topographic engravings from real elevation data, then export SVG files for your laser software.</p>
+        <p class="intro">Choose a mountain, lake or hometown. Preview the layers in 3D, then download SVG files to cut a relief map or engrave contour lines on a single sheet.</p>
         <div class="hero-actions">
           <a class="primary-link" href={studioUrl}>Start creating <ArrowRight size={18} aria-hidden="true" /></a>
           <a class="secondary-link" href="#first-project">Choose a first project</a>
           <a class="secondary-link" href="#how-it-works">See how it works</a>
         </div>
-        <p class="cta-note">Free to use · No account required · SVG exports · Step-by-step assembly guide</p>
+        <p class="cta-note">Free SVG exports · No account or install required</p>
       </div>
       <figure class="terrain-art">
-        <TerrainIllustration variant="hero" />
-        <figcaption>Inspired by the landscape. Made by you.</figcaption>
+        <a href={`${base}/examples/crater-lake`}>
+          <img src={`${base}/images/examples/crater-lake-800.webp`} width="740" height="430" fetchpriority="high" alt="Crater Lake in Oregon rendered as a layered wooden map, with blue contours stepping down to the lake floor." />
+          <span>Explore the Crater Lake project <ArrowUpRight size={16} aria-hidden="true" /></span>
+        </a>
+        <figcaption>3D studio preview · USGS lake survey · Depth exaggerated</figcaption>
       </figure>
     </section>
 
@@ -46,13 +49,19 @@
       <div class="section-heading"><p class="eyebrow">A place to begin</p><h2 id="first-project-title">Choose your first project.</h2><p>Start with prepared Crater Lake settings, review your size and material, then generate and export. You can undo back to your previous design.</p></div>
       <div class="starter-grid">
         {#each STARTERS as starter (starter.id)}
-          <article class="starter-card"><h3>{starter.title}</h3><p>{starter.description}</p><p class="card-detail">{starter.size}</p><a class="primary-link" href={`${studioUrl}?starter=${starter.id}`}>Start {starter.title.toLowerCase()} <ArrowRight size={16} aria-hidden="true" /></a></article>
+          <article class="starter-card">
+            <h3>{starter.title}</h3>
+            <p>{starter.description}</p>
+            <p class="card-detail">{starter.size}</p>
+            <a class="primary-link" href={`${studioUrl}?starter=${starter.id}`}>Start {starter.title.toLowerCase()} <ArrowRight size={16} aria-hidden="true" /></a>
+            <a class="secondary-link" href={`${base}${starter.guide}`}>{starter.id === "lake" ? "Make a custom lake depth map" : starter.id === "engraving" ? "Read the engraving guide" : "Read the layered map guide"}</a>
+          </article>
         {/each}
       </div>
     </section>
 
     <section class="workflows section" aria-labelledby="workflows-title">
-      <div class="section-heading"><p class="eyebrow">Two ways to make it</p><h2 id="workflows-title">Same landscape. Your kind of project.</h2></div>
+      <div class="section-heading"><p class="eyebrow">Two ways to make it</p><h2 id="workflows-title">Cut a layered map or engrave a single sheet</h2></div>
       <div class="workflow-grid">
         <article class="workflow-card">
           <div class="workflow-art"><TerrainIllustration variant="relief" /></div>
@@ -74,7 +83,7 @@
     </section>
 
     <section id="water-finishes" class="section" aria-labelledby="water-finishes-title">
-      <div class="section-heading"><p class="eyebrow">Water, made your way</p><h2 id="water-finishes-title">Two ways to finish your lake.</h2><p>Color the wooden lake bed, or add a fitted acrylic surface. Both finishes start with the same layered terrain.</p></div>
+      <div class="section-heading"><p class="eyebrow">Water, made your way</p><h2 id="water-finishes-title">Two ways to finish your lake.</h2><p>Color the wooden lake bed, or add a fitted acrylic surface. Start by browsing <a href={`${base}/lakes`}>lake depth maps by region</a> or <a href={`${base}/guides/lake-depth-data`}>search for your lake</a>.</p></div>
       <WaterFinishComparison links linework />
     </section>
 
@@ -87,7 +96,7 @@
       <div class="process-guide">
       <ol class="steps">
         <li><span class="step-number">01</span><div><h3>Choose a place</h3><p>Search for a location or enter coordinates, then frame the area you want to capture.</p></div></li>
-        <li><span class="step-number">02</span><div><h3>Make it yours</h3><p>Choose layered relief or flat engraving. Set your output size, adjust the terrain, and add the map details that matter to you.</p></div></li>
+        <li><span class="step-number">02</span><div><h3>Make it yours</h3><p>Choose layered relief or flat engraving, set the finished size and <a href={`${base}/guides/custom-data`}>add a trail, marker or logo</a>.</p></div></li>
         <li><span class="step-number">03</span><div><h3>Generate and export</h3><p>Generate fresh terrain, review the preview, and download your files for your laser software, with an illustrated assembly guide for layered reliefs. You can also use TopoStack through Atomm.</p></div></li>
       </ol>
       <a class="primary-link process-cta" href={studioUrl}>Try the terrain studio <ArrowRight size={18} aria-hidden="true" /></a>
@@ -133,7 +142,7 @@
         </details>
         <p><a class="secondary-link" href={`${base}/attribution`}>All sources, uses, and attribution <ArrowRight size={16} aria-hidden="true" /></a></p>
         <h3>Your project, in your browser</h3>
-        <p>Project settings are saved in this browser. Export a project-settings JSON file to keep a backup or move your settings to another device. Place search and map data require an internet connection.</p>
+        <p>Project settings are saved in this browser. Export a project-settings JSON file to keep a backup or move your settings to another device. Place search and map data require an internet connection. <a href={`${base}/privacy`}>See what stays in your browser</a>.</p>
         <p class="data-note">Terrain and map data are intended for decorative projects, not surveying, navigation, or engineering. Review the exported artwork and your machine settings before fabrication.</p>
       </div>
     </section>
@@ -163,7 +172,9 @@
       <div class="section-heading"><h2 id="questions-title">Before your first map</h2></div>
       <details><summary>Is TopoStack free, and do I need an account?</summary><p>TopoStack is free to use with no account required. Donations are optional, and every export is available without donating.</p></details>
       <details><summary>What files can I export?</summary><p>Layered projects include SVG cut panels, engraving companions and a printable, step-by-step assembly guide. Flat engraving produces one SVG at your chosen physical size. Both workflows support a project-settings JSON backup.</p></details>
+      <details><summary>Which laser software can I use?</summary><p>Use the <a href={`${base}/guides/lightburn`}>LightBurn guide</a> or <a href={`${base}/guides/xtool-studio`}>xTool Studio guide</a> to check size, layers and operations. For other software that imports SVG files, see the <a href={`${base}/guides/export-files`}>export file guide</a>.</p></details>
       <details><summary>Can I cut the initial Crater Lake preview?</summary><p>Generate fresh terrain first. The bundled preview lets you explore the controls; fabrication export requires current real terrain and all requested map data.</p></details>
+      <details><summary>Can I use TopoStack with an AI assistant?</summary><p><a href={`${base}/guides/use-with-ai-assistants`}>Plan a new map in chat</a> or <a href={`${base}/guides/browser-agents`}>use a browser agent</a> to adjust an open design. You review the preview and download the files yourself.</p></details>
       <details><summary>Where is my project saved?</summary><p>Settings are saved in this browser. Export a settings backup before clearing browser storage or moving devices. Imported and restored settings need fresh generation before fabrication export.</p></details>
     </section>
 
@@ -185,7 +196,7 @@
   .star-link :global(svg:first-child) { transition: fill 160ms ease, color 160ms ease; }
   .star-link:hover :global(svg:first-child), .star-link:focus-visible :global(svg:first-child) { color: var(--loidolt-text-accent); fill: currentColor; }
   #first-project, #how-it-works, #assembly-guide, #water-finishes, #airspace, #open-source { scroll-margin-top: 100px; }
-  .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 24px; }
+  .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; }
   .secondary-link { min-height: 48px; color: var(--loidolt-text); font-size: 13px; text-decoration: underline; text-underline-offset: 4px; }
   .cta-note { margin: 16px 0 0; font-size: 12px; }
   .process-cta { margin-top: 28px; }
@@ -196,11 +207,11 @@
   a:focus-visible, summary:focus-visible { outline: 2px solid var(--loidolt-accent); outline-offset: 5px; }
   a:hover { color: var(--loidolt-text-accent); }
   main { width: min(1120px, calc(100% - 80px)); margin-inline: auto; }
-  .hero { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 40px; padding: 80px 0 72px; }
+  .hero { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 40px; padding: 64px 0; }
   .eyebrow, .format, .step-number { font: 11px var(--loidolt-font-utility); letter-spacing: 0.12em; text-transform: uppercase; color: var(--loidolt-text-accent); }
   .eyebrow { margin: 0 0 22px; }
   h1, h2, h3, p { margin-top: 0; }
-  h1 { font-size: clamp(36px, 4.5vw, 58px); line-height: 1.09; letter-spacing: -0.045em; margin-bottom: 25px; font-weight: 600; }
+  h1 { text-wrap: balance; font-size: clamp(36px, 4.5vw, 58px); line-height: 1.09; letter-spacing: -0.045em; margin-bottom: 25px; font-weight: 600; }
   h1 span { color: var(--loidolt-text-muted); }
   .studio-example { margin: 24px 0; }
   .example-links { display: flex; flex-wrap: wrap; gap: 0 28px; }
@@ -211,7 +222,13 @@
   @media (hover: hover) {
     .primary-link:hover { background: var(--loidolt-accent-hover); color: var(--loidolt-on-accent); }
   }
-  .terrain-art { margin: 0; color: var(--loidolt-text-accent); }
+  .terrain-art { margin: 0; min-width: 0; }
+  .terrain-art a { display: block; background: #20231d; color: #f6f4ef; text-decoration: none; border-radius: var(--loidolt-border-radius); overflow: hidden; }
+  .terrain-art img { display: block; width: 100%; height: auto; }
+  .terrain-art span { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 20px; font-size: 14px; border-top: 1px solid #43473f; }
+  .terrain-art a:hover span { text-decoration: underline; text-underline-offset: 4px; }
+  .terrain-art figcaption { line-height: 1.5; margin-top: 12px; }
+  p a:not(.secondary-link) { color: var(--loidolt-text-accent); text-underline-offset: 3px; }
   figcaption { text-align: center; font: 11px var(--loidolt-font-utility); color: var(--loidolt-text-muted); margin-top: 20px; }
   .section { padding: 56px 0; border-top: 1px solid var(--loidolt-border); }
   .section-heading .eyebrow { margin-bottom: 14px; }
@@ -250,9 +267,13 @@
   .support-link { flex-shrink: 0; border: 1px solid var(--loidolt-border); padding: 14px 18px; color: var(--loidolt-text); font-size: 13px; border-radius: var(--loidolt-border-radius); }
   @media (max-width: 760px) {
     main { width: calc(100% - 40px); }
-    .hero { grid-template-columns: 1fr; gap: 24px; padding: 48px 0 40px; }
+    .hero { grid-template-columns: 1fr; gap: 24px; padding: 32px 0 40px; }
     .hero-copy { max-width: 560px; }
-    .terrain-art { width: min(360px, 100%); margin-inline: auto; }
+    .hero-actions { justify-content: space-between; gap: 4px 12px; }
+    .hero-actions .secondary-link { font-size: 12px; }
+    .intro { line-height: 1.55; margin-bottom: 20px; }
+    .cta-note { margin-top: 0; }
+    .terrain-art { width: min(560px, 100%); }
     .workflow-grid, .process, .guide-feature, .details-section, .open-source { grid-template-columns: 1fr; gap: 24px; }
     .section { padding: 36px 0; }
     .workflow-card { padding: 24px; }

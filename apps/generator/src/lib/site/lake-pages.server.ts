@@ -1,5 +1,6 @@
 import directory from "../../../static/data/lake-depth-directory.json";
 import locatorData from "$lib/site/locator-data.json";
+import { FEATURED_LAKES } from "$lib/site/featured-lakes";
 import previewPin from "$lib/site/lake-previews.json";
 import lock from "$lib/site/lake-slugs.json";
 import type { LakeDirectory } from "$lib/site/lake-directory";
@@ -37,13 +38,16 @@ const previews = (previewPin as { lakes: Record<string, PreviewPinEntry> }).lake
 const sourceNames = new Map((directory as LakeDirectory).sources.map((source) => [source.id, source.name]));
 
 /**
- * The published depth preview for a lake page, from the committed pin
- * (scripts/provision/provision-lake-previews.mjs). Pages without one show none.
+ * Keep the bundled map in sync with its legend, social card and structured data.
+ * Explicit pins in tests or tools resolve independently of the default selection.
+ * Pages without either show only the locator and survey facts.
  */
-export function lakePreview(slug: string, pin: Record<string, PreviewPinEntry> = previews): LakePreview | undefined {
-  const entry = pin[slug];
+export function lakePreview(slug: string, pin?: Record<string, PreviewPinEntry>): LakePreview | undefined {
+  const bundled = pin ? undefined : FEATURED_LAKES.get(slug);
+  const entry = bundled ?? (pin ?? previews)[slug];
   if (!entry) return undefined;
-  return { src: `/v1/lake-previews/${entry.file}`, width: entry.width, height: entry.height, maxDepthM: entry.maxDepthM,
+  const src = bundled ? `/images/lakes/${entry.file}` : `/v1/lake-previews/${entry.file}`;
+  return { src, width: entry.width, height: entry.height, maxDepthM: entry.maxDepthM,
     contourIntervalM: entry.contourIntervalM, surveyedShare: entry.surveyedShare, surveys: entry.surveys.map((id) => sourceNames.get(id) ?? id) };
 }
 

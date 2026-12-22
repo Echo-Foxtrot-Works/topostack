@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "rendererVersion": 5,
+  "lakes": {
+    "crater-lake-oregon": {
+      "file": "crater-lake-oregon.webp",
+      "sha256": "42b0cc1974524ed9adb32a6842f81ad8a18088fb700760ecd91df59a7b9e3924",
+      "bytes": 61866,
+      "width": 960,
+      "height": 854,
+      "maxDepthM": 592.1,
+      "contourIntervalM": 100,
+      "surveyedShare": 0.991,
+      "surveys": [
+        "usgs-crater-lake-v1"
+      ],
+      "renderedAt": "2026-12-22T16:59:35.970Z"
+    },
+    "lake-okeechobee-palm-beach-county-florida": {
+      "file": "lake-okeechobee-palm-beach-county-florida.webp",
+      "sha256": "46a6612b118d9e15d1c1982d452ca09eea55a6375fc2f6614a14516a5471acc3",
+      "bytes": 37774,
+      "width": 817,
+      "height": 960,
+      "maxDepthM": 4.1,
+      "contourIntervalM": 1,
+      "surveyedShare": 0.976,
+      "surveys": [
+        "noaa-enc-florida-v1"
+      ],
+      "renderedAt": "2026-12-22T16:59:29.178Z"
+    },
+    "lake-superior-great-lakes-usa-canada": {
+      "file": "lake-superior-great-lakes-usa-canada.webp",
+      "sha256": "74f8f0a17a66b08951c0b2e573fb6cdc8a1f326547d8f552ac2c4aa78f140c31",
+      "bytes": 62020,
+      "width": 960,
+      "height": 610,
+      "maxDepthM": 317.8,
+      "contourIntervalM": 50,
+      "surveyedShare": 0.95,
+      "surveys": [
+        "noaa-great-lakes-v1",
+        "mn-dnr-lakes-v1",
+        "ontario-lakes-v1",
+        "noaa-enc-great-lakes-basin-v1"
+      ],
+      "renderedAt": "2026-12-22T16:59:42.053Z"
+    },
+    "lake-tahoe-california-nevada": {
+      "file": "lake-tahoe-california-nevada.webp",
+      "sha256": "0c1088ce7bc5d58738284b0acc737428bef39fc90401b2c1b3873a3f5af0cb65",
+      "bytes": 61010,
+      "width": 578,
+      "height": 960,
+      "maxDepthM": 497.4,
+      "contourIntervalM": 100,
+      "surveyedShare": 0.926,
+      "surveys": [
+        "usgs-lake-tahoe-v1"
+      ],
+      "renderedAt": "2026-12-22T16:59:33.842Z"
+    },
+    "mille-lacs-mille-lacs-county-minnesota": {
+      "file": "mille-lacs-mille-lacs-county-minnesota.webp",
+      "sha256": "a0a6c8ceab414b60de1b1279b0e9c201ffe92a864903472942a83f50882e8b31",
+      "bytes": 73944,
+      "width": 932,
+      "height": 960,
+      "maxDepthM": 12.1,
+      "contourIntervalM": 2,
+      "surveyedShare": 0.989,
+      "surveys": [
+        "mn-dnr-lakes-v1"
+      ],
+      "renderedAt": "2026-12-22T16:59:56.118Z"
+    },
+    "minnetonka-hennepin-county-minnesota": {
+      "file": "minnetonka-hennepin-county-minnesota.webp",
+      "sha256": "d55fb0ddac8af8d8e1b4aaea05e0868f21283d91968926a7ebbd3511a4c75da6",
+      "bytes": 74932,
+      "width": 960,
+      "height": 568,
+      "maxDepthM": 24.4,
+      "contourIntervalM": 5,
+      "surveyedShare": 0.933,
+      "surveys": [
+        "mn-dnr-lakes-v1"
+      ],
+      "renderedAt": "2026-12-22T16:59:53.921Z"
+    },
+    "redpath-lake-ontario": {
+      "file": "redpath-lake-ontario.webp",
+      "sha256": "ec2828de1cd15475b03b99869bbf4b731677ee038057aeeacb641e55aee4840f",
+      "bytes": 51924,
+      "width": 960,
+      "height": 483,
+      "maxDepthM": 8.4,
+      "contourIntervalM": 2,
+      "surveyedShare": 0.772,
+      "surveys": [
+        "ontario-lakes-v1"
+      ],
+      "renderedAt": "2026-12-22T16:59:58.337Z"
+    }
+  }
+}
