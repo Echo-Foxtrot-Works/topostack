@@ -12,6 +12,7 @@ The current policy is `terrain-priority-v1`:
 | --- | --- | --- |
 | 300 | Approved lidar DTM, including NRCan HRDEM mosaics | Valid pixels within provisioned regions |
 | 200 | Approved national DTM, including NRCan MRDEM-30 | Valid pixels within provisioned regions |
+| 150 | Fine coastal bathymetry grid, currently the NOAA BlueTopo Tampa Bay trial (development only) | Surveyed water where the base terrain is at or below 2 m |
 | 100 | Ocean bathymetry grid (`kind: "bathymetry-grid"`) | Pixels the base terrain already has at or below sea level |
 | Fallback | Existing Mapzen composite | Existing worldwide terrain service |
 
@@ -39,6 +40,9 @@ base value, so a coarse grid feathers into the base terrain over one source cell
 Ocean grids (`bathymetry-grid`) only replace pixels that both they and the base
 terrain put below sea level, and are never fetched for tiles whose base terrain
 is all above it: they deepen the sea but never move the coastline or lift land.
+The exception is a grid with a native resolution of 50 m or finer. It may also
+replace base terrain up to 2 m, because the composite interpolates shallow bays to
+just above sea level; `fitTerrainToCoastline` then restores the mapped shore.
 Only valid decoded pixels claim coverage. Higher-ranked valid pixels are never overwritten; missing tiles
 and transparent pixels fall through. A malformed or unavailable archive is
 rejected atomically, leaving the next source and base terrain available. The base
@@ -50,10 +54,10 @@ Unavailable candidates are reported. The same selection policy, contributions,
 and attempted sources travel with geometry and export metadata. These fractions
 measure interpolation contribution, not a survey accuracy or land-area estimate.
 
-Registered sources declare one of three height systems, all orthometric metres
+Registered sources declare one of four height systems, all orthometric metres
 near mean sea level: `CGVD2013` (Canada), `JP-TP` (Japan's Tokyo Peil heights;
 GSI's April 2025 JGD2024 revision moved them by at most +57/−67 cm, so both
-generations share the label) and `MSL` (GEBCO ocean depths). Their mutual
+generations share the label) `MSL` (GEBCO ocean depths) and `NAVD88` (US coastal bathymetry). Their mutual
 offsets are under a metre, far below a laser-cut layer, so they mix without
 transformation. Mapzen's composite datum is source-dependent; no vertical datum
 correction is claimed. Mixed-source boundaries can still need review. A provider

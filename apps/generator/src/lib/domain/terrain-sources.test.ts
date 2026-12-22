@@ -206,7 +206,7 @@ it("accepts trench depths only from ocean grids", async () => {
 
 describe("ocean grids", () => {
   const land = validateTerrainCatalog(terrainCatalog).sources[0]!;
-  const ocean = { ...land, id: "ocean-test-v1", kind: "bathymetry-grid" as const, verticalDatum: "MSL" as const, minZoom: 0, maxZoom: 14 };
+  const ocean = { ...land, id: "ocean-test-v1", kind: "bathymetry-grid" as const, verticalDatum: "MSL" as const, minZoom: 0, maxZoom: 14, nativeResolutionM: 463 };
   beforeEach(() => {
     mocks.getMetadata.mockResolvedValue({ topostack_dataset: ocean.id, topostack_encoding: ocean.encoding, topostack_vertical_datum: ocean.verticalDatum });
     mocks.getHeader.mockResolvedValue({ tileType: 2, minZoom: 0, maxZoom: 14, minLon: -78.97, minLat: 46.44, maxLon: -78.9, maxLat: 46.49 });
@@ -225,6 +225,23 @@ describe("ocean grids", () => {
     expect(coast.values[200]).toBe(-300);
     expect(result.owners[0]![10]).toBe(0);
     expect(result.owners[0]![200]).toBe(1);
+  });
+
+  it("lets a fine grid deepen low base terrain that a coarse grid must leave", async () => {
+    const { elevationPng } = await import("../../../../../workers/map-api/test/terrain-fixture");
+    // Shallow water the base puts at 0.1 m and 2 m, then real land at 2.5 m.
+    const shallows = () => ({ ...tile(), values: Float32Array.from({ length: 65536 }, (_, i) => [0.1, 2, 2.5, 12][i % 4]!) });
+    mocks.getZxy.mockResolvedValue({ data: elevationPng(() => -3) });
+    for (const [nativeResolutionM, expected] of [[463, [0.1, 2, 2.5, 12]], [4, [-3, -3, 2.5, 12]]] as const) {
+      const target = shallows();
+      await applyPreferredTerrain("", bounds, [target], undefined, [{ ...ocean, nativeResolutionM }]);
+      expected.forEach((value, index) => expect(target.values[index]).toBeCloseTo(value));
+    }
+    // A fine grid still cannot lift a pixel: only depths below sea level apply.
+    mocks.getZxy.mockResolvedValue({ data: elevationPng(() => 1) });
+    const target = shallows();
+    await applyPreferredTerrain("", bounds, [target], undefined, [{ ...ocean, nativeResolutionM: 4 }]);
+    expect(target.values[0]).toBeCloseTo(0.1);
   });
 
   it("keeps the archived Monterey Bay sounding through mosaic repair and resampling", async () => {

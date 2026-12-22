@@ -113,13 +113,20 @@ export async function upsampledFromAncestors(archive: Pick<TerrainArchive, "getZ
   });
 }
 
+/** An ocean grid at least this fine resolves the shore itself, so it may correct low base terrain. */
+const FINE_OCEAN_GRID_M = 50;
+/** Base terrain up to this height may be shallow water the composite interpolated to just above sea level. */
+const FINE_OCEAN_BASE_MAX_M = 2;
+
 /**
- * True for a base pixel an ocean grid may replace: both the grid and the base
- * terrain put it below sea level. Land, lakes above sea level and the coast the
- * base terrain already draws are never moved by a coarse ocean grid.
+ * The highest base elevation an ocean grid may replace with a depth. A coarse
+ * grid needs the base terrain at or below sea level too, so it never moves the
+ * coast. A fine grid holds surveyed water, and the base composite puts a sixth
+ * of upper Tampa Bay at 0-2 m; deferring to it there leaves blocky holes. Land a
+ * fine grid sinks by mistake is raised again by `fitTerrainToCoastline`.
  */
-function oceanPixel(source: number, base: number): boolean {
-  return source < 0 && base <= 0;
+function oceanBaseLimit(source: TerrainSource): number {
+  return source.nativeResolutionM <= FINE_OCEAN_GRID_M ? FINE_OCEAN_BASE_MAX_M : 0;
 }
 
 /** Overlay only valid bare-earth samples, atomically per archive, before resampling. */
@@ -135,10 +142,11 @@ export async function applyPreferredTerrain(apiBase: string, bounds: GeoBounds, 
     signal?.throwIfAborted();
     const [west, south, east, north] = source.bounds;
     const ocean = source.kind === "bathymetry-grid";
+    const baseLimit = oceanBaseLimit(source);
     // Zooms past the archive's deepest level are upsampled from its ancestors.
-    // Ocean grids skip tiles whose base terrain never reaches sea level.
+    // Ocean grids skip tiles whose base terrain is all too high to be sea.
     const selected = tiles.filter((tile) => tile.z >= source.minZoom && owners[tiles.indexOf(tile)]!.some((owner) => owner === 0) &&
-      (!ocean || tile.values.some((value) => value <= 0)));
+      (!ocean || tile.values.some((value) => value <= baseLimit)));
     if (!selected.length || bounds.east <= west || bounds.west >= east || bounds.north <= south || bounds.south >= north) continue;
     try {
       const archive = createArchive(`${apiBase}/v1/terrain-sources/${source.id}.pmtiles`, signal);
@@ -167,7 +175,7 @@ export async function applyPreferredTerrain(apiBase: string, bounds: GeoBounds, 
         if (!values) return;
         const ownership = owners[tiles.indexOf(tile)]!;
         for (let i = 0; i < values.length; i += 1) {
-          if (ownership[i] === 0 && Number.isFinite(values[i]) && (!ocean || oceanPixel(values[i]!, tile.values[i]!))) {
+          if (ownership[i] === 0 && Number.isFinite(values[i]) && (!ocean || (values[i]! < 0 && tile.values[i]! <= baseLimit))) {
             tile.values[i] = values[i]!; ownership[i] = ownerId; applied = true;
           }
         }

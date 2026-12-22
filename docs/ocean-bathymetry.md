@@ -64,3 +64,16 @@ node scripts/provision/provision-lake-data.mjs .topostack/gebco/build-1/gebco-20
 GEBCO Compilation Group (2026) GEBCO 2026 Grid. Public domain; free to use with attribution. Not for navigation.
 
 The studio credits it whenever it contributes depths. Agent coverage answers list it under `terrain.ocean` and credit it for any area that may reach the sea.
+
+## US coasts: the BlueTopo trial
+
+`noaa-bluetopo-tampa-bay-v1` covers Tampa Bay from NOAA BlueTopo, z8–12 in decimetres, above GEBCO at priority 150. It is registered for development only and is not provisioned. Results are in [reports/bluetopo-tampa-trial-2026-12-22.md](reports/bluetopo-tampa-trial-2026-12-22.md).
+
+```bash
+$REQ scripts/data-build/build-bluetopo-bathymetry.py \
+  --cache .topostack/bluetopo/cache --out-dir .topostack/bluetopo/build-1 --register
+```
+
+- `scripts/data/bluetopo-sources.json` holds the source, the pin, and the SHA-256 of every tile. `--pin` replaces the pin with NOAA's current tile scheme.
+- NOAA replaces tiles in place, so an archive can be rebuilt only from a kept cache.
+- NOAA's interpolated fill is left out, because it spreads false water along the shore, and so are cells from a source without an open licence.
