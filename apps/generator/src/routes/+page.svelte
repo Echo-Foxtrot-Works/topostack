@@ -9,9 +9,11 @@
   import { donationUrl } from "$lib/site/support";
   import { REPOSITORY_URL } from "$lib/site/site";
   import { MAP_DATA_ATTRIBUTION } from "$lib/domain/map-attribution";
-  import TerrainIllustration from "$lib/studio/TerrainIllustration.svelte";
   import { STARTERS } from "$lib/site/starters";
+
+  let { data } = $props();
   const base = basePath();
+  const images = `${base}/images/home`;
 
   const atommBuild = import.meta.env.VITE_SITE_ENV === "atomm";
 
@@ -40,7 +42,7 @@
     </section>
 
     <section id="first-project" class="section" aria-labelledby="first-project-title">
-      <div class="starter-heading">
+      <div class="section-intro">
         <div>
           <h2 id="first-project-title">Choose your first project.</h2>
           <p>Start with Crater Lake, then change the location, size or material in the studio.</p>
@@ -52,7 +54,7 @@
           <article class="starter-card">
             <div class="starter-art">
               <span aria-hidden="true">0{i + 1}</span>
-              <img src={`${base}/images/home/project-${starter.id}.webp`} loading="lazy" width="600" height="408" alt="" />
+              <img src={`${images}/project-${starter.id}.webp`} loading="lazy" width="600" height="408" alt="" />
             </div>
             <h3>{starter.title}</h3>
             <p class="card-detail">{starter.size}</p>
@@ -66,15 +68,54 @@
 
     <section id="water-finishes" class="section" aria-labelledby="water-finishes-title">
       <div class="section-heading"><p class="eyebrow">Water, made your way</p><h2 id="water-finishes-title">Two ways to finish your lake.</h2><p>Color the wooden lake bed, or add a fitted acrylic surface. Start by browsing <a href={`${base}/lakes`}>lake depth maps by region</a> or <a href={`${base}/guides/lake-depth-data`}>search for your lake</a>.</p></div>
-      <WaterFinishComparison links linework />
+      <WaterFinishComparison links models />
     </section>
 
     <section id="airspace" class="section" aria-labelledby="airspace-title">
       <AirspaceFeature />
     </section>
 
+    <section id="examples" class="section" aria-labelledby="example-title">
+      <div class="section-intro">
+        <div>
+          <p class="eyebrow">Project gallery</p>
+          <h2 id="example-title">Explore more landscapes.</h2>
+          <p>Choose a map to see its layers, material settings and downloadable project file.</p>
+        </div>
+        <a class="secondary-link" href={`${base}/examples`}>All map examples <ArrowRight size={16} aria-hidden="true" /></a>
+      </div>
+      <div class="gallery">
+        {#each data.examples as example (example.slug)}
+          <a href={`${base}/examples/${example.slug}`}>
+            <img src={`${images}/${example.slug}.webp`} width="760" height="532" loading="lazy" decoding="async" alt="" />
+            <span>{example.place} <ArrowUpRight size={16} aria-hidden="true" /></span>
+            <small>{example.region}</small>
+          </a>
+        {/each}
+      </div>
+      <details class="studio-preview">
+        <summary>See Crater Lake in the studio</summary>
+        <figure class="studio-example">
+          <picture>
+            <source type="image/webp" srcset={`${base}/images/studio-crater-lake-640.webp 640w, ${base}/images/studio-crater-lake.webp 1280w`} sizes="(max-width: 720px) 100vw, 1280px" />
+            <img src={`${base}/images/studio-crater-lake.png`} width="1280" height="900" loading="lazy" decoding="async" alt="TopoStack studio with freshly generated Crater Lake terrain and USGS surveyed lake-floor relief." />
+          </picture>
+          <figcaption>Crater Lake with USGS surveyed bathymetry where available. Depths are exaggerated. Gaps use existing terrain or modeled depths.</figcaption>
+        </figure>
+        <a class="secondary-link" href={`${base}/examples/crater-lake`}>Follow the Crater Lake project <ArrowRight size={16} aria-hidden="true" /></a>
+      </details>
+    </section>
+
     <section id="how-it-works" class="section process" aria-labelledby="process-title">
-      <div class="section-heading"><p class="eyebrow">From map to material</p><h2 id="process-title">Find it. Shape it. Make it.</h2><p>Start with the Crater Lake preview, then make a place your own.</p><div class="section-art"><TerrainIllustration variant="location" /></div></div>
+      <div class="section-heading">
+        <p class="eyebrow">From map to material</p>
+        <h2 id="process-title">Find it. Shape it. Make it.</h2>
+        <p>Start with the Crater Lake preview, then make a place your own.</p>
+        <figure class="section-art">
+          <img src={`${images}/location.webp`} width="840" height="560" loading="lazy" decoding="async" alt="An orange pin marks the summit on a circular wooden model of Mount Fuji." />
+          <figcaption>Mount Fuji · Round crop</figcaption>
+        </figure>
+      </div>
       <div class="process-guide">
       <ol class="steps">
         <li><span class="step-number">01</span><div><h3>Choose a place</h3><p>Search for a location or enter coordinates, then frame the area you want to capture.</p></div></li>
@@ -90,7 +131,10 @@
         <p class="eyebrow">First build? You've got this</p>
         <h2 id="guide-title">Every layered relief comes with a step-by-step assembly guide.</h2>
         <p>Cutting the layers is only half the job. Your export includes an illustrated booklet that takes you from the first sheet off the laser to the last layer glued down.</p>
-        <div class="section-art"><TerrainIllustration variant="guide" /></div>
+        <figure class="section-art">
+          <img src={`${images}/assembly.webp`} width="840" height="560" loading="lazy" decoding="async" alt="Groups of Mount Fuji layers separated vertically with the next sheet highlighted in orange." />
+          <figcaption>Mount Fuji · Layer 10 of 28</figcaption>
+        </figure>
       </div>
       <div>
         <ul class="steps">
@@ -103,14 +147,15 @@
       </div>
     </section>
 
-    <section class="section" aria-labelledby="example-title">
-      <div class="section-heading"><p class="eyebrow">Inside the studio</p><h2 id="example-title">Explore the Crater Lake terrain preview</h2><p>See how real elevation becomes a stack of contours. Follow the example, then generate fresh terrain to create your own fabrication files.</p></div>
-      <figure class="studio-example"><picture><source type="image/webp" srcset={`${base}/images/studio-crater-lake-640.webp 640w, ${base}/images/studio-crater-lake.webp 1280w`} sizes="(max-width: 720px) 100vw, 1280px" /><img src={`${base}/images/studio-crater-lake.png`} width="1280" height="900" loading="lazy" decoding="async" alt="TopoStack studio with freshly generated Crater Lake terrain and USGS surveyed lake-floor relief." /></picture><figcaption>Crater Lake with USGS surveyed bathymetry where available. Gaps use existing terrain or modeled depths; depth is exaggerated.</figcaption></figure>
-      <div class="example-links"><a class="secondary-link" href={`${base}/examples/crater-lake`}>Follow the Crater Lake project <ArrowRight size={16} aria-hidden="true" /></a><a class="secondary-link" href={`${base}/examples`}>More examples: Grand Canyon, Mount Fuji and others <ArrowRight size={16} aria-hidden="true" /></a></div>
-    </section>
-
     <section class="section details-section" aria-labelledby="details-title">
-      <div class="section-heading"><p class="eyebrow">Behind the contours</p><h2 id="details-title">Real terrain, with a little context.</h2><div class="section-art"><TerrainIllustration variant="data" /></div></div>
+      <div class="section-heading">
+        <p class="eyebrow">Behind the contours</p>
+        <h2 id="details-title">Real terrain, with a little context.</h2>
+        <figure class="section-art">
+          <img src={`${images}/survey.webp`} width="840" height="560" loading="lazy" decoding="async" alt="A transparent contour map suspended over a model of Lake Tahoe and its stepped lake bed." />
+          <figcaption>Lake Tahoe · Terrain and depth contours</figcaption>
+        </figure>
+      </div>
       <div class="details-copy">
         <h3>Built on shared map data</h3>
         <p>TopoStack combines Mapzen elevation tiles with Protomaps and OpenStreetMap features. HydroLAKES and GLOBathy support lake detail. Exported projects include source attribution.</p>
@@ -177,7 +222,7 @@
   .secondary-link, .primary-link, .support-link { display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; }
   .star-link :global(svg:first-child) { transition: fill 160ms ease, color 160ms ease; }
   .star-link:hover :global(svg:first-child), .star-link:focus-visible :global(svg:first-child) { color: var(--loidolt-text-accent); fill: currentColor; }
-  #first-project, #how-it-works, #assembly-guide, #water-finishes, #airspace, #open-source { scroll-margin-top: 100px; }
+  #first-project, #how-it-works, #assembly-guide, #water-finishes, #airspace, #examples, #open-source { scroll-margin-top: 100px; }
   .secondary-link { min-height: 48px; color: var(--loidolt-text); font-size: 13px; text-decoration: underline; text-underline-offset: 4px; }
   .process-cta { margin-top: 28px; }
   .start-panel { display: flex; align-items: center; justify-content: space-between; gap: 36px; padding: 42px 36px; margin-bottom: 24px; border: 1px solid var(--loidolt-accent); background: var(--loidolt-surface); border-radius: var(--loidolt-border-radius); }
@@ -210,11 +255,22 @@
   h1 span { color: var(--loidolt-text-accent); }
   .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; }
   .hero-actions .primary-link { min-height: 55px; font-size: 16px; gap: 24px; border-radius: 4px; }
-  .hero-actions .secondary-link, .starter-heading .secondary-link { font-size: 15px; text-decoration: none; }
-  .hero-actions .secondary-link:hover, .starter-heading .secondary-link:hover { text-decoration: underline; }
+  .hero-actions .secondary-link, .section-intro .secondary-link { font-size: 15px; text-decoration: none; }
+  .hero-actions .secondary-link:hover, .section-intro .secondary-link:hover { text-decoration: underline; }
   .cta-note { margin: 16px 0 0; font: 13px/1.5 var(--loidolt-font-utility); }
   .studio-example { margin: 24px 0; }
-  .example-links { display: flex; flex-wrap: wrap; gap: 0 28px; }
+  .gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 4%; }
+  .gallery a { color: var(--loidolt-text); text-decoration: none; }
+  .gallery img, .section-art img { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 8px rgb(24 12 4 / 22%)); }
+  .gallery span {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--loidolt-border);
+    font-size: clamp(17px, 1.7vw, 22px); letter-spacing: -.025em; font-weight: 550;
+  }
+  .gallery small { display: block; margin-top: 5px; font: 13px/1.5 var(--loidolt-font-utility); color: var(--loidolt-text-muted); }
+  .gallery a:is(:hover, :focus-visible) span { color: var(--loidolt-text-accent); border-color: currentColor; }
+  .studio-preview { margin: 36px 0 0; border-bottom: none; }
+  .studio-preview summary { min-height: 44px; padding-bottom: 8px; }
   .studio-example img { display: block; width: 100%; height: auto; border: 1px solid var(--loidolt-border); border-radius: var(--loidolt-border-radius); }
   p { font-size: 15px; line-height: 1.75; color: var(--loidolt-text-muted); }
   .intro { max-width: 455px; font: 17px/1.6 var(--loidolt-font-utility); text-wrap: pretty; margin-bottom: 30px; }
@@ -225,13 +281,13 @@
   p a:not(.secondary-link) { color: var(--loidolt-text-accent); text-underline-offset: 3px; }
   figcaption { text-align: center; font: 11px var(--loidolt-font-utility); color: var(--loidolt-text-muted); margin-top: 20px; }
   .section { padding: 56px 0; border-top: 1px solid var(--loidolt-border); }
-  .section-heading .eyebrow { margin-bottom: 14px; }
+  .section-heading .eyebrow, .section-intro .eyebrow { margin-bottom: 14px; }
   h2 { font-size: clamp(28px, 3vw, 40px); line-height: 1.2; letter-spacing: -.035em; font-weight: 550; margin-bottom: 26px; }
   h3 { font-size: 19px; font-weight: 550; line-height: 1.3; margin-bottom: 12px; }
-  .starter-heading { display: flex; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 30px; }
-  .starter-heading h2 { margin-bottom: 10px; }
-  .starter-heading p { margin: 0; }
-  .starter-heading a { flex-shrink: 0; }
+  .section-intro { display: flex; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 30px; }
+  .section-intro h2 { margin-bottom: 10px; }
+  .section-intro p { margin: 0; }
+  .section-intro a { flex-shrink: 0; }
   .starter-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
   .starter-card {
     --pad: clamp(14px, 1.9vw, 28px);
@@ -259,11 +315,15 @@
   .starter-card .primary-link:hover, .starter-card .primary-link:focus-visible { background: var(--loidolt-accent); border-color: transparent; color: var(--loidolt-on-accent); }
   .starter-card .secondary-link { text-align: center; font-size: 12px; }
   @media (prefers-reduced-motion: no-preference) {
-    .starter-art img, .primary-link :global(svg) { transition: transform .26s ease-out; }
+    .starter-art img, .gallery img, .primary-link :global(svg) { transition: transform .26s ease-out; }
     .primary-link:hover :global(svg) { transform: translateX(4px); }
-    .starter-card:is(:hover, :focus-within) img { transform: translateY(-4px) scale(1.04); }
+    .starter-card:is(:hover, :focus-within) img, .gallery a:is(:hover, :focus-visible) img { transform: translateY(-4px) scale(1.04); }
   }
-  .section-art { max-width: 400px; margin: 32px auto 0; }
+  .section-art { max-width: 430px; margin: 22px auto 0; }
+  .section-art figcaption { font: 12px/1.5 var(--loidolt-font-mono); margin-top: 10px; }
+  @media (min-width: 801px) {
+    .guide-feature .section-heading { order: 1; }
+  }
   .process, .guide-feature, .details-section, .open-source { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 80px; }
   .source-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 24px; }
   .source-actions .support-link { flex-shrink: 1; }
@@ -306,8 +366,11 @@
     .hero-actions .secondary-link { font-size: 14px; gap: 5px; }
     .intro { font-size: 16px; line-height: 1.5; margin: 0 auto 20px; }
     .cta-note { margin-top: 10px; font-size: 12px; }
-    .starter-heading { display: block; margin-bottom: 12px; }
+    .section-intro { display: block; margin-bottom: 12px; }
     .starter-card { --pad: 22px; }
+    .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 5%; }
+    .gallery span { margin-top: 6px; padding-top: 10px; font-size: clamp(14px, 3.85vw, 18px); }
+    .gallery small { font-size: 12px; }
     .starter-art img { max-width: 285px; }
     .starter-grid, .process, .guide-feature, .details-section, .open-source { grid-template-columns: 1fr; gap: 24px; }
     .section { padding: 36px 0; }
@@ -317,6 +380,7 @@
     .start-panel .primary-link { width: 100%; }
   }
   @media (max-width: 367px) {
+    .gallery :global(svg) { display: none; }
     .hero-actions .primary-link { width: 100%; }
     .cta-note { margin-top: 0; }
   }

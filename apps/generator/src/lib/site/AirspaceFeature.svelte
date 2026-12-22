@@ -17,8 +17,9 @@
     <p class="coverage">US FAA data · Layered projects · Decorative models, not for navigation</p>
   </div>
   <figure>
-    <div class="airspace-linework" role="img" aria-label="Orange line illustration of compact airspace shelves on rods centered above an airport and layered terrain." style={`--airspace-art: url(${base}/images/airspace-relief.svg)`}></div>
-    <figcaption>A new view of floors, ceilings, and the land below. Conceptual illustration.</figcaption>
+    <img src={`${base}/images/home/denver.webp`} width="1160" height="740" loading="lazy" decoding="async"
+      alt="Blue acrylic shelves on rods above a wooden relief of Denver and the foothills of the Rockies." />
+    <figcaption>Denver Class B · Six acrylic levels</figcaption>
   </figure>
 </div>
 
@@ -37,7 +38,16 @@
   a:focus-visible { outline: 2px solid var(--loidolt-accent); outline-offset: 5px; }
   .coverage { font-size: 11px; margin-top: 20px; }
   figure { margin: 0; }
-  .airspace-linework { width: min(100%, 460px); aspect-ratio: 46 / 28; margin-inline: auto; background: var(--loidolt-accent); mask: var(--airspace-art) center / contain no-repeat; }
-  figcaption { text-align: center; color: var(--loidolt-text-muted); font: 11px var(--loidolt-font-utility); line-height: 1.6; margin-top: 12px; }
-  @media (max-width: 760px) { .airspace-feature { grid-template-columns: 1fr; gap: 24px; } figure { max-width: 580px; } }
+  img { display: block; width: 100%; height: auto; filter: drop-shadow(0 16px 11px rgb(19 10 0 / 24%)); }
+  figcaption { text-align: center; color: var(--loidolt-text-muted); font: 12px/1.5 var(--loidolt-font-mono); margin-top: 10px; }
+  @media (max-width: 800px) {
+    .airspace-feature { grid-template-columns: 1fr; gap: 0; }
+    .copy { display: contents; }
+    .eyebrow, h2 { order: -2; }
+    h2 { margin-bottom: 0; }
+    figure { order: -1; margin-bottom: 24px; }
+    figcaption { margin-top: 0; text-wrap: balance; }
+    .actions { margin-top: 6px; }
+    .coverage { margin-bottom: 0; }
+  }
 </style>
