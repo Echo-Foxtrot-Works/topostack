@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 
 
 # Mirrors packages/data-contracts/src/source-catalog.ts.
-VERTICAL_DATUMS = ('CGVD2013', 'JP-TP', 'MSL')
+VERTICAL_DATUMS = ('CGVD2013', 'JP-TP', 'MSL', 'NAVD88')
 SOURCE_KINDS = ('lidar-dtm', 'national-dtm', 'bathymetry-grid')
 TOKENS = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*-v[1-9]\d*$')
 HASH = re.compile(r'^[a-f0-9]{64}$')

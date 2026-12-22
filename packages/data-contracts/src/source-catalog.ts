@@ -83,9 +83,10 @@ export function validateSurveyCatalog(value: unknown): { sources: SurveySource[]
  * metres near mean sea level; their offsets (under a metre) are far below what
  * a laser-cut layer resolves, so they mix without transformation:
  * CGVD2013 (Canada), JP-TP (Japan's Tokyo Peil heights, JGD2011 and the April
- * 2025 JGD2024 revision alike) and MSL (GEBCO's ocean depths).
+ * 2025 JGD2024 revision alike), MSL (GEBCO's ocean depths) and NAVD88 (US
+ * coastal bathymetry).
  */
-export const TERRAIN_VERTICAL_DATUMS = ["CGVD2013", "JP-TP", "MSL"] as const;
+export const TERRAIN_VERTICAL_DATUMS = ["CGVD2013", "JP-TP", "MSL", "NAVD88"] as const;
 export const TERRAIN_SOURCE_KINDS = ["lidar-dtm", "national-dtm", "bathymetry-grid"] as const;
 
 /** Valid samples per kind: land models stay in land range; ocean grids reach the deepest trench. */
