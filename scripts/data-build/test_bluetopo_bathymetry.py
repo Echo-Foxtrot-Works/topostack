@@ -62,11 +62,11 @@ class BlueTopoBathymetryTest(unittest.TestCase):
                 'sourceResolutionM': self.source['nativeResolutionM'], 'verticalDatum': 'NAVD88',
                 'snapshotSha256': 'a' * 64, 'samplesSha256': bluetopo.tiles_digest(tiles)}
 
-    def test_registration_ranks_above_gebco_and_stays_in_development(self):
+    def test_registration_ranks_above_gebco(self):
         source = json.loads(bluetopo.SOURCES.read_text())['source']
         gebco = json.loads((bluetopo.ROOT / 'data/gebco-sources.json').read_text())['source']
         self.assertGreater(source['priority'], gebco['priority'])
-        self.assertEqual((source['kind'], source['verticalDatum'], source['availability']), ('bathymetry-grid', 'NAVD88', 'development'))
+        self.assertEqual((source['kind'], source['verticalDatum']), ('bathymetry-grid', 'NAVD88'))
 
     def test_keeps_only_open_water_cells(self):
         elevation = np.array([[-1.5, 2.0, np.nan], [0.0, -3.0, -4.0]])

@@ -68,13 +68,13 @@ The studio credits it whenever it contributes depths. Agent coverage answers lis
 
 ## US coasts: NOAA BlueTopo
 
-`noaa-bluetopo-us-v1` holds surveyed depths for the US coasts, z8–12, above GEBCO at priority 150. It is registered for development only. It covers the Atlantic, Gulf and Pacific coasts of the contiguous states, Southeast Alaska, Puerto Rico and the US Virgin Islands. NOAA has published nothing for Hawaii, the Pacific territories or the rest of Alaska. Results are in [reports/bluetopo-us-coasts-2026-12-22.md](reports/bluetopo-us-coasts-2026-12-22.md).
+`noaa-bluetopo-us-v1` holds surveyed depths for the US coasts, z8–12, above GEBCO at priority 150. It covers the Atlantic, Gulf and Pacific coasts of the contiguous states, Southeast Alaska, Puerto Rico and the US Virgin Islands. NOAA has published nothing for Hawaii, the Pacific territories or the rest of Alaska. Results are in [reports/bluetopo-us-coasts-2026-12-22.md](reports/bluetopo-us-coasts-2026-12-22.md).
 
 ```bash
 $REQ scripts/data-build/build-bluetopo-bathymetry.py \
   --cache .topostack/bluetopo/cache --out-dir .topostack/bluetopo/us-1 [--pin] --register
 node --env-file=.env scripts/provision/provision-lake-data.mjs .topostack/bluetopo/us-1/noaa-bluetopo-us-v1.pmtiles \
-  --source=noaa-bluetopo-us-v1 --provision --promote --expected-sha256=<receipt sha256>
+  --source=noaa-bluetopo-us-v1 --provision --promote --expected-sha256=<receipt sha256> [--prod]
 ```
 
 - NOAA's tiles are about 100 GB, so the builder downloads, checks, reduces and deletes them one at a time. The reduced tiles take about 9 GB in the cache, and an interrupted run resumes from them.

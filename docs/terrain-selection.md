@@ -12,7 +12,7 @@ The current policy is `terrain-priority-v1`:
 | --- | --- | --- |
 | 300 | Approved lidar DTM, including NRCan HRDEM mosaics | Valid pixels within provisioned regions |
 | 200 | Approved national DTM, including NRCan MRDEM-30 | Valid pixels within provisioned regions |
-| 150 | Fine coastal bathymetry grid, currently NOAA BlueTopo for US coasts (development only) | Surveyed water where the base terrain is at or below 2 m, or at any height inside mapped sea |
+| 150 | Fine coastal bathymetry grid, currently NOAA BlueTopo for US coasts | Surveyed water where the base terrain is at or below 2 m, or at any height inside mapped sea |
 | 100 | Ocean bathymetry grid (`kind: "bathymetry-grid"`) | Pixels the base terrain already has at or below sea level |
 | Fallback | Existing Mapzen composite | Existing worldwide terrain service |
 
