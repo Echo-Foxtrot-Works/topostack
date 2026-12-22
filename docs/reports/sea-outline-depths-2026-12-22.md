@@ -20,7 +20,7 @@ Where the outline and the reference disagree, the coastline fit already cut thos
 
 ## Results
 
-The method is that of the [Tampa Bay trial](bluetopo-tampa-trial-2026-12-22.md): 300 mm layered models with three sea sheets, compared with NOAA NCEI's `DEM_all` mosaic. The depths come from the US coasts archive of pull request 361. "Dry" is the share of reference water deeper than 0.8 m that the terrain grid holds at or above 0 m. "Land lost" is the share of the model that leaves the land sheet where the reference is above 0.5 m, with the largest patch.
+The method is that of the [Tampa Bay trial](bluetopo-tampa-trial-2026-12-22.md): 300 mm layered models with three sea sheets, compared with NOAA NCEI's `DEM_all` mosaic. The depths come from the [US coasts archive](bluetopo-us-coasts-2026-12-22.md). "Dry" is the share of reference water deeper than 0.8 m that the terrain grid holds at or above 0 m. "Land lost" is the share of the model that leaves the land sheet where the reference is above 0.5 m, with the largest patch.
 
 | Crop | Median error, before | After | Dry, before | After | Land lost |
 | --- | --- | --- | --- | --- | --- |

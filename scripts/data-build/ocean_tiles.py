@@ -34,12 +34,13 @@ def blocks(bounds, z):
     return [(x, y) for y in range(to_y(north), to_y(south) + 1) for x in range(to_x(west), to_x(east - 1e-9) + 1)]
 
 
-def round_depths(values, per_metre=1):
-    """Round to 1/per_metre metres; NaN stays NaN."""
-    return np.round(values * per_metre) / per_metre
+def round_depths(values, per_metre=1, whole_below=-math.inf):
+    """Round to 1/per_metre metres, or to whole metres below `whole_below`; NaN stays NaN."""
+    fine = np.round(values * per_metre) / per_metre
+    return np.where(values < whole_below, np.round(values), fine)
 
 
-def downsample(values, per_metre=1):
+def downsample(values, per_metre=1, whole_below=-math.inf):
     """2×2 mean of valid samples; a parent pixel is NaN only when all four children are."""
     h, w = values.shape
     quads = values.reshape(h // 2, 2, w // 2, 2)
@@ -47,7 +48,7 @@ def downsample(values, per_metre=1):
     count = valid.sum(axis=(1, 3))
     total = np.where(valid, quads, 0).sum(axis=(1, 3))
     with np.errstate(invalid='ignore', divide='ignore'):
-        return np.where(count > 0, round_depths(total / np.maximum(count, 1), per_metre), np.nan).astype(np.float32)
+        return np.where(count > 0, round_depths(total / np.maximum(count, 1), per_metre, whole_below), np.nan).astype(np.float32)
 
 
 def png(values):
@@ -56,7 +57,7 @@ def png(values):
     return buffer.getvalue()
 
 
-def pyramid(values, z, x, y, stop_zoom, per_metre=1):
+def pyramid(values, z, x, y, stop_zoom, per_metre=1, whole_below=-math.inf):
     """Encoded tiles for a grid whose top-left tile is (z, x, y), from its own zoom down to stop_zoom."""
     tiles = []
     level, zoom = values, z + int(math.log2(values.shape[0] // TILE))
@@ -70,4 +71,4 @@ def pyramid(values, z, x, y, stop_zoom, per_metre=1):
                     tiles.append((zoom, x * scale + column, y * scale + row, png(tile)))
         if zoom == stop_zoom or count == 1:
             return tiles, level
-        level, zoom = downsample(level, per_metre), zoom - 1
+        level, zoom = downsample(level, per_metre, whole_below), zoom - 1

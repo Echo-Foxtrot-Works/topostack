@@ -720,21 +720,76 @@ describe("TopoStack Svelte shell", () => {
     } finally { Object.defineProperty(document, "hidden", { configurable: true, value: false }); }
   });
 
-  it("discards a generation started before the saved project finished restoring", async () => {
-    const { loadProject } = await import("$lib/storage/storage");
-    let finishRestore: ((project: typeof DEFAULT_PROJECT) => void) | undefined;
-    vi.mocked(loadProject).mockImplementationOnce(() => new Promise((resolve) => { finishRestore = resolve; }));
-    loadTerrainMock.mockImplementation((_project, signal: AbortSignal) => new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(new DOMException("Canceled", "AbortError")), { once: true })));
-    const target = document.createElement("div");
-    component = mount(App, { target, props: { initialPreview: structuredClone(initialPreview) } });
-    await tick();
-    target.querySelector<HTMLButtonElement>(".generate-button")!.click();
-    await vi.waitFor(() => expect(loadTerrainMock).toHaveBeenCalledOnce());
-    finishRestore!({ ...DEFAULT_PROJECT, name: "Restored ridge" });
-    await vi.waitFor(() => expect(target.textContent).toContain("Local project restored"));
-    expect(target.querySelector<HTMLInputElement>('input[aria-label="Project name"]')?.value).toBe("Restored ridge");
-    expect(target.querySelector(".generate-button")?.textContent).not.toContain("Cancel generation");
-    expect(target.querySelector<HTMLButtonElement>('button[aria-label="Undo"]')?.disabled).toBe(true);
+  describe("Generate pressed before the startup project opens", () => {
+    const sharedHash = async () => {
+      const { shareLinkFor } = await import("$lib/studio/share-link");
+      return new URL(shareLinkFor({ ...DEFAULT_PROJECT, name: "Shared ridge", widthMm: 420 }, "https://topostack.app/studio")).hash;
+    };
+    /** Mounts the studio at `path`, presses Generate while the saved project is still loading, then lets startup finish. */
+    async function generateEarly(path: string, saved: typeof DEFAULT_PROJECT | undefined, beforeRestore?: (target: HTMLElement) => Promise<void>) {
+      const { loadProject } = await import("$lib/storage/storage");
+      let finishRestore: ((project: typeof DEFAULT_PROJECT | undefined) => void) | undefined;
+      vi.mocked(loadProject).mockImplementationOnce(() => new Promise((resolve) => { finishRestore = resolve; }));
+      loadTerrainMock.mockImplementation((_project, signal: AbortSignal) => new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(new DOMException("Canceled", "AbortError")), { once: true })));
+      window.history.replaceState(null, "", path);
+      onTestFinished(() => window.history.replaceState(null, "", "/"));
+      const target = document.createElement("div");
+      component = mount(App, { target, props: { initialPreview: structuredClone(initialPreview) } });
+      await tick();
+      target.querySelector<HTMLButtonElement>(".generate-button")!.click();
+      await vi.waitFor(() => expect(loadTerrainMock).toHaveBeenCalledOnce());
+      await beforeRestore?.(target);
+      finishRestore!(saved);
+      return target;
+    }
+    const projectName = (target: HTMLElement) => target.querySelector<HTMLInputElement>('input[aria-label="Project name"]')?.value;
+    const generateLabel = (target: HTMLElement) => target.querySelector(".generate-button")?.textContent;
+
+    it("moves the generation to the restored project, never committing the sample's", async () => {
+      const target = await generateEarly("/studio", { ...DEFAULT_PROJECT, name: "Restored ridge" });
+      await vi.waitFor(() => expect(loadTerrainMock).toHaveBeenCalledTimes(2));
+      expect(loadTerrainMock.mock.calls[0]![1].aborted).toBe(true);
+      expect(loadTerrainMock.mock.calls[1]![0]).toMatchObject({ name: "Restored ridge" });
+      expect(projectName(target)).toBe("Restored ridge");
+      expect(generateLabel(target)).toContain("Cancel generation");
+      expect(target.querySelector<HTMLButtonElement>('button[aria-label="Undo"]')?.disabled).toBe(true);
+    });
+
+    it.each([["a first visit", undefined], ["a saved project", { ...DEFAULT_PROJECT, name: "Saved mountain" }]])("generates a shared design opened over %s", async (_name, saved) => {
+      const target = await generateEarly(`/studio${await sharedHash()}`, saved);
+      await vi.waitFor(() => expect(loadTerrainMock).toHaveBeenCalledTimes(2));
+      expect(loadTerrainMock.mock.calls[1]![0]).toMatchObject({ name: "Shared ridge", widthMm: 420 });
+      expect(projectName(target)).toBe("Shared ridge");
+      expect(target.querySelector(".status-line")?.textContent).toContain("Fetching elevation");
+    });
+
+    it("generates a starter", async () => {
+      const target = await generateEarly("/studio?starter=engraving", undefined);
+      await vi.waitFor(() => expect(loadTerrainMock).toHaveBeenCalledTimes(2));
+      expect(loadTerrainMock.mock.calls[1]![0]).toMatchObject({ name: projectName(target), outputMode: "engraving", widthMm: 150 });
+    });
+
+    it.each([
+      ["example", "/studio?example=crater-lake", "Crater Lake"],
+      ["directory lake", "/studio?lake=Lake%20Tahoe&bounds=-120.2,38.9,-119.8,39.3", "Lake Tahoe"],
+    ])("generates a linked %s once", async (_name, path, name) => {
+      const target = await generateEarly(path, { ...DEFAULT_PROJECT, name: "Saved mountain" });
+      await vi.waitFor(() => expect(loadTerrainMock).toHaveBeenCalledTimes(2));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(loadTerrainMock).toHaveBeenCalledTimes(2);
+      expect(loadTerrainMock.mock.calls[1]![0]).toMatchObject({ name });
+      expect(generateLabel(target)).toContain("Cancel generation");
+    });
+
+    it("leaves a shared design ungenerated when the early generation was canceled", async () => {
+      const target = await generateEarly(`/studio${await sharedHash()}`, undefined, async (studio) => {
+        studio.querySelector<HTMLButtonElement>(".generate-button")!.click();
+        await vi.waitFor(() => expect(studio.querySelector(".status-line")?.textContent).toContain("Generation canceled"));
+      });
+      await vi.waitFor(() => expect(target.querySelector(".status-line")?.textContent).toContain("Shared design opened"));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(loadTerrainMock).toHaveBeenCalledOnce();
+    });
   });
 
   it("builds the preview once the startup project is known, not for the sample it replaces", async () => {
