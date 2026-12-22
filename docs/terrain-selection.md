@@ -12,7 +12,7 @@ The current policy is `terrain-priority-v1`:
 | --- | --- | --- |
 | 300 | Approved lidar DTM, including NRCan HRDEM mosaics | Valid pixels within provisioned regions |
 | 200 | Approved national DTM, including NRCan MRDEM-30 | Valid pixels within provisioned regions |
-| 150 | Fine coastal bathymetry grid, currently NOAA BlueTopo for US coasts (development only) | Surveyed water where the base terrain is at or below 2 m |
+| 150 | Fine coastal bathymetry grid, currently NOAA BlueTopo for US coasts (development only) | Surveyed water where the base terrain is at or below 2 m, or at any height inside mapped sea |
 | 100 | Ocean bathymetry grid (`kind: "bathymetry-grid"`) | Pixels the base terrain already has at or below sea level |
 | Fallback | Existing Mapzen composite | Existing worldwide terrain service |
 
@@ -43,6 +43,13 @@ is all above it: they deepen the sea but never move the coastline or lift land.
 The exception is a grid with a native resolution of 50 m or finer. It may also
 replace base terrain up to 2 m, because the composite interpolates shallow bays to
 just above sea level; `fitTerrainToCoastline` then restores the mapped shore.
+Inside the map's sea outline it may replace base terrain of any height, because
+the composite can stand tens of metres above a fjord. The outline arrives after
+the terrain is selected, so the loader keeps those depths on the source as
+`seaDepths`, and `applySeaDepths` in the core uses them at generation. When map data
+is missing, only the 2 m rule applies. Fine grids are read for tiles with ground
+at or below 50 m. Measurements are in the
+[sea outline report](reports/sea-outline-depths-2026-12-22.md).
 Only valid decoded pixels claim coverage. Higher-ranked valid pixels are never overwritten; missing tiles
 and transparent pixels fall through. A malformed or unavailable archive is
 rejected atomically, leaving the next source and base terrain available. The base

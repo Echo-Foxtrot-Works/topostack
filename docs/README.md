@@ -94,6 +94,7 @@ Dated snapshots kept for history. Do not update them; write a new one.
 - [Coastal bathymetry spike, 2026-11-25](reports/coastal-bathymetry-spike-2026-11-25.md) ([data](reports/data/coastal-bathymetry-spike-2026-11-25.json), [scripts](reports/data/coastal-bathymetry-spike-scripts/)) — NOAA BlueTopo against CUDEM as a US coastal depth source above GEBCO, measured at eleven crops; recommends BlueTopo and a depth interval independent of the land step.
 - [BlueTopo for all US coasts, 2026-12-22](reports/bluetopo-us-coasts-2026-12-22.md) — the nationwide archive's size and coverage, checks at 21 crops, and why the 2 m base limit stays.
 - [BlueTopo trial at Tampa Bay, 2026-12-22](reports/bluetopo-tampa-trial-2026-12-22.md) — BlueTopo built for Tampa Bay, compared with GEBCO, plus a sweep of 16 US coasts.
+- [Ocean depths inside the map's sea outline, 2026-12-22](reports/sea-outline-depths-2026-12-22.md) — a fine ocean grid replaces base terrain of any height where the map shows sea, measured at 21 US coasts.
 - [Golf course detail spike, 2026-12-05](reports/golf-spike-2026-12-05.md) ([extract](reports/data/golf-spike-extract-20261205.json), [tiles](reports/data/golf-spike-tiles-20261205.json)) — OSM `golf=*` built into a Colorado z10–z14 archive (7.8 MB; about 0.5 GB worldwide) and engraved in the studio: outlines, stippled bunkers, play lines and hole numbers, with the problems a real build must fix.
 
 Airspace data acceptance and physical assembly fixtures: [airspace-validation.md](airspace-validation.md).

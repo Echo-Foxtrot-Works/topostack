@@ -4,6 +4,7 @@ import { groundWidthMFor, horizontalScaleFor } from "./stack-plan.js";
 import { aviationFeatures, aviationRequested } from "./aviation.js";
 import { assertGeographicBounds, validateProject } from "./validate.js";
 import { projectFingerprint } from "./fingerprint.js";
+import { applySeaDepths } from "../water/sea-depths.js";
 import { smoothLakeShorelines } from "../water/lake-shoreline.js";
 import { cropBoundary as boundary } from "../primitives/crop.js";
 import { selectElevationLabels } from "../annotate/label-placement.js";
@@ -210,7 +211,7 @@ function* generationSteps(config: ProjectConfigV1, source: SourceBundleV1, optio
   const cached = session?.terrain?.input === input && session.terrain.key === key ? session.terrain : undefined;
   // Drop the previous map before allocating another large grid and contour stack.
   if (session && !cached) { session.terrain = undefined; session.airspace = undefined; }
-  source = cached?.source ?? smoothLakeShorelines(source, config);
+  source = cached?.source ?? applySeaDepths(smoothLakeShorelines(source, config), config);
   const grid = cached?.grid ?? measuredElevationGrid(source.elevation);
   const flatEngraving = config.outputMode === "engraving";
   const context: GenerationContext = {

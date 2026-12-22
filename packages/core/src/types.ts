@@ -919,12 +919,25 @@ export interface WaterSurfaceIR {
   bathymetryOrigin?: "chart";
 }
 
+export interface TerrainSelectionSource { id: string; name: string; fraction: number; nativeResolutionM?: number; verticalDatum: string }
+
 export interface TerrainSelection {
   policy: "terrain-priority-v1";
   /** Requested and delivered Mapzen tile zoom, after any native NoData fallback. */
   mapzenZoom?: { requested: number; used: number };
-  sources: Array<{ id: string; name: string; fraction: number; nativeResolutionM?: number; verticalDatum: string }>;
+  sources: TerrainSelectionSource[];
   attempts: Array<{ id: string; name: string; status: "selected" | "no-coverage" | "unavailable" }>;
+}
+
+/**
+ * Depths a fine ocean grid holds where the base terrain stands too high to
+ * trust them by height alone. `applySeaDepths` uses them where the map shows sea.
+ */
+export interface SeaDepthsV1 {
+  /** The grid's entry for `TerrainSelection.sources`, without a share of its own. */
+  source: Omit<TerrainSelectionSource, "fraction">;
+  /** One value per elevation sample: the elevation with the grid's depths in place, NaN where it has none to add. */
+  values: Float32Array;
 }
 
 /**
@@ -958,6 +971,8 @@ export interface AirspaceVolumeV1 {
 export interface SourceBundleV1 {
   schemaVersion: 1;
   elevation: ElevationGrid;
+  /** Ocean depths waiting for the map's sea outline, best source first. Absent when no fine grid holds any. */
+  seaDepths?: SeaDepthsV1[];
   /** Native DEM samples estimated from neighbors after detecting isolated downward spikes. */
   elevationRepairCount?: number;
   /** A registered preferred terrain archive failed; base terrain was retained. */
