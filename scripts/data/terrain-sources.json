@@ -266,7 +266,7 @@
     }
   },
   "registryVersion": 1,
-  "releaseManifest": "terrain-releases/f4a62acb8f3f2048f090d5a49fb76cb410b21b7d7a570b6c5b8de498f4a0c064.json",
+  "releaseManifest": "terrain-releases/e51162797f7165b085467573c558617f0a552b82094b460deaad672f32b1185a.json",
   "sources": [
     {
       "acquisitionYear": 2020,
@@ -349,7 +349,7 @@
       "verticalDatum": "MSL"
     },
     {
-      "availability": "development",
+      "availability": "all",
       "bounds": [
         -138.05,
         16.75,
