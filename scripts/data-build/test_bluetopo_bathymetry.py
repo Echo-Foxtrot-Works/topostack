@@ -1,6 +1,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import pickle
 import sqlite3
 import tempfile
 import unittest
@@ -75,14 +76,48 @@ class BlueTopoBathymetryTest(unittest.TestCase):
         self.assertEqual(int(np.isfinite(kept).sum()), 1)
 
     def test_leaves_out_interpolated_fill_and_restricted_sources(self):
-        contributor = np.repeat([[1.0, 2.0, 3.0, 1.0]], 4, axis=0)
-        files = bluetopo.fetch_tiles([self.tile('mixed', -3 * np.ones((4, 4)), contributor)], self.cache)
-        self.assertEqual(files[0][1], [1])
+        contributor = np.repeat(np.array([[1.0, 2.0, 3.0]]), 64, axis=1).reshape(1, 192) * np.ones((192, 1))
+        path = bluetopo.reduce_tile((self.tile('mixed', -3 * np.ones((192, 192)), contributor), self.cache, 12))[0]
+        with np.load(path) as part:
+            wet = np.isfinite(part['values'])
+        self.assertAlmostEqual(wet.sum() / wet.size, 1 / 3, delta=0.08)
+
+    def test_reduces_a_tile_once_and_deletes_the_download(self):
+        ones = np.ones((64, 64))
+        tile = self.tile('one', -2 * ones, ones)
+        first = bluetopo.reduce_tile((tile, self.cache, 10))
+        self.assertEqual(list(self.cache.glob('*.tiff')) + list(self.cache.glob('*.xml')), [])
+        with patch.object(bluetopo, 'download', side_effect=AssertionError('fetched again')):
+            self.assertEqual(bluetopo.reduce_tile((tile, self.cache, 10)), first)
+
+    def test_reports_a_tile_that_has_gone_as_text(self):
+        ones = np.ones((64, 64))
+        tile = self.tile('gone', -2 * ones, ones)
+        next(self.cache.glob('gone-*.tiff')).unlink()
+        missing = bluetopo.urllib.error.HTTPError(tile['url'], 404, 'Not Found', None, None)
+        with patch.object(bluetopo, 'download', side_effect=missing):
+            part, failure = pickle.loads(pickle.dumps(bluetopo.try_reduce_tile((tile, self.cache, 10))))
+        self.assertIsNone(part)
+        self.assertRegex(failure, 'gone: .*404')
+
+    def test_follows_a_tile_noaa_has_redelivered(self):
+        base = bluetopo.nbs.BUCKET
+        entry = lambda name, date: {'tile': name, 'url': f'{base}/BlueTopo/{name}/{name}_{date}.tiff', 'sha256': 'a',
+                                    'ratUrl': f'{base}/BlueTopo/{name}/{name}_{date}.tiff.aux.xml', 'ratSha256': 'b'}
+        keys = [f'BlueTopo/{name}_{date}.tiff{end}' for name, date in (('A/A', '2026'), ('B/B', '2027')) for end in ('', '.aux.xml')]
+        kept = bluetopo.current_files([entry('A', '2026'), entry('B', '2026'), entry('C', '2026')], keys)
+        self.assertEqual([(tile['tile'], tile['sha256']) for tile in kept], [('A', 'a'), ('B', None)])
+        self.assertTrue(kept[1]['ratUrl'].endswith('B_2027.tiff.aux.xml'))
+
+    def test_keeps_decimetres_only_in_shallow_water(self):
+        rounded = bluetopo.round_depths(np.array([-5.23, -99.96, -100.04, -1234.56, np.nan]), 10, -100)
+        np.testing.assert_allclose(rounded, [-5.2, -100, -100, -1235, np.nan])
 
     def test_selects_touching_tiles_finest_first(self):
         entry = lambda name, resolution, bounds: {**dict.fromkeys(bluetopo.PIN_TILE_FIELDS), 'tile': name, 'resolution': resolution, 'bounds': bounds}
         tiles = [entry('coarse', '16m', [0, 0, 2, 2]), entry('fine', '4m', [1, 1, 3, 3]), entry('away', '2m', [5, 5, 6, 6])]
         self.assertEqual([tile['tile'] for tile in bluetopo.select_tiles(tiles, [0, 0, 2, 2])], ['fine', 'coarse'])
+        self.assertEqual([tile['tile'] for tile in bluetopo.select_tiles(tiles, [0, 0, 9, 9], [[2.5, 2.5, 4, 4]])], ['away', 'coarse'])
 
     def test_shore_pixels_average_water_only_and_finer_tiles_win(self):
         size = 256
@@ -91,7 +126,7 @@ class BlueTopoBathymetryTest(unittest.TestCase):
         fine = np.where(columns[None, :] % 2 == 0, 20.0, -5.23) * np.ones((size, 1))
         ones = np.ones((size, size))
         tiles = [self.tile('fine', fine, ones), self.tile('coarse', -9 * ones, ones, resolution='16m')]
-        files = bluetopo.fetch_tiles(tiles, self.cache)
+        files = bluetopo.reduce_tiles(tiles, self.cache, 10, 1)
         x, y = bluetopo.blocks(self.source['bounds'], 8)[0]
         values = bluetopo.read_block(files, 8, x, y, 10)
         finite = values[np.isfinite(values)]
@@ -129,7 +164,7 @@ class BlueTopoBathymetryTest(unittest.TestCase):
             bluetopo.build(self.source, {**pin, 'samplesSha256': 'b' * 64}, tiles, self.cache, self.root / 'bad')
         next(self.cache.glob('one-*.tiff')).write_bytes(b'replaced')
         with self.assertRaisesRegex(ValueError, 'does not match its pin'):
-            bluetopo.fetch_tiles(tiles, self.cache)
+            bluetopo.reduce_tiles(tiles, self.cache, 10, 1)
 
 
 if __name__ == '__main__':
