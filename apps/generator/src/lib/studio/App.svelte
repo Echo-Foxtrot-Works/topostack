@@ -493,6 +493,10 @@
     // A link that names a design, even one that fails to open, is not a first visit to guide.
     // Read now: opening the link removes it from the address bar.
     const startup = { restoredProject: false, openedLink: /^#?p=/.test(window.location.hash) || ["starter", "example", "lake"].some((name) => new URLSearchParams(window.location.search).has(name)) };
+    // Generate works while startup is still opening a project, but swapping that
+    // project in discards the run. Remember it, and generate what was opened.
+    let generateOpened = false;
+    const carryEarlyGenerate = () => { if (generationState === "loading" || activeSource.sourceKind === "real") generateOpened = true; };
     void restoreStartupProject({
       loadProject,
       search: window.location.search,
@@ -516,6 +520,7 @@
         startup.restoredProject = true;
         // A Generate or edit started before the restore finished belongs to
         // the default project; it must neither overwrite nor be undone into it.
+        carryEarlyGenerate();
         invalidatePendingPreview();
         projectHistory.reset();
         replaceSourceProject(saved, createProjectPreviewSource(saved));
@@ -523,10 +528,11 @@
       openLinkedLake: (next, previous) => openProject(next, previous, { keepWarnings: true }),
       generate: () => { void generate(); },
       openSharedProject: (next, previous) => {
+        carryEarlyGenerate();
         openProject(next, previous);
         trackUsage("share_link_opened", next.outputMode);
       },
-      openExample: (next, previous) => openProject(next, previous),
+      openExample: (next, previous) => { carryEarlyGenerate(); openProject(next, previous); },
       setStatus: (message) => { status = message; },
     }).then(({ autosave }) => {
       if (!cancelled && !embeddedInPlatform && import.meta.env.VITE_SITE_ENV !== "atomm") {
@@ -535,6 +541,8 @@
       }
       // A failed primary read or backup leaves both persistence keys protected.
       if (!cancelled && autosave) booted = true;
+      // Examples and lakes are already generating here.
+      if (!cancelled && generateOpened && generationState !== "loading" && activeSource.sourceKind !== "real") void generate();
       if (!cancelled) loadRealTerrain();
       window.clearTimeout(startupWait);
       settleStartup();
