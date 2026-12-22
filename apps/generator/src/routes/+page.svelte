@@ -4,7 +4,8 @@
   import SiteHeader from "$lib/site/SiteHeader.svelte";
   import SiteFooter from "$lib/site/SiteFooter.svelte";
   import { basePath } from "$lib/site/paths";
-  import { ArrowRight, ArrowUpRight, Heart, Star } from "@lucide/svelte";
+  import TerrainShowcase from "$lib/site/TerrainShowcase.svelte";
+  import { ArrowDown, ArrowRight, ArrowUpRight, Heart, Star } from "@lucide/svelte";
   import { donationUrl } from "$lib/site/support";
   import { REPOSITORY_URL } from "$lib/site/site";
   import { MAP_DATA_ATTRIBUTION } from "$lib/domain/map-attribution";
@@ -26,59 +27,40 @@
   <main id="landing-content">
     <section class="hero" aria-labelledby="landing-title">
       <div class="hero-copy">
-        <p class="eyebrow">Free topographic map generator</p>
-        <h1 id="landing-title">Turn real terrain into <span>laser-cut topographic maps.</span></h1>
-        <p class="intro">Choose a mountain, lake or hometown. Preview the layers in 3D, then download SVG files to cut a relief map or engrave contour lines on a single sheet.</p>
+        <p class="eyebrow">Free topographic map maker</p>
+        <h1 id="landing-title">Turn real terrain into laser-cut <span>topographic maps.</span></h1>
+        <p class="intro">Choose a mountain, lake or hometown. Preview it in 3D, then cut a layered relief or engrave the contours on a single sheet.</p>
         <div class="hero-actions">
           <a class="primary-link" href={studioUrl}>Start creating <ArrowRight size={18} aria-hidden="true" /></a>
-          <a class="secondary-link" href="#first-project">Choose a first project</a>
-          <a class="secondary-link" href="#how-it-works">See how it works</a>
+          <a class="secondary-link" href="#first-project">Choose a first project <ArrowDown size={16} aria-hidden="true" /></a>
         </div>
-        <p class="cta-note">Free SVG exports · No account or install required</p>
+        <p class="cta-note">No account or install required · Free SVG exports</p>
       </div>
-      <figure class="terrain-art">
-        <a href={`${base}/examples/crater-lake`}>
-          <img src={`${base}/images/examples/crater-lake-800.webp`} width="740" height="430" fetchpriority="high" alt="Crater Lake in Oregon rendered as a layered wooden map, with blue contours stepping down to the lake floor." />
-          <span>Explore the Crater Lake project <ArrowUpRight size={16} aria-hidden="true" /></span>
-        </a>
-        <figcaption>3D studio preview · USGS lake survey · Depth exaggerated</figcaption>
-      </figure>
+      <TerrainShowcase />
     </section>
 
     <section id="first-project" class="section" aria-labelledby="first-project-title">
-      <div class="section-heading"><p class="eyebrow">A place to begin</p><h2 id="first-project-title">Choose your first project.</h2><p>Start with prepared Crater Lake settings, review your size and material, then generate and export. You can undo back to your previous design.</p></div>
+      <div class="starter-heading">
+        <div>
+          <h2 id="first-project-title">Choose your first project.</h2>
+          <p>Start with Crater Lake, then change the location, size or material in the studio.</p>
+        </div>
+        <a class="secondary-link" href="#how-it-works">See how it works <ArrowDown size={16} aria-hidden="true" /></a>
+      </div>
       <div class="starter-grid">
-        {#each STARTERS as starter (starter.id)}
+        {#each STARTERS as starter, i (starter.id)}
           <article class="starter-card">
+            <div class="starter-art">
+              <span aria-hidden="true">0{i + 1}</span>
+              <img src={`${base}/images/home/project-${starter.id}.webp`} loading="lazy" width="600" height="408" alt="" />
+            </div>
             <h3>{starter.title}</h3>
-            <p>{starter.description}</p>
             <p class="card-detail">{starter.size}</p>
+            <p>{starter.description}</p>
             <a class="primary-link" href={`${studioUrl}?starter=${starter.id}`}>Start {starter.title.toLowerCase()} <ArrowRight size={16} aria-hidden="true" /></a>
-            <a class="secondary-link" href={`${base}${starter.guide}`}>{starter.id === "lake" ? "Make a custom lake depth map" : starter.id === "engraving" ? "Read the engraving guide" : "Read the layered map guide"}</a>
+            <a class="secondary-link" href={`${base}${starter.guide}`}>{starter.id === "lake" ? "Make a custom lake depth map" : starter.id === "engraving" ? "Create a contour map for engraving" : "How to make a layered topographic map"}</a>
           </article>
         {/each}
-      </div>
-    </section>
-
-    <section class="workflows section" aria-labelledby="workflows-title">
-      <div class="section-heading"><p class="eyebrow">Two ways to make it</p><h2 id="workflows-title">Cut a layered map or engrave a single sheet</h2></div>
-      <div class="workflow-grid">
-        <article class="workflow-card">
-          <div class="workflow-art"><TerrainIllustration variant="relief" /></div>
-          <h3>Layered relief</h3>
-          <p>Build terrain one sheet at a time. Elevation becomes a stack of contours, sized for your material thickness and the relief you want to show.</p>
-          <p class="card-detail">Cut panels, engraving companions, and an illustrated, step-by-step assembly guide take your project from preview to finished piece.</p>
-          <span class="format">Cut · Score · Engrave</span>
-          <a class="secondary-link" href={`${base}/guides/laser-cut-topographic-map`}>How to make a layered topographic map</a>
-        </article>
-        <article class="workflow-card">
-          <div class="workflow-art"><TerrainIllustration variant="engraving" /></div>
-          <h3>Flat engraving</h3>
-          <p>Let the contours do the drawing. Create a topographic map on a single surface, with control over contour density and the details you include.</p>
-          <p class="card-detail">Export one SVG at your chosen physical size, with optional roads, trails, water, labels, a compass, and a scale bar.</p>
-          <span class="format">One surface · Engrave-only SVG</span>
-          <a class="secondary-link" href={`${base}/guides/topographic-map-engraving`}>Create a contour map for engraving</a>
-        </article>
       </div>
     </section>
 
@@ -191,14 +173,12 @@
 
 <style>
   .atomm-startup { min-height: 100dvh; display: grid; place-content: center; background: var(--loidolt-surface); color: var(--loidolt-text); }
-  .landing-page { min-height: 100dvh; background: var(--loidolt-background); color: var(--loidolt-text); }
+  .landing-page { overflow-x: clip; min-height: 100dvh; background: var(--loidolt-background); color: var(--loidolt-text); }
   .secondary-link, .primary-link, .support-link { display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; }
   .star-link :global(svg:first-child) { transition: fill 160ms ease, color 160ms ease; }
   .star-link:hover :global(svg:first-child), .star-link:focus-visible :global(svg:first-child) { color: var(--loidolt-text-accent); fill: currentColor; }
   #first-project, #how-it-works, #assembly-guide, #water-finishes, #airspace, #open-source { scroll-margin-top: 100px; }
-  .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; }
   .secondary-link { min-height: 48px; color: var(--loidolt-text); font-size: 13px; text-decoration: underline; text-underline-offset: 4px; }
-  .cta-note { margin: 16px 0 0; font-size: 12px; }
   .process-cta { margin-top: 28px; }
   .start-panel { display: flex; align-items: center; justify-content: space-between; gap: 36px; padding: 42px 36px; margin-bottom: 24px; border: 1px solid var(--loidolt-accent); background: var(--loidolt-surface); border-radius: var(--loidolt-border-radius); }
   .start-panel h2 { margin-bottom: 12px; }
@@ -206,45 +186,84 @@
   .start-panel .primary-link { flex-shrink: 0; }
   a:focus-visible, summary:focus-visible { outline: 2px solid var(--loidolt-accent); outline-offset: 5px; }
   a:hover { color: var(--loidolt-text-accent); }
-  main { width: min(1120px, calc(100% - 80px)); margin-inline: auto; }
-  .hero { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 40px; padding: 64px 0; }
-  .eyebrow, .format, .step-number { font: 11px var(--loidolt-font-utility); letter-spacing: 0.12em; text-transform: uppercase; color: var(--loidolt-text-accent); }
-  .eyebrow { margin: 0 0 22px; }
+  main { width: min(1240px, 89%); margin-inline: auto; }
+  .hero {
+    position: relative; isolation: isolate; display: grid; grid-template-columns: 43fr 57fr;
+    gap: 2%; align-items: center; padding: clamp(30px, 3vw, 52px) 0 clamp(46px, 4.6vw, 76px);
+  }
+  .hero::before, .hero::after {
+    content: ""; position: absolute; z-index: -1; pointer-events: none; inset: 0 -16% 0 23%;
+  }
+  .hero::before { background: radial-gradient(ellipse closest-side, rgb(200 141 69 / 12%), transparent); }
+  .hero::after {
+    background: url("/images/home/contours.svg") center / cover no-repeat;
+    mask-image: radial-gradient(ellipse 54% 61% at 56% 48%, #000 45%, transparent);
+    opacity: .18;
+  }
+  .hero-copy { padding-bottom: 12px; }
+  .eyebrow, .step-number { font: 11px var(--loidolt-font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--loidolt-text-accent); }
+  .eyebrow { margin: 0 0 20px; }
+  .hero .eyebrow { display: flex; align-items: center; gap: 12px; font-size: 12px; }
+  .hero .eyebrow::before { content: ""; width: 32px; height: 2px; background: var(--loidolt-accent); }
   h1, h2, h3, p { margin-top: 0; }
-  h1 { text-wrap: balance; font-size: clamp(36px, 4.5vw, 58px); line-height: 1.09; letter-spacing: -0.045em; margin-bottom: 25px; font-weight: 600; }
-  h1 span { color: var(--loidolt-text-muted); }
+  h1 { font-size: clamp(40px, 4.8vw, 66px); line-height: 1.05; letter-spacing: -.038em; margin-bottom: 24px; font-weight: 500; text-wrap: balance; }
+  h1 span { color: var(--loidolt-text-accent); }
+  .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; }
+  .hero-actions .primary-link { min-height: 55px; font-size: 16px; gap: 24px; border-radius: 4px; }
+  .hero-actions .secondary-link, .starter-heading .secondary-link { font-size: 15px; text-decoration: none; }
+  .hero-actions .secondary-link:hover, .starter-heading .secondary-link:hover { text-decoration: underline; }
+  .cta-note { margin: 16px 0 0; font: 13px/1.5 var(--loidolt-font-utility); }
   .studio-example { margin: 24px 0; }
   .example-links { display: flex; flex-wrap: wrap; gap: 0 28px; }
   .studio-example img { display: block; width: 100%; height: auto; border: 1px solid var(--loidolt-border); border-radius: var(--loidolt-border-radius); }
   p { font-size: 15px; line-height: 1.75; color: var(--loidolt-text-muted); }
-  .intro { max-width: 480px; font-size: 17px; margin-bottom: 30px; }
+  .intro { max-width: 455px; font: 17px/1.6 var(--loidolt-font-utility); text-wrap: pretty; margin-bottom: 30px; }
   .primary-link { background: var(--loidolt-accent); color: var(--loidolt-on-accent); min-height: 50px; padding: 15px 24px; border-radius: var(--loidolt-border-radius); font-size: 15px; font-weight: 600; }
   @media (hover: hover) {
     .primary-link:hover { background: var(--loidolt-accent-hover); color: var(--loidolt-on-accent); }
   }
-  .terrain-art { margin: 0; min-width: 0; }
-  .terrain-art a { display: block; background: #20231d; color: #f6f4ef; text-decoration: none; border-radius: var(--loidolt-border-radius); overflow: hidden; }
-  .terrain-art img { display: block; width: 100%; height: auto; }
-  .terrain-art span { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 20px; font-size: 14px; border-top: 1px solid #43473f; }
-  .terrain-art a:hover span { text-decoration: underline; text-underline-offset: 4px; }
-  .terrain-art figcaption { line-height: 1.5; margin-top: 12px; }
   p a:not(.secondary-link) { color: var(--loidolt-text-accent); text-underline-offset: 3px; }
   figcaption { text-align: center; font: 11px var(--loidolt-font-utility); color: var(--loidolt-text-muted); margin-top: 20px; }
   .section { padding: 56px 0; border-top: 1px solid var(--loidolt-border); }
   .section-heading .eyebrow { margin-bottom: 14px; }
-  h2 { font-size: clamp(25px, 3vw, 32px); line-height: 1.2; letter-spacing: -0.025em; font-weight: 550; margin-bottom: 26px; }
+  h2 { font-size: clamp(28px, 3vw, 40px); line-height: 1.2; letter-spacing: -.035em; font-weight: 550; margin-bottom: 26px; }
   h3 { font-size: 19px; font-weight: 550; line-height: 1.3; margin-bottom: 12px; }
-  .workflow-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .starter-heading { display: flex; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 30px; }
+  .starter-heading h2 { margin-bottom: 10px; }
+  .starter-heading p { margin: 0; }
+  .starter-heading a { flex-shrink: 0; }
   .starter-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-  .starter-card { display: flex; flex-direction: column; padding: 24px; border: 1px solid var(--loidolt-border); border-radius: var(--loidolt-border-radius); background: var(--loidolt-surface); }
-  .starter-card .primary-link { margin-top: auto; font-size: 13px; padding-inline: 12px; }
-  @media (max-width: 900px) { .starter-grid { grid-template-columns: 1fr; } }
-  .workflow-card { padding: 30px; border: 1px solid var(--loidolt-border); border-radius: var(--loidolt-border-radius); background: var(--loidolt-surface); }
-  .workflow-art { max-width: 400px; margin: 0 auto 30px; }
+  .starter-card {
+    --pad: clamp(14px, 1.9vw, 28px);
+    display: flex; flex-direction: column; padding: 0 var(--pad) 10px; border: 1px solid var(--loidolt-border);
+    background: var(--loidolt-surface); border-radius: 6px;
+  }
+  .starter-art {
+    position: relative; isolation: isolate; display: grid; place-items: center; margin: 0 calc(-1 * var(--pad)) 22px;
+    padding-block: 14px; border-bottom: 1px solid var(--loidolt-border);
+    background: radial-gradient(ellipse at 50% 100%, rgb(192 140 88 / 10%), transparent 78%);
+  }
+  .starter-art::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; opacity: .22;
+    background: radial-gradient(var(--loidolt-text-muted) .75px, transparent 1px) center / 14px 14px;
+  }
+  .starter-art span { position: absolute; top: 16px; left: 16px; color: var(--loidolt-text-muted); font: 12px var(--loidolt-font-mono); }
+  .starter-art img { width: 78%; height: auto; filter: drop-shadow(0 10px 6px rgb(24 12 4 / 20%)); }
+  .starter-card h3 { font-size: clamp(20px, 1.8vw, 25px); letter-spacing: -.025em; margin-bottom: 6px; }
+  .starter-card .card-detail { font: 12px/1.5 var(--loidolt-font-mono); color: var(--loidolt-text-accent); margin-bottom: 14px; }
+  .starter-card p { line-height: 1.55; margin-bottom: 24px; }
+  .starter-card .primary-link {
+    margin-top: auto; justify-content: space-between; background: transparent; color: var(--loidolt-text);
+    border: 1px solid var(--loidolt-border-control); padding: 10px 16px; font-size: 14px;
+  }
+  .starter-card .primary-link:hover, .starter-card .primary-link:focus-visible { background: var(--loidolt-accent); border-color: transparent; color: var(--loidolt-on-accent); }
+  .starter-card .secondary-link { text-align: center; font-size: 12px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .starter-art img, .primary-link :global(svg) { transition: transform .26s ease-out; }
+    .primary-link:hover :global(svg) { transform: translateX(4px); }
+    .starter-card:is(:hover, :focus-within) img { transform: translateY(-4px) scale(1.04); }
+  }
   .section-art { max-width: 400px; margin: 32px auto 0; }
-  .workflow-card h3 { font-size: 23px; }
-  .card-detail { margin-bottom: 26px; }
-  .format { display: block; padding-top: 20px; border-top: 1px solid var(--loidolt-border); font-size: 10px; }
   .process, .guide-feature, .details-section, .open-source { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 80px; }
   .source-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 24px; }
   .source-actions .support-link { flex-shrink: 1; }
@@ -265,21 +284,40 @@
   .support h2 { margin-bottom: 14px; }
   .support p:last-child { max-width: 650px; margin: 0; }
   .support-link { flex-shrink: 0; border: 1px solid var(--loidolt-border); padding: 14px 18px; color: var(--loidolt-text); font-size: 13px; border-radius: var(--loidolt-border-radius); }
-  @media (max-width: 760px) {
-    main { width: calc(100% - 40px); }
-    .hero { grid-template-columns: 1fr; gap: 24px; padding: 32px 0 40px; }
-    .hero-copy { max-width: 560px; }
-    .hero-actions { justify-content: space-between; gap: 4px 12px; }
-    .hero-actions .secondary-link { font-size: 12px; }
-    .intro { line-height: 1.55; margin-bottom: 20px; }
-    .cta-note { margin-top: 0; }
-    .terrain-art { width: min(560px, 100%); }
-    .workflow-grid, .process, .guide-feature, .details-section, .open-source { grid-template-columns: 1fr; gap: 24px; }
+  @media (min-width: 801px) and (max-width: 1010px) {
+    main { width: 92%; }
+    .hero-actions { gap: 10px; }
+    .hero-actions .primary-link { font-size: 14px; padding: 12px 15px; gap: 12px; min-height: 48px; }
+    .hero-actions .secondary-link { font-size: 13px; }
+    .intro { font-size: 16px; }
+    .starter-grid { gap: 12px; }
+    .starter-card .primary-link { font-size: 12px; padding-inline: 10px; }
+  }
+  @media (max-width: 800px) {
+    main { width: min(580px, calc(100% - 40px)); }
+    .hero { grid-template-columns: 1fr; gap: 14px; padding: 28px 0 38px; }
+    .hero::before, .hero::after { inset: 52% -40% 4%; }
+    .hero-copy { text-align: center; padding-bottom: 0; }
+    .hero .eyebrow { justify-content: center; margin-bottom: 16px; font-size: 11px; }
+    .hero .eyebrow::before { display: none; }
+    h1 { font-size: clamp(33px, 10vw, 57px); margin-bottom: 18px; }
+    .hero-actions { justify-content: center; gap: 4px 18px; }
+    .hero-actions .primary-link { min-height: 48px; padding: 12px 18px; font-size: 15px; gap: 10px; }
+    .hero-actions .secondary-link { font-size: 14px; gap: 5px; }
+    .intro { font-size: 16px; line-height: 1.5; margin: 0 auto 20px; }
+    .cta-note { margin-top: 10px; font-size: 12px; }
+    .starter-heading { display: block; margin-bottom: 12px; }
+    .starter-card { --pad: 22px; }
+    .starter-art img { max-width: 285px; }
+    .starter-grid, .process, .guide-feature, .details-section, .open-source { grid-template-columns: 1fr; gap: 24px; }
     .section { padding: 36px 0; }
-    .workflow-card { padding: 24px; }
     .section-art { max-width: 340px; margin-top: 24px; }
     .support { flex-direction: column; align-items: flex-start; gap: 24px; padding: 24px; margin-bottom: 36px; }
     .start-panel { flex-direction: column; align-items: flex-start; padding: 28px 24px; gap: 24px; }
-    .hero-actions .primary-link, .start-panel .primary-link { width: 100%; }
+    .start-panel .primary-link { width: 100%; }
+  }
+  @media (max-width: 367px) {
+    .hero-actions .primary-link { width: 100%; }
+    .cta-note { margin-top: 0; }
   }
 </style>

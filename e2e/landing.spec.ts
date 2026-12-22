@@ -19,6 +19,33 @@ test("homepage explains the product without JavaScript", async ({ browser, baseU
   await context.close();
 });
 
+test("the Crater Lake views load on demand and work without JavaScript", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 375, height: 812 } });
+  const page = await context.newPage();
+  const angles: string[] = [];
+  page.on("response", (response) => {
+    const path = new URL(response.url()).pathname;
+    if (/\/(layers|above)-view\.webp$/.test(path) && response.ok()) angles.push(path);
+  });
+  await page.goto("/");
+  const model = page.getByRole("img", { name: /Crater Lake in 26 layers/ });
+  const views = page.getByRole("group", { name: "Crater Lake model view" });
+  await expect(model).toBeVisible();
+  await expect(views.getByRole("radio", { name: "3D" })).toBeChecked();
+  expect(angles).toEqual([]);
+  for (const [name, image] of [["Layers", "layers"], ["Top", "above"]]) {
+    const option = views.getByRole("radio", { name, exact: true });
+    await option.click();
+    await expect(option).toBeChecked();
+    await expect.poll(() => angles).toContain(`/images/home/${image}-view.webp`);
+    await expect(model).toHaveCSS("opacity", "0");
+  }
+  await views.getByRole("radio", { name: "3D" }).click();
+  await expect(model).toHaveCSS("opacity", "1");
+  await expect(page.locator("#first-project img")).toHaveCount(3);
+  await context.close();
+});
+
 test("homepage stays lightweight and opens the studio under the built CSP", async ({ page, baseURL }) => {
   const headers = readFileSync("apps/generator/dist/_headers", "utf8");
   const policy = pageSecurityPolicy(headers, "/")?.replace("; upgrade-insecure-requests", "");

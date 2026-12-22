@@ -227,6 +227,15 @@ links to its page, with a small **studio** link beside it. The featured lakes on
 
 ### First-project paths and related content
 
+The Crater Lake images in `static/images/home` are offline Blender renders of
+TopoStack's cut geometry. The 26-layer model uses the default Crater Lake center
+at zoom 11, a 406.4 × 270.933 mm rectangle, 3.175 mm sheets, 2.75× vertical
+exaggeration and 1.45× depth exaggeration. Roads, trails and labels are off.
+It combines Mapzen terrain with the USGS survey and modeled gaps. The layers
+view separates groups of sheets. The three smaller previews use the individual
+starter settings. Keep the images and layer count in sync when regenerating
+them. Refresh the sharing card with `node scripts/dev/capture-social-cards.mjs home`.
+
 The homepage's three starters use `/studio?starter=relief`, `engraving` or `lake`. Descriptions live in `site/starters.ts`; settings are built lazily by `studio/starter-project.ts` from a fresh default project, never from saved machine settings. Startup restores a saved design first and opens the starter as an undoable change. Shared designs take precedence. The starter query is consumed so reloads retain edits; the first-visit checklist waits for an explicit Generate after size/material review. Fabrication exports still require current real terrain.
 
 `Article.svelte` renders curated next actions from `site/related-content.ts` on relevant guides, examples and generated lake pages. They are ordinary anchors, including on pages without JavaScript. Keep destinations published and descriptions specific; `related-content.test.ts` checks them. The LightBurn workflow is registered in metadata, guide navigation, usage landings and the sharing-card capture recipe.

@@ -1,32 +1,11 @@
 <script lang="ts">
-  let { variant }: { variant: "relief" | "engraving" | "location" | "data" | "guide" } = $props();
+  let { variant }: { variant: "location" | "data" | "guide" } = $props();
 
   const contour = "M-152 36 C-190 4-146-25-131-53 C-113-89-63-71-38-104 C-10-140 38-114 59-86 C80-58 128-71 148-32 C172 12 133 34 105 58 C76 84 40 65 9 86 C-29 111-58 82-91 75 C-120 69-130 55-152 36Z";
 </script>
 
 <svg viewBox="0 0 460 280" fill="none" aria-hidden="true">
-  {#if variant === "relief"}
-    <path class="guide" stroke-dasharray="3 6" d="M230 22V242M66 83V214M389 83V214" />
-    <g transform="translate(230 206)">
-      {#each [0, 1, 2, 3, 4] as layer}
-        <path class="sheet" d={contour} transform={`translate(0 ${-layer * 36}) scale(${1 - layer * 0.12} ${(1 - layer * 0.12) * 0.36})`} />
-      {/each}
-    </g>
-    <path class="guide" d="M406 57H417V209H406M413 57H421M413 209H421M74 238H387M74 232V244M387 232V244" />
-    <circle cx="230" cy="29" r="3" fill="currentColor" />
-    <text x="230" y="270" text-anchor="middle">CONTOURS / LAYER BY LAYER</text>
-  {:else if variant === "engraving"}
-    <rect class="sheet" x="68" y="25" width="324" height="216" />
-    <rect class="guide" x="78" y="35" width="304" height="196" />
-    <g transform="translate(226 136)">
-      {#each [0, 1, 2, 3, 4, 5, 6, 7] as line}
-        <path class="contour" d={contour} transform={`scale(${0.82 - line * 0.088} ${(0.82 - line * 0.088) * 0.82})`} />
-      {/each}
-    </g>
-    <path class="guide" d="M90 211H139M90 207V215M114 207V215M139 207V215M355 51V79M347 62L355 51L363 62" />
-    <circle cx="226" cy="131" r="2.5" fill="currentColor" />
-    <text x="230" y="270" text-anchor="middle">ONE SURFACE / EVERY CONTOUR</text>
-  {:else if variant === "location"}
+  {#if variant === "location"}
     <path class="guide" d="M59 54H400M59 110H400M59 166H400M59 222H400M90 30V243M160 30V243M230 30V243M300 30V243M370 30V243" />
     <g transform="translate(229 146)">
       {#each [0, 1, 2, 3, 4, 5, 6] as line}

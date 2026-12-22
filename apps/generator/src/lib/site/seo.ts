@@ -52,7 +52,7 @@ export const PUBLIC_PAGES: Record<string, PageMeta> = {
     title: "Free Laser-Cut Topographic Map Maker | TopoStack",
     description: "Turn real terrain into laser-cut maps. Preview layers in 3D or draw contours for engraving, then download SVG files for free. No account required.",
     label: "Home",
-    image: socialCard("home", "A 3D preview of a layered Crater Lake map beside the free TopoStack laser map maker description."),
+    image: socialCard("home", "Crater Lake rendered in birch and blue layers beside the TopoStack laser map maker description."),
     published: "2026-08-19",
     updated: "2026-12-22",
   },
@@ -379,7 +379,7 @@ export function pageSeo(path: string): PageSeo | undefined {
     canonical,
     registered: Boolean(registered),
     image: socialImage(path),
-    ...(path === "/" ? { primaryImage: "/images/examples/crater-lake-800.webp" } : {}),
+    ...(path === "/" ? { primaryImage: "/images/home/relief-view.webp" } : {}),
     // Only pages with recorded dates claim article metadata, so a new page cannot
     // advertise a publication date before one is written down for it.
     ...(registered && isArticlePage(path) ? { article: { headline: headline(registered.title), published: registered.published, updated: registered.updated } } : {}),
