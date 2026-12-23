@@ -622,7 +622,7 @@ export interface CoastlineFit {
  * from the map with no survey, chart or published depth. Anything with depth
  * data is a lake whatever it touches.
  */
-function couldBeTidal(area: WaterAreaV1): boolean {
+export function couldBeTidal(area: WaterAreaV1): boolean {
   return area.kind === "lake" && area.outlineSource === "osm" && !area.bathymetry && !(area.maxDepthM && area.maxDepthM > 0) && area.hylakId === undefined;
 }
 

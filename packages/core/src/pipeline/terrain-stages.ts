@@ -5,6 +5,7 @@ import { contours } from "d3-contour";
 import type { MultiPolygon, Pair, Ring } from "polygon-clipping";
 import { close, mercatorWorldY, signedArea, simplify, toPoint } from "../primitives/geometry2d.js";
 import { MIN_LAYER_COUNT, SEA_LEVEL_M, type ElevationGrid, type LayerIR, type WaterAreaV1 } from "../types.js";
+import { traceableCoastline } from "../water/coastline-trace.js";
 import { type CarvedWater, carveWaterDepth, clampCarveToLadder, fitLakesToLadder, fitSeaToLadder, fitTerrainToCoastline, seaFitDepthM } from "../water/water.js";
 import type { ElevationLadder, GenerationContext } from "./generation-context.js";
 
@@ -182,7 +183,7 @@ const SEA_DEPTH_NOTICE_M = 2;
 /** Relative area by which a sheet may fall short of the crop and still count as uncut. */
 const SOLID_SHEET_TOLERANCE = 1e-6;
 
-export function contourLayers({ config, flatEngraving, clip, warnings }: GenerationContext, ladder: ElevationLadder): LayerIR[] {
+export function contourLayers({ config, source, flatEngraving, clip, warnings }: GenerationContext, ladder: ElevationLadder): LayerIR[] {
   const { modelGrid, thresholds } = ladder;
   // Grid-edge interpolation keeps threshold locations accurate; the user-facing
   // smoothing option is applied separately to the resulting geometry below.
@@ -190,7 +191,10 @@ export function contourLayers({ config, flatEngraving, clip, warnings }: Generat
   const maximumCornerTrimMm = Math.max(config.widthMm / (modelGrid.width - 1), config.heightMm / (modelGrid.height - 1));
   // d3-contour only indexes the samples, so the typed grid goes in as it is
   // rather than as a copied 590k-element array (its types ask for number[]).
-  const generated = contourGenerator(modelGrid.values as unknown as number[]);
+  // Sheets are traced from heights that put sea level on the mapped coast; the
+  // model grid itself keeps the terrain that labels and markings read.
+  const traced = flatEngraving ? modelGrid : traceableCoastline(modelGrid, config, source.waterAreas ?? [], ladder.stack.metersPerLayer, ladder.water.tidalMask);
+  const generated = contourGenerator(traced.values as unknown as number[]);
 
   const layers: LayerIR[] = [{
     id: "layer-01",

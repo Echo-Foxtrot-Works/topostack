@@ -18,7 +18,24 @@ A layered model's coast is its sea-level cut. Before slicing, `fitTerrainToCoast
 - Mapped sea the DEM has above sea level drops to −0.5 m.
 - Land at or below sea level rises to +0.5 m where it reaches the sea through other such cells. This catches reclaimed land a dated DEM still shows as sea, while a polder behind a dike the DEM resolves keeps its depth.
 
-The sea-level contour then runs between the two margins, on the vector shore. At Hiroshima Bay this moved the coast for 19% of the mapped sea and 1.8% of the land. Flat engravings draw the shore from the outline already and keep the DEM unchanged.
+The sea-level contour then runs between the two margins, close to the vector shore. At Hiroshima Bay this moved the coast for 19% of the mapped sea and 1.8% of the land. Flat engravings draw the shore from the outline already and keep the DEM unchanged.
+
+### Tracing the shore between cells
+
+Those margins only settle which side of the shore each cell is on. Contours are interpolated between cells, so on their own they put the cut halfway between two cells, which steps along a sloping shore. Where real heights remain, a deep sea cell outweighs a low land cell and pulls the cut inland: a causeway mapped 0.83 mm wide was cut at 0.44 mm.
+
+`traceableCoastline` (`packages/core/src/water/coastline-trace.ts`) runs last, after every depth fit. It gives the cells touching a shore heights in proportion to their distance from the outline, so the sea-level contour falls on the outline itself. Only the contour tracing reads these heights; labels, markings and statistics keep the terrain. Cells never change sides, and ground below sea level behind a dike keeps its depth.
+
+Measured on the Courtney Campbell Causeway in Old Tampa Bay, 300 mm model:
+
+| Crop width | On the map | Cut before | Cut now | Missing before | Missing now |
+| --- | --- | --- | --- | --- | --- |
+| 20 km | 1.06 mm | 0.57 mm | 1.06 mm | 1% | 0% |
+| 25 km | 0.83 mm | 0.44 mm | 0.81 mm | 3% | 0% |
+| 30 km | 0.69 mm | 0.41 mm | 0.69 mm | 11% | 0% |
+| 40 km | 0.52 mm | 0 mm | 0.37 mm | 68% | 41% |
+
+A strip narrower than a terrain cell can still fall between samples, as at 40 km.
 
 ### Tidal water mapped as plain water
 
