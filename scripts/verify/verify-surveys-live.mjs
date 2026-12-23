@@ -49,6 +49,8 @@ if (localArchives) {
 }
 await run(async () => {
   await page.goto(`${baseURL}/studio`, { waitUntil: "domcontentloaded" });
+  // A fresh browser is a first visit, so the start guide covers the settings.
+  await page.locator(".start-guide").getByRole("button", { name: "Skip guide" }).click();
   await page.getByRole("heading", { name: "Build the landscape." }).waitFor();
   const cases = [
     { name: "Crater Lake", dataset: "usgs-crater-lake-v1", bounds: { west: -122.18, east: -122.04, south: 42.89, north: 42.99 } },

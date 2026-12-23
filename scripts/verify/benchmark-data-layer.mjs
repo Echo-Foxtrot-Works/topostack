@@ -45,6 +45,8 @@ try {
     const errors = []; page.on("pageerror", (error) => errors.push(error.message));
     try {
       await page.goto(new URL("/studio", origin).href, { waitUntil: "domcontentloaded" });
+      // A fresh browser is a first visit, so the start guide covers the settings.
+      await page.locator(".start-guide").getByRole("button", { name: "Skip guide" }).click();
       await page.locator('input[type="file"]').setInputFiles({ name: "benchmark.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(scenario.project)) });
       for (const pass of ["cold-browser", "warm-browser"]) {
         if (pass === "cold-browser") await cdp.send("Network.clearBrowserCache");
