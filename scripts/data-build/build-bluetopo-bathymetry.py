@@ -22,32 +22,22 @@ NOAA has redelivered a tile.
       --cache .topostack/bluetopo/cache --out-dir .topostack/bluetopo/build-1 [--pin] [--register]
 """
 import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
-import hashlib
 import json
-import math
 from pathlib import Path
-import platform
 import re
-import time
 import urllib.request
 
 import numpy as np
 import rasterio
-from rasterio.transform import from_origin
-from rasterio.warp import reproject, Resampling, transform_bounds
 
 import nbs_inventory as nbs
-import tile_writer
-from ocean_tiles import TILE, VALUE_RANGE, WORLD, blocks, pyramid, round_depths
+from coastal_tiles import build_archive, fetch_file, load_part, reduce_all, reduce_cells, save_part, tiles_digest
+from ocean_tiles import VALUE_RANGE
 from pinned import download, file_sha256
-from terrain_release import atomic_write, canonical, register, validate_candidate, validate_receipt
+from terrain_release import atomic_write, canonical, register
 
 ROOT = Path(__file__).parent.parent
 SOURCES = ROOT / 'data/bluetopo-sources.json'
-PER_METRE = 10
-# Decimetres matter in a bay; in deep water they are survey noise that would multiply the archive's size.
-WHOLE_METRES_BELOW = -100
 # NOAA's interpolated fill ("generalization") runs a rim of false water along the shore, so only measured cells count.
 USABLE_KINDS = ('survey', 'chart')
 # Bump when the reduction below changes, so parts made by older code are not reused.
@@ -61,11 +51,6 @@ def metres(resolution):
 
 def overlaps(a, b):
     return a[0] < b[2] and a[2] > b[0] and a[1] < b[3] and a[3] > b[1]
-
-
-def tiles_digest(tiles):
-    """One hash standing for every tile file a build reads."""
-    return hashlib.sha256(canonical(tiles)).hexdigest()
 
 
 def select_tiles(tiles, bounds, exclude=()):
@@ -119,15 +104,6 @@ def tile_list(cache, pin):
     return cache / f"tiles-{pin['samplesSha256'][:12]}.json"
 
 
-def fetch_file(url, sha256, path):
-    if not path.exists():
-        download(url, path, retries=3)
-    if file_sha256(path) != sha256:
-        path.unlink()
-        raise ValueError(f'{path.name} does not match its pin; NOAA may have replaced it')
-    return path
-
-
 def water_cells(elevation, contributor, usable, nodata=None):
     """Elevations below datum from usable sources; everything else is NaN."""
     keep = np.isfinite(elevation) & (elevation < 0) & (elevation >= VALUE_RANGE[0]) & np.isin(contributor, usable)
@@ -136,23 +112,11 @@ def water_cells(elevation, contributor, usable, nodata=None):
     return np.where(keep, elevation, np.nan).astype(np.float32)
 
 
-def pixel_size(zoom):
-    return 2 * WORLD / (TILE * 2 ** zoom)
-
-
 def reduce_raster(path, usable, zoom):
     """Mean water depth per world pixel at `zoom`, with the row and column of its first pixel."""
-    pixel = pixel_size(zoom)
     with rasterio.open(path) as src:
-        left, bottom, right, top = transform_bounds(src.crs, 'EPSG:3857', *src.bounds)
-        c0, c1 = math.floor((left + WORLD) / pixel) - 1, math.ceil((right + WORLD) / pixel) + 1
-        r0, r1 = math.floor((WORLD - top) / pixel) - 1, math.ceil((WORLD - bottom) / pixel) + 1
         values = water_cells(src.read(1), src.read(3), usable, src.nodata)
-        part = np.full((r1 - r0, c1 - c0), np.nan, dtype=np.float32)
-        reproject(values, part, src_transform=src.transform, src_crs=src.crs, src_nodata=np.nan,
-                  dst_transform=from_origin(c0 * pixel - WORLD, WORLD - r0 * pixel, pixel, pixel), dst_crs='EPSG:3857',
-                  dst_nodata=np.nan, resampling=Resampling.average, num_threads=1)
-    return part, r0, c0
+        return reduce_cells(values, src.transform, src.crs, src.bounds, zoom)
 
 
 def reduce_tile(task):
@@ -169,15 +133,11 @@ def reduce_tile(task):
             fetch_file(tile['ratUrl'], tile['ratSha256'], table)
             usable = [row['value'] for row in nbs.parse_rat(table.read_text()) if row['kind'] in USABLE_KINDS]
             values, row, column = reduce_raster(raw, usable, zoom)
-            partial = output.with_suffix('.part')
-            with partial.open('wb') as out:
-                np.savez_compressed(out, values=values, origin=np.array([row, column]))
-            partial.replace(output)
+            save_part(output, values, row, column)
         finally:
             raw.unlink(missing_ok=True)
             table.unlink(missing_ok=True)
-    with np.load(output) as part:
-        return str(output), *(int(value) for value in part['origin']), *part['values'].shape
+    return load_part(output)
 
 
 def try_reduce_tile(task):
@@ -189,102 +149,13 @@ def try_reduce_tile(task):
 
 
 def reduce_tiles(tiles, cache, zoom, workers):
-    """Reduced parts in the pinned order. Failed tiles are reported together, after the rest are saved."""
-    tasks = [(tile, cache, zoom) for tile in tiles]
-    if workers <= 1:
-        return [reduce_tile(task) for task in tasks]
-    parts, failures, started = [None] * len(tasks), [], time.monotonic()
-    with ProcessPoolExecutor(workers) as pool:
-        # By name, not in pinned order, which would load all the largest grids at once.
-        order = sorted(range(len(tasks)), key=lambda index: tiles[index]['tile'])
-        futures = {pool.submit(try_reduce_tile, tasks[index]): index for index in order}
-        for done, future in enumerate(as_completed(futures), 1):
-            parts[futures[future]], failure = future.result()
-            if failure:
-                failures.append(failure)
-            if done % 250 == 0:
-                print(f'{done}/{len(tasks)} tiles reduced, {len(failures)} failed, {time.monotonic() - started:.0f} s', flush=True)
-    if failures:
-        raise ValueError(f'{len(failures)} tiles failed; run again to retry them, or --pin again if NOAA replaced them:\n' + '\n'.join(failures[:20]))
-    return parts
-
-
-def touching(parts, z, x, y, max_zoom):
-    size = TILE * 2 ** (max_zoom - z)
-    return [part for part in parts if part[1] < (y + 1) * size and part[1] + part[3] > y * size
-            and part[2] < (x + 1) * size and part[2] + part[4] > x * size]
-
-
-def read_block(parts, z, x, y, max_zoom):
-    """Mean water depth per pixel for one block at max_zoom resolution, before rounding."""
-    size = TILE * 2 ** (max_zoom - z)
-    out = np.full((size, size), np.nan, dtype=np.float32)
-    for path, row, column, height, width in parts:
-        row, column = row - y * size, column - x * size
-        r0, r1, c0, c1 = max(0, row), min(size, row + height), max(0, column), min(size, column + width)
-        with np.load(path) as stored:
-            part = stored['values'][r0 - row:r1 - row, c0 - column:c1 - column]
-        view = out[r0:r1, c0:c1]
-        fill = np.isnan(view) & np.isfinite(part)
-        view[fill] = part[fill]
-    return out
-
-
-def build_block(task):
-    parts, z, x, y, max_zoom = task
-    # Rounding can lift a film of water to exactly 0, which is no longer below datum.
-    values = round_depths(read_block(parts, z, x, y, max_zoom), PER_METRE, WHOLE_METRES_BELOW).astype(np.float32)
-    values[values >= 0] = np.nan
-    valid = int(np.isfinite(values).sum())
-    tiles = pyramid(values, z, x, y, z, PER_METRE, WHOLE_METRES_BELOW)[0] if valid else []
-    return tiles, valid
+    return reduce_all(reduce_tile, try_reduce_tile, tiles, cache, zoom, workers)
 
 
 def build(source, pin, tiles, cache, out_dir, *, workers=6):
-    validate_candidate(source, pin)
-    if tiles_digest(tiles) != pin['samplesSha256']:
-        raise ValueError('The tile list does not match its pin')
-    started = time.monotonic()
-    parts = reduce_tiles(tiles, cache, source['maxZoom'], workers)
-    reduced = time.monotonic()
-    out_dir.mkdir(parents=True, exist_ok=True)
-    output = out_dir / f"{source['id']}.pmtiles"
-    writer = tile_writer.TileWriter(output, source)
-    writer.db.executemany('INSERT INTO metadata VALUES (?,?)', [
-        ('topostack_vertical_datum', source['verticalDatum']),
-        ('topostack_source_item', pin['item']),
-        ('topostack_source_etag', pin['etag']),
-    ])
-    zoom = source['minZoom']
-    blocks_covered = [(touching(parts, zoom, x, y, source['maxZoom']), zoom, x, y, source['maxZoom']) for x, y in blocks(source['bounds'], zoom)]
-    tasks = [task for task in blocks_covered if task[0]]
-    valid_samples, total_samples = 0, len(blocks_covered) * (TILE * 2 ** (source['maxZoom'] - zoom)) ** 2
-    pool = ProcessPoolExecutor(min(workers, len(tasks))) if workers > 1 else None
-    try:
-        for encoded, valid in (pool.map if pool else map)(build_block, tasks):
-            writer.db.executemany('INSERT INTO tiles VALUES(?,?,?,?)', [(z, x, 2**z - 1 - y, data) for z, x, y, data in encoded])
-            valid_samples += valid
-    finally:
-        if pool:
-            pool.shutdown()
-    writer.db.commit()
-    writer.grids.append({'name': pin['item'], 'bounds': source['bounds'],
-                         'tilesWritten': writer.db.execute('SELECT count(*) FROM tiles').fetchone()[0]})
-
-    def complete_receipt(receipt):
-        receipt.update(schemaVersion=1, encoding=source['encoding'], verticalDatum=source['verticalDatum'], verticalUnits='metre',
-                       coverage={'validSamples': valid_samples, 'totalSamples': total_samples, 'zoom': source['maxZoom']},
-                       normalization={'horizontalCrs': 'EPSG:3857',
-                                      'resampling': f"mean of water cells at z{source['maxZoom']}; 2x2 mean of valid samples below it",
-                                      'mask': 'depth >= 0 m, interpolated fill and sources without an open licence are transparent',
-                                      'rounding': '0.1 m to 100 m depth, 1 m below', 'verticalTransform': 'none; NAVD88 metres, MSL in Puerto Rico and the US Virgin Islands'},
-                       tools={'python': platform.python_version(), 'rasterio': rasterio.__version__,
-                              'gdal': rasterio.__gdal_version__, 'numpy': np.__version__})
-        validate_receipt(source, pin, receipt)
-
-    writer.finish([pin], complete_receipt)
-    print(f'{len(parts)} tiles read; fetch and reduce {reduced - started:.0f} s, build {time.monotonic() - reduced:.0f} s', flush=True)
-    return output
+    return build_archive(source, pin, tiles, lambda pinned: reduce_tiles(pinned, cache, source['maxZoom'], workers), out_dir, workers=workers, normalization={
+        'mask': 'depth >= 0 m, interpolated fill and sources without an open licence are transparent',
+        'verticalTransform': 'none; NAVD88 metres, MSL in Puerto Rico and the US Virgin Islands'})
 
 
 def main():

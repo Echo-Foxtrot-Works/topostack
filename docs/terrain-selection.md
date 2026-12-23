@@ -12,7 +12,7 @@ The current policy is `terrain-priority-v1`:
 | --- | --- | --- |
 | 300 | Approved lidar DTM, including NRCan HRDEM mosaics | Valid pixels within provisioned regions |
 | 200 | Approved national DTM, including NRCan MRDEM-30 | Valid pixels within provisioned regions |
-| 150 | Fine coastal bathymetry grid, currently NOAA BlueTopo for US coasts | Surveyed water where the base terrain is at or below 2 m, or at any height inside mapped sea |
+| 150 | Fine coastal bathymetry grid, currently NOAA BlueTopo for US coasts and NOAA CUDEM for Hawaii | Surveyed water where the base terrain is at or below 2 m, or at any height inside mapped sea |
 | 100 | Ocean bathymetry grid (`kind: "bathymetry-grid"`) | Pixels the base terrain already has at or below sea level |
 | Fallback | Existing Mapzen composite | Existing worldwide terrain service |
 
@@ -64,7 +64,7 @@ measure interpolation contribution, not a survey accuracy or land-area estimate.
 Registered sources declare one of four height systems, all orthometric metres
 near mean sea level: `CGVD2013` (Canada), `JP-TP` (Japan's Tokyo Peil heights;
 GSI's April 2025 JGD2024 revision moved them by at most +57/−67 cm, so both
-generations share the label) `MSL` (GEBCO ocean depths) and `NAVD88` (US coastal bathymetry). Their mutual
+generations share the label) `MSL` (GEBCO and Hawaii sea depths) and `NAVD88` (US coastal bathymetry). Their mutual
 offsets are under a metre, far below a laser-cut layer, so they mix without
 transformation. Mapzen's composite datum is source-dependent; no vertical datum
 correction is claimed. Mixed-source boundaries can still need review. A provider
