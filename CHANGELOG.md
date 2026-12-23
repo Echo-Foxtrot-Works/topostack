@@ -4,6 +4,12 @@ User-facing changes to TopoStack, newest first. Also at https://topostack.app/ch
 
 Generated from `changelog/releases.json` by `npm run changelog:prepare`; do not edit by hand. See [docs/changelog.md](docs/changelog.md).
 
+## 0.18.1 (2026-12-23)
+
+### Fixed
+
+- **Smoother coastlines and full-width causeways**: Coastlines on layered models now cut along the mapped shore instead of stepping from one terrain cell to the next. Causeways, spits and other narrow strips keep their mapped width, where they used to come out about half as wide or with pieces missing. Regenerate a coastal design to get the new shoreline. On very wide maps, strips thinner than the terrain detail can still drop out. ([#368](https://github.com/Echo-Foxtrot-Works/topostack/pull/368))
+
 ## 0.18.0 (2026-12-22)
 
 ### New
