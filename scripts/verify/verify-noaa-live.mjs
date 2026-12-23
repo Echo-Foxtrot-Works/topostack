@@ -18,6 +18,8 @@ const { page, errors, output: artifacts, run } = await openBrowserCheck({
 const reports = [];
 await run(async () => {
   await page.goto(`${baseURL}/studio`, { waitUntil: "domcontentloaded" });
+  // A fresh browser is a first visit, so the start guide covers the settings.
+  await page.locator(".start-guide").getByRole("button", { name: "Skip guide" }).click();
   await page.getByRole("heading", { name: "Build the landscape." }).waitFor();
   for (const [name, hylakId, lon, lat] of [
     ["Superior", 5, -87, 47.5], ["Michigan", 6, -87, 44], ["Huron", 8, -82.5, 44.7],
