@@ -458,7 +458,7 @@
     }
   },
   "registryVersion": 1,
-  "releaseManifest": "terrain-releases/ad6bd480f10eb4a50775004dafa5534b10217213b9f2608b9471e1b9d2449d14.json",
+  "releaseManifest": "terrain-releases/97585745188cc3c59eac914f5b7c3e10e32af022bb743fcda3a7319f0434637f.json",
   "sources": [
     {
       "acquisitionYear": 2020,
@@ -561,7 +561,7 @@
       "verticalDatum": "NAVD88"
     },
     {
-      "availability": "development",
+      "availability": "all",
       "bounds": [
         -160.5,
         18.5,
@@ -581,7 +581,7 @@
       "verticalDatum": "MSL"
     },
     {
-      "availability": "development",
+      "availability": "all",
       "bounds": [
         144.5,
         13.0,
@@ -601,7 +601,7 @@
       "verticalDatum": "MSL"
     },
     {
-      "availability": "development",
+      "availability": "all",
       "bounds": [
         -171.0,
         -14.5,

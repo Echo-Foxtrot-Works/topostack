@@ -16,8 +16,7 @@
     "verticalDatum": "MSL",
     "kind": "bathymetry-grid",
     "priority": 150,
-    "nativeResolutionM": 3,
-    "availability": "development"
+    "nativeResolutionM": 3
   },
   "listings": [
     "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_Guam_9462/urllist9462.txt",
