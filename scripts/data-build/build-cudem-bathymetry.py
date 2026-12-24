@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""Build Hawaii's coastal depth archive from NOAA CUDEM tiles (docs/ocean-bathymetry.md).
+"""Build a Pacific coastal depth archive from NOAA CUDEM tiles (docs/ocean-bathymetry.md).
 
-BlueTopo has nothing for Hawaii. NOAA's NCEI publishes seamless land and sea
-grids there instead: 1/9 arc-second (about 3 m) along the coasts and 1/3
-arc-second (about 10 m) offshore, both above local mean sea level. This builder
-averages their cells below sea level onto the same z8-12 pyramid of depths as
-the BlueTopo archive. Land and dry cells are transparent.
+BlueTopo has nothing for Hawaii, Guam, the Northern Mariana Islands or American
+Samoa. NOAA's NCEI publishes seamless land and sea grids there instead: 1/9
+arc-second (about 3 m) along the coasts and 1/3 arc-second (about 10 m)
+offshore, all above local mean sea level. This builder averages their cells
+below sea level onto the same z8-12 pyramid of depths as the BlueTopo archive.
+Land and dry cells are transparent.
 
-The source is about 10 GB. `--pin` lists and downloads every tile and records
-its size and SHA-256 in scripts/data/cudem-hawaii-sources.json. The build reduces
-each tile once, keeps the result in the cache and deletes the download; a tile
-missing from the cache is fetched again and must match its pin.
+Each region has a registration, scripts/data/cudem-<region>-sources.json. The
+source is about 10 GB for Hawaii, 1.6 GB for the Marianas and 1.2 GB for
+American Samoa. `--pin` lists and downloads every tile and records its size and
+SHA-256 in the registration. The build reduces each tile once, keeps the result
+in the cache and deletes the download; a tile missing from the cache is fetched
+again and must match its pin.
 
   uv run --no-project --python 3.13 --with-requirements scripts/data-build/requirements.txt \\
-    python scripts/data-build/build-cudem-bathymetry.py \\
+    python scripts/data-build/build-cudem-bathymetry.py --region hawaii \\
       --cache .topostack/cudem/cache --out-dir .topostack/cudem/hawaii-1 [--pin] [--register]
 """
 import argparse
@@ -33,11 +36,15 @@ from pinned import download, file_sha256
 from terrain_release import atomic_write, register
 
 ROOT = Path(__file__).parent.parent
-SOURCES = ROOT / 'data/cudem-hawaii-sources.json'
+REGIONS = ('american-samoa', 'hawaii', 'mariana')
 # Bump when the reduction below changes, so parts made by older code are not reused.
 REDUCTION = 1
-TILE_NAME = re.compile(r'(ncei(?:19|13)_n(\d+)x(\d+)_w(\d+)x(\d+)_\d{4}v\d+)\.tif')
+TILE_NAME = re.compile(r'(ncei(?:19|13)_([ns])(\d+x\d+)_([ew])(\d+x\d+)_\d{4}v\d+)\.tif')
 TILE_DEGREES = 0.25
+
+
+def sources_path(region):
+    return ROOT / f'data/cudem-{region}-sources.json'
 
 
 def tile_bounds(url):
@@ -45,7 +52,8 @@ def tile_bounds(url):
     match = TILE_NAME.fullmatch(url.rsplit('/', 1)[1])
     if not match:
         raise ValueError(f'Not a CUDEM tile: {url}')
-    north, west = float(f'{match[2]}.{match[3]}'), -float(f'{match[4]}.{match[5]}')
+    north, west = float(match[3].replace('x', '.')), float(match[5].replace('x', '.'))
+    north, west = -north if match[2] == 's' else north, -west if match[4] == 'w' else west
     return [west, north - TILE_DEGREES, west + TILE_DEGREES, north]
 
 
@@ -126,6 +134,7 @@ def build(source, pin, tiles, cache, out_dir, *, workers=4):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--region', choices=REGIONS, required=True)
     parser.add_argument('--cache', type=Path, required=True, help='Directory for downloads and reduced tiles')
     parser.add_argument('--out-dir', type=Path, required=True)
     parser.add_argument('--workers', type=int, default=4)
@@ -133,11 +142,12 @@ def main():
     parser.add_argument('--register', action='store_true', help='Register the finished archive locally; does not upload')
     args = parser.parse_args()
     args.cache.mkdir(parents=True, exist_ok=True)
-    registration = json.loads(SOURCES.read_text())
+    sources = sources_path(args.region)
+    registration = json.loads(sources.read_text())
     source = registration['source']
     if args.pin:
         registration['pin'], registration['tiles'] = make_pin(registration, args.cache)
-        atomic_write(SOURCES, (json.dumps(registration, indent=2) + '\n').encode())
+        atomic_write(sources, (json.dumps(registration, indent=2) + '\n').encode())
     pin = registration['pin']
     output = build(source, pin, registration['tiles'], args.cache, args.out_dir, workers=args.workers)
     if args.register:

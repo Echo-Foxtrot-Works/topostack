@@ -85,7 +85,7 @@ The studio credits it whenever it contributes depths. Agent coverage answers lis
 
 ## US coasts: NOAA BlueTopo
 
-`noaa-bluetopo-us-v1` holds surveyed depths for the US coasts, z8–12, above GEBCO at priority 150. It covers the Atlantic, Gulf and Pacific coasts of the contiguous states, Southeast Alaska, Puerto Rico and the US Virgin Islands. NOAA has published nothing in it for Hawaii (see [below](#hawaii-noaa-cudem)), the Pacific territories or the rest of Alaska. Results are in [reports/bluetopo-us-coasts-2026-12-22.md](reports/bluetopo-us-coasts-2026-12-22.md).
+`noaa-bluetopo-us-v1` holds surveyed depths for the US coasts, z8–12, above GEBCO at priority 150. It covers the Atlantic, Gulf and Pacific coasts of the contiguous states, Southeast Alaska, Puerto Rico and the US Virgin Islands. NOAA has published nothing in it for Hawaii and the Pacific territories (see [below](#pacific-islands-noaa-cudem)) or the rest of Alaska. Results are in [reports/bluetopo-us-coasts-2026-12-22.md](reports/bluetopo-us-coasts-2026-12-22.md).
 
 ```bash
 $REQ scripts/data-build/build-bluetopo-bathymetry.py \
@@ -103,18 +103,26 @@ node --env-file=.env scripts/provision/provision-lake-data.mjs .topostack/blueto
 - NOAA's interpolated fill is left out, because it spreads false water along the shore, and so are cells from a source without an open licence.
 - Heights are NAVD88, except Puerto Rico and the US Virgin Islands, which NOAA publishes above mean sea level. The difference is within the tolerance of the other height systems.
 
-## Hawaii: NOAA CUDEM
+## Pacific islands: NOAA CUDEM
 
-`noaa-cudem-hawaii-v1` holds depths around the main Hawaiian islands, z8–12, above GEBCO at priority 150. Its source is NOAA NCEI's Continuously Updated Digital Elevation Model: seamless land and sea grids at 1/9 arc-second (about 3 m) along the coasts and 1/3 arc-second (about 10 m) offshore. Results are in [reports/cudem-hawaii-2026-12-23.md](reports/cudem-hawaii-2026-12-23.md). It is registered for `development` only, and is in the development bucket.
+Three archives hold depths around US Pacific islands, z8–12, above GEBCO at priority 150:
+
+| Source | Covers | State |
+| --- | --- | --- |
+| `noaa-cudem-hawaii-v1` | Main Hawaiian islands | `development`, in the development bucket |
+| `noaa-cudem-mariana-v1` | Guam, Rota, Tinian and Saipan | `development`, in the development bucket |
+| `noaa-cudem-american-samoa-v1` | Tutuila, Aunuu and the Manua islands | `development`, in the development bucket |
+
+Their source is NOAA NCEI's Continuously Updated Digital Elevation Model: seamless land and sea grids at 1/9 arc-second (about 3 m) along the coasts and 1/3 arc-second (about 10 m) offshore. Results are in [reports/cudem-hawaii-2026-12-23.md](reports/cudem-hawaii-2026-12-23.md) and [reports/cudem-pacific-2026-12-23.md](reports/cudem-pacific-2026-12-23.md).
 
 ```bash
-$REQ scripts/data-build/build-cudem-bathymetry.py \
+$REQ scripts/data-build/build-cudem-bathymetry.py --region hawaii \
   --cache .topostack/cudem/cache --out-dir .topostack/cudem/hawaii-1 [--pin] --register
 node --env-file=.env scripts/provision/provision-lake-data.mjs .topostack/cudem/hawaii-1/noaa-cudem-hawaii-v1.pmtiles \
   --source=noaa-cudem-hawaii-v1 --provision --promote --expected-sha256=<receipt sha256>
 ```
 
-- `scripts/data/cudem-hawaii-sources.json` holds the source, NOAA's two tile lists, the pin and every tile's size and SHA-256. The tiles are about 10 GB; each is deleted once it is reduced, and fetched again when the cache lacks it.
-- Heights are above local mean sea level, like GEBCO's, so nothing is shifted.
+- `scripts/data/cudem-<region>-sources.json` holds the source, NOAA's tile lists, the pin and every tile's size and SHA-256. The tiles are about 10 GB for Hawaii, 1.6 GB for the Marianas and 1.2 GB for American Samoa; each is deleted once it is reduced, and fetched again when the cache lacks it.
+- Heights are above local mean sea level, like GEBCO's, so nothing is shifted. The territories' tiles name their island datums (GUVD04, NMVD03, ASVD02), which are set at mean sea level.
 - Land and dry cells are transparent. NOAA fills gaps between surveys by interpolation and does not mark the filled cells in the grid, so they are kept.
 - It shares its reduction and pyramid code with the BlueTopo builder in `scripts/data-build/coastal_tiles.py`, so depths are rounded the same way.

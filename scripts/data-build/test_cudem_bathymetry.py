@@ -24,7 +24,7 @@ class CudemBathymetryTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.cache = Path(self.temp.name) / 'cache'
         self.cache.mkdir()
-        self.registration = json.loads(cudem.SOURCES.read_text())
+        self.registration = json.loads(cudem.sources_path('hawaii').read_text())
         self.source = {**self.registration['source'], 'bounds': [-158.0, 21.25, -157.75, 21.5], 'maxZoom': 10}
 
     def tearDown(self):
@@ -44,16 +44,21 @@ class CudemBathymetryTest(unittest.TestCase):
                 'sourceResolutionM': self.source['nativeResolutionM'], 'verticalDatum': 'MSL',
                 'snapshotSha256': 'a' * 64, 'samplesSha256': cudem.tiles_digest(tiles)}
 
-    def test_registration_covers_its_pinned_tiles_and_ranks_above_gebco(self):
-        source, tiles = self.registration['source'], self.registration['tiles']
-        boxes = np.array([cudem.tile_bounds(tile['url']) for tile in tiles])
-        self.assertEqual([*boxes[:, :2].min(axis=0), *boxes[:, 2:].max(axis=0)], source['bounds'])
-        self.assertEqual(cudem.tiles_digest(tiles), self.registration['pin']['samplesSha256'])
+    def test_registrations_cover_their_pinned_tiles_and_rank_above_gebco(self):
         gebco = json.loads((cudem.ROOT / 'data/gebco-sources.json').read_text())['source']
-        self.assertGreater(source['priority'], gebco['priority'])
+        for region in cudem.REGIONS:
+            with self.subTest(region):
+                registration = json.loads(cudem.sources_path(region).read_text())
+                source, tiles = registration['source'], registration['tiles']
+                boxes = np.array([cudem.tile_bounds(tile['url']) for tile in tiles])
+                self.assertEqual([*boxes[:, :2].min(axis=0), *boxes[:, 2:].max(axis=0)], source['bounds'])
+                self.assertEqual(cudem.tiles_digest(tiles), registration['pin']['samplesSha256'])
+                self.assertGreater(source['priority'], gebco['priority'])
 
     def test_reads_tile_bounds_and_puts_the_finest_grid_first(self):
         self.assertEqual(cudem.tile_bounds(BASE + 'ncei19_n21x50_w158x00_2021v1.tif'), [-158.0, 21.25, -157.75, 21.5])
+        self.assertEqual(cudem.tile_bounds(BASE + 'ncei19_n13x50_e144x75_2022v1.tif'), [144.75, 13.25, 145.0, 13.5])
+        self.assertEqual(cudem.tile_bounds(BASE + 'ncei13_s14x25_w170x50_2021v1.tif'), [-170.5, -14.5, -170.25, -14.25])
         listings = [BASE + 'ncei13_n21x25_w158x00_2021v1.tif\n' + BASE + 'index.html\n', BASE + 'ncei19_n21x50_w158x00_2021v1.tif\r\n']
         self.assertEqual([cudem.tile_name(url)[:6] for url in cudem.tile_urls(listings)], ['ncei19', 'ncei13'])
         with self.assertRaisesRegex(ValueError, 'Not a CUDEM tile'):
