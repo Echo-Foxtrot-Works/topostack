@@ -2,6 +2,18 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "0.19.0",
+      "date": "2026-12-25",
+      "entries": [
+        {
+          "type": "feature",
+          "title": "Better sea depths around Hawaii, Guam and American Samoa",
+          "body": "Models of the main Hawaiian islands, Guam, Rota, Tinian, Saipan and American Samoa now use NOAA's detailed coastal grids, so harbor channels and reef edges show up where the sea floor used to look blocky or wrong. The change is clearest in small models of a harbor or bay. Regenerate a coastal design to use them. Steep underwater slopes are still approximate. Decorative only, not for navigation.",
+          "pr": 374
+        }
+      ]
+    },
+    {
       "version": "0.18.1",
       "date": "2026-12-23",
       "entries": [

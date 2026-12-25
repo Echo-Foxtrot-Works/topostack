@@ -4,6 +4,12 @@ User-facing changes to TopoStack, newest first. Also at https://topostack.app/ch
 
 Generated from `changelog/releases.json` by `npm run changelog:prepare`; do not edit by hand. See [docs/changelog.md](docs/changelog.md).
 
+## 0.19.0 (2026-12-25)
+
+### New
+
+- **Better sea depths around Hawaii, Guam and American Samoa**: Models of the main Hawaiian islands, Guam, Rota, Tinian, Saipan and American Samoa now use NOAA's detailed coastal grids, so harbor channels and reef edges show up where the sea floor used to look blocky or wrong. The change is clearest in small models of a harbor or bay. Regenerate a coastal design to use them. Steep underwater slopes are still approximate. Decorative only, not for navigation. ([#374](https://github.com/Echo-Foxtrot-Works/topostack/pull/374))
+
 ## 0.18.1 (2026-12-23)
 
 ### Fixed
