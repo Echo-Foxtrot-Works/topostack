@@ -1,0 +1,579 @@
+{
+  "source": {
+    "id": "noaa-cudem-alaska-v1",
+    "name": "NOAA CUDEM \u2014 Alaska",
+    "url": "https://doi.org/10.25921/ds9v-ky35",
+    "license": "CIRES and NOAA National Centers for Environmental Information, Continuously Updated Digital Elevation Model (CUDEM). Not subject to copyright in the United States. Not for navigation. TopoStack converts heights from NAVD88 to local mean sea level, keeps depths below it, averages them to Web Mercator and rounds them to 0.1 m, or to whole metres below 100 m.",
+    "bounds": [
+      -165.75,
+      53.5,
+      -131.75,
+      64.75
+    ],
+    "encoding": "elevation-terrarium-v1",
+    "minZoom": 8,
+    "maxZoom": 12,
+    "verticalDatum": "MSL",
+    "kind": "bathymetry-grid",
+    "priority": 140,
+    "nativeResolutionM": 3,
+    "availability": "development"
+  },
+  "areas": [
+    {
+      "name": "Nome",
+      "bounds": [
+        -165.75,
+        64.25,
+        -164.25,
+        64.75
+      ],
+      "seaLevelM": 1.1,
+      "basis": "NOAA gauge 9468756 (1.05 m); surveys H13696 and F00664 (1.16 and 1.07 m)"
+    },
+    {
+      "name": "Unimak Pass",
+      "bounds": [
+        -165.5,
+        53.5,
+        -164.5,
+        54.5
+      ],
+      "seaLevelM": 0.8,
+      "basis": "No gauge is tied to NAVD88; surveys H11643, H12262, H12263 and H12264 with the tide range at nearby gauges"
+    },
+    {
+      "name": "Cook Inlet, Anchor Point to Nikiski",
+      "bounds": [
+        -152,
+        59.5,
+        -151,
+        60.75
+      ],
+      "seaLevelM": 1.3,
+      "basis": "NOAA gauges 9455653 and 9455760 (1.25 and 1.24 m); surveys 1978-2018 (1.4 m)"
+    },
+    {
+      "name": "Upper Cook Inlet, Tyonek",
+      "bounds": [
+        -151.25,
+        61,
+        -150.75,
+        61.25
+      ],
+      "seaLevelM": 1.3,
+      "basis": "As for the rest of Cook Inlet"
+    },
+    {
+      "name": "Dixon Entrance",
+      "bounds": [
+        -134,
+        54.5,
+        -131.75,
+        55
+      ],
+      "seaLevelM": 1.5,
+      "basis": "NOAA gauges 9451012, 9451281 and 9451321 (1.45 to 1.47 m)"
+    },
+    {
+      "name": "Outer Prince of Wales Island",
+      "bounds": [
+        -134,
+        55,
+        -133.25,
+        55.5
+      ],
+      "seaLevelM": 1.5,
+      "basis": "As for Dixon Entrance"
+    },
+    {
+      "name": "Sumner Strait",
+      "bounds": [
+        -134,
+        56.25,
+        -133.5,
+        56.5
+      ],
+      "seaLevelM": 1.5,
+      "basis": "As for Dixon Entrance"
+    }
+  ],
+  "listings": [
+    "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/urllist8483.txt",
+    "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/urllist8580.txt"
+  ],
+  "pin": {
+    "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/urllist8580.txt",
+    "item": "https://doi.org/10.25921/ds9v-ky35",
+    "etag": "\"e5b6457fe91d2cccbcbc793dd83f6907\"",
+    "bytes": 96600,
+    "sourceResolutionM": 3,
+    "verticalDatum": "MSL",
+    "snapshotSha256": "029d14ab2d8537afbae5c687a04c6cd3c763787d8a76bac0a7d407d03cfceffe",
+    "samplesSha256": "9b4e5e874655361bd0e4d2eafca9955609c571fbc19073325ef66d0ebf4dfe5b"
+  },
+  "tiles": [
+    {
+      "tile": "ncei19_n59x75_w152x00_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/AK/ncei19_n59x75_w152x00_2022v1.tif",
+      "bytes": 148699633,
+      "sha256": "1cc1d08a20430c7000869c590daabc137dafa895d5ec0dfdfa94a3c522fb22dd",
+      "seaLevelM": 1.3
+    },
+    {
+      "tile": "ncei19_n60x00_w151x75_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/AK/ncei19_n60x00_w151x75_2022v1.tif",
+      "bytes": 167172331,
+      "sha256": "014960c20aa37cbc355b80ff2a90a387fbe41eb2bed6c5dd1735657a8145072a",
+      "seaLevelM": 1.3
+    },
+    {
+      "tile": "ncei19_n60x00_w152x00_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/AK/ncei19_n60x00_w152x00_2022v1.tif",
+      "bytes": 154903472,
+      "sha256": "85c896ff76301076c5e1974d1d8dc0fca1cb2877dc297500e2cac300032599e3",
+      "seaLevelM": 1.3
+    },
+    {
+      "tile": "ncei19_n60x25_w151x50_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/AK/ncei19_n60x25_w151x50_2022v1.tif",
+      "bytes": 168823903,
+      "sha256": "7267a807c8cb5ec57a29c328fa7f1bf1be5f0e8b691a260cf01a92cd92915c72",
+      "seaLevelM": 1.3
+    },
+    {
+      "tile": "ncei19_n60x25_w151x75_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/AK/ncei19_n60x25_w151x75_2022v1.tif",
+      "bytes": 158869376,
+      "sha256": "d02342318054201dce6b2261e01ed4c63ae1539e5b2ec86c04a7bf944e88d471",
+      "seaLevelM": 1.3
+    },
+    {
+      "tile": "ncei19_n60x25_w152x00_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/AK/ncei19_n60x25_w152x00_2022v1.tif",
+      "bytes": 135960135,
+      "sha256": "4d9f4ca30eda01c3789429b1e00ffd9ed315c5bbec01e09cb903323ca0cc9249",
+      "seaLevelM": 1.3
+    },
+    {
+      "tile": "ncei19_n60x50_w151x25_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/AK/ncei19_n60x50_w151x25_2022v1.tif",
+      "bytes": 180500594,
+      "sha256": "80569b0a7619fdc0c93fd10627cfe9269a5c50f383657b7ef3eb4eac4628f8c1",
+      "seaLevelM": 1.3
+    },
+    {
+      "tile": "ncei19_n60x50_w151x50_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/AK/ncei19_n60x50_w151x50_2022v1.tif",
+      "bytes": 171281245,
+      "sha256": "2f6efcb19f1eac307b54f22e28d47b2ee992296d6cd2dc36b0f29c6f4038fdf6",
+      "seaLevelM": 1.3
+    },
+    {
+      "tile": "ncei19_n60x75_w151x25_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/AK/ncei19_n60x75_w151x25_2022v1.tif",
+      "bytes": 188239964,
+      "sha256": "dcb4bdfef45a3ea4844dc482fdab070e538fa1c4eb91377dc3de7ca5fb74dae8",
+      "seaLevelM": 1.3
+    },
+    {
+      "tile": "ncei19_n60x75_w151x50_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/AK/ncei19_n60x75_w151x50_2022v1.tif",
+      "bytes": 174419090,
+      "sha256": "41b655d3d435a13cd9dd96ddcc9e866e036e905304ff918789685038586944b6",
+      "seaLevelM": 1.3
+    },
+    {
+      "tile": "ncei19_n64x50_w165x50_2024v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/AK/ncei19_n64x50_w165x50_2024v1.tif",
+      "bytes": 263415240,
+      "sha256": "d0d3a14e09d27054ca460fbfbf17a6e46f2e303a513212a01a4fd4aa52021b16",
+      "seaLevelM": 1.1
+    },
+    {
+      "tile": "ncei19_n64x50_w165x75_2024v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/AK/ncei19_n64x50_w165x75_2024v1.tif",
+      "bytes": 263415240,
+      "sha256": "4b6b5e1989b5055232ea612c9cc59478594e2c0a0720bdf3c361beb4a69ede6a",
+      "seaLevelM": 1.1
+    },
+    {
+      "tile": "ncei19_n64x75_w165x50_2024v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/AK/ncei19_n64x75_w165x50_2024v1.tif",
+      "bytes": 263316716,
+      "sha256": "5e39dc1674826831379fc98cdcaaaa016df282148c17d2d903a88a67c90b6798",
+      "seaLevelM": 1.1
+    },
+    {
+      "tile": "ncei19_n64x75_w165x75_2024v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/AK/ncei19_n64x75_w165x75_2024v1.tif",
+      "bytes": 263415240,
+      "sha256": "e03cc9d00ffe693eb0d1fbccac1c6b690cfaf6baa713f5ec09dd8fd9eb232c6a",
+      "seaLevelM": 1.1
+    },
+    {
+      "tile": "ncei13_n53x75_w164x75_2025v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n53x75_w164x75_2025v1.tif",
+      "bytes": 14454557,
+      "sha256": "a57c3c6148467da05b67cfedaad5fc1812294efee7ba6a4bca4412e58ba943c9",
+      "seaLevelM": 0.8
+    },
+    {
+      "tile": "ncei13_n53x75_w165x00_2025v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n53x75_w165x00_2025v1.tif",
+      "bytes": 12548859,
+      "sha256": "d6078d4af71bbb3b6079194fb350d79744630440ad865b2a285087d577529db4",
+      "seaLevelM": 0.8
+    },
+    {
+      "tile": "ncei13_n53x75_w165x25_2025v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n53x75_w165x25_2025v1.tif",
+      "bytes": 12083720,
+      "sha256": "bdc7e2cff4fdc94102d73cdf6a8e816ccb664fe79a4fff31559b7b188e34f485",
+      "seaLevelM": 0.8
+    },
+    {
+      "tile": "ncei13_n53x75_w165x50_2025v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n53x75_w165x50_2025v1.tif",
+      "bytes": 13818310,
+      "sha256": "d4adc0098a77f223ca86f783c1c5f2536508e8cb3920c964475ecfaebc3e7574",
+      "seaLevelM": 0.8
+    },
+    {
+      "tile": "ncei13_n54x00_w164x75_2025v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x00_w164x75_2025v1.tif",
+      "bytes": 13255335,
+      "sha256": "2c3cd94a74453be607779ba14ae8c5c3df881241a5e7098f453d5a9102e60133",
+      "seaLevelM": 0.8
+    },
+    {
+      "tile": "ncei13_n54x00_w165x00_2025v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x00_w165x00_2025v1.tif",
+      "bytes": 12775090,
+      "sha256": "53cc45022f48ab515f5a1f01c5ce8b32e9650a3a81a08d98751b6bce82f1c364",
+      "seaLevelM": 0.8
+    },
+    {
+      "tile": "ncei13_n54x00_w165x25_2025v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x00_w165x25_2025v1.tif",
+      "bytes": 12563391,
+      "sha256": "a9900f1e58f5b715281cdf600f8b055d48844dbb86121d3eb5875d023c206037",
+      "seaLevelM": 0.8
+    },
+    {
+      "tile": "ncei13_n54x00_w165x50_2025v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x00_w165x50_2025v1.tif",
+      "bytes": 13056009,
+      "sha256": "a7e3ac919ba0c3b58570c2294dfaa81fc08a017181974bbf60252a130e2c516f",
+      "seaLevelM": 0.8
+    },
+    {
+      "tile": "ncei13_n54x25_w164x75_2025v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x25_w164x75_2025v1.tif",
+      "bytes": 15645602,
+      "sha256": "3c3b26489bff942d54facdd7650a230df5395c33413151ed491445ced6729b9b",
+      "seaLevelM": 0.8
+    },
+    {
+      "tile": "ncei13_n54x25_w165x00_2025v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x25_w165x00_2025v1.tif",
+      "bytes": 19277456,
+      "sha256": "91109f4c940ab346b614707b303bc46da49da4e27f8a094ce0e44e06e279fdd4",
+      "seaLevelM": 0.8
+    },
+    {
+      "tile": "ncei13_n54x25_w165x25_2025v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x25_w165x25_2025v1.tif",
+      "bytes": 20544926,
+      "sha256": "9d00be50edeb88cc46af848c7c9486a1023ab386d83af1711c9a2e8d0e801c85",
+      "seaLevelM": 0.8
+    },
+    {
+      "tile": "ncei13_n54x25_w165x50_2025v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x25_w165x50_2025v1.tif",
+      "bytes": 20916357,
+      "sha256": "f785d211ffd4682ee06a39c9a0d8bb77be1e0a98614352ceb4efebac744f74d0",
+      "seaLevelM": 0.8
+    },
+    {
+      "tile": "ncei13_n54x50_w164x75_2025v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x50_w164x75_2025v1.tif",
+      "bytes": 20095310,
+      "sha256": "66cd01747fe1ee003f9bdcc54ba4ac9d6c765af31acba01ff2f9c2952c601550",
+      "seaLevelM": 0.8
+    },
+    {
+      "tile": "ncei13_n54x50_w165x00_2025v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x50_w165x00_2025v1.tif",
+      "bytes": 20312823,
+      "sha256": "f884a3a289cd47f0c50587ef6218d1e255b76c48673ae05e355865cf4f0883a2",
+      "seaLevelM": 0.8
+    },
+    {
+      "tile": "ncei13_n54x50_w165x25_2025v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x50_w165x25_2025v1.tif",
+      "bytes": 17640302,
+      "sha256": "bda9786c65ff68abef91f7b856c083c44451a90f1383b7b408a465f9a11c82a0",
+      "seaLevelM": 0.8
+    },
+    {
+      "tile": "ncei13_n54x50_w165x50_2025v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x50_w165x50_2025v1.tif",
+      "bytes": 17431439,
+      "sha256": "3f4e2eae811ad341ce824a79e4732d6421c2dc81f5306abddcb1627add0e1e71",
+      "seaLevelM": 0.8
+    },
+    {
+      "tile": "ncei13_n54x75_w132x00_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x75_w132x00_2022v1.tif",
+      "bytes": 34528860,
+      "sha256": "12902a0b36dc19a11e90b9d6459c9c38d9031d8064ade2ebbb75b9649e137795",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n54x75_w132x25_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x75_w132x25_2022v1.tif",
+      "bytes": 39511379,
+      "sha256": "e7e65fbf63b0e5c2395236cdc2a65b553890dc9d5b045c527e7d1df9f5659cde",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n54x75_w132x50_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x75_w132x50_2022v1.tif",
+      "bytes": 38832032,
+      "sha256": "1e3e1db15e4eb22e5b3e5d0f42d51aa53afb406e29e23fcd8602ac950f88e6a8",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n54x75_w132x75_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x75_w132x75_2022v1.tif",
+      "bytes": 39500698,
+      "sha256": "e12722208fc1299583881989c2b7bf1851f56c5a7451c9ba72a9dcb6792a4cb9",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n54x75_w133x00_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x75_w133x00_2022v1.tif",
+      "bytes": 37740948,
+      "sha256": "b4b9dee83fba5ef524667341f02f12d54eed0a6f1ab16907e16a9cb13d038d9d",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n54x75_w133x25_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x75_w133x25_2022v1.tif",
+      "bytes": 38534571,
+      "sha256": "98445e6afe387b6479791ed4a204e7b02c106a0aa9206fb4df5be776cab95f20",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n54x75_w133x50_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x75_w133x50_2022v1.tif",
+      "bytes": 34752710,
+      "sha256": "f573b6ade2d08428c4dde0e7a967f3644e1dcd349f8dae4a3ba0a3916f8218b4",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n54x75_w133x75_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x75_w133x75_2022v1.tif",
+      "bytes": 35833522,
+      "sha256": "e96471680027bd651120f96c8dc984210265a7099823c70c7c9c57bbce9f19ae",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n54x75_w134x00_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n54x75_w134x00_2022v1.tif",
+      "bytes": 33466573,
+      "sha256": "d4c70ed1e6bd7ecf1363efb3e602e6c6afc727f3e5ed76aca659a502c3a17716",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n55x00_w132x00_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n55x00_w132x00_2022v1.tif",
+      "bytes": 38497784,
+      "sha256": "c17280120c60676d6e6894710157541521cd2b697f41376c92d72c52f1eaca6d",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n55x00_w132x25_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n55x00_w132x25_2022v1.tif",
+      "bytes": 43650490,
+      "sha256": "3cb84e80f76487d5d87a620a317a182d5be3630d2d7f1d50de123c783780933a",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n55x00_w132x50_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n55x00_w132x50_2022v1.tif",
+      "bytes": 44401152,
+      "sha256": "99961f7ca0e01e511df83ecc9fddd1e0b136f8078e5b86f039c7d6bd7c5f6743",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n55x00_w132x75_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n55x00_w132x75_2022v1.tif",
+      "bytes": 44463948,
+      "sha256": "c6b40d47d4eb2632758ebfe06f0d2346a0073813299e4e44ad800c59727db480",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n55x00_w133x00_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n55x00_w133x00_2022v1.tif",
+      "bytes": 44039582,
+      "sha256": "3b8c5d2b544692878ea8425cbd900bd38b3ce337b2335c079f9272fd2acf5c28",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n55x00_w133x25_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n55x00_w133x25_2022v1.tif",
+      "bytes": 40586192,
+      "sha256": "bb757eeb48093695052efcfcf29066fb4195eeb82445a2751bd800c0fb4c6272",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n55x00_w133x50_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n55x00_w133x50_2022v1.tif",
+      "bytes": 39804220,
+      "sha256": "c6f66cf3fb34d6fb3120674df102a09c6ae97099a250353c35a0a0ac4edc31e5",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n55x00_w133x75_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n55x00_w133x75_2022v1.tif",
+      "bytes": 38961476,
+      "sha256": "4dc61a56c72deb36008c732ac8522475a8a61d37fcef44307a42d1e198de26b1",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n55x00_w134x00_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n55x00_w134x00_2022v1.tif",
+      "bytes": 36145924,
+      "sha256": "b3269a6d075e1af54d9211b47f60f437619698e966aebe4cefad878e6c2160e5",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n55x25_w133x50_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n55x25_w133x50_2022v1.tif",
+      "bytes": 42005449,
+      "sha256": "d7fc4bd408003ec3034e3508b9b0d6b95c747adb26854880074ca93caa8bdb3f",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n55x25_w133x75_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n55x25_w133x75_2022v1.tif",
+      "bytes": 39432369,
+      "sha256": "cf6d993f421e53df73833b013eb1aa6adead8c21b92bb42f81a243f5b57c2ff2",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n55x25_w134x00_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n55x25_w134x00_2022v1.tif",
+      "bytes": 37634354,
+      "sha256": "fa74412fb0df282afdb4b0897a27567099731c70428023761c19f8619c808d2a",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n55x50_w133x50_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n55x50_w133x50_2022v1.tif",
+      "bytes": 44033714,
+      "sha256": "b82e47906eb3790ce33d01fe7579dc17b031087b91cd14f4eb351efed4c2d7c4",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n55x50_w133x75_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n55x50_w133x75_2022v1.tif",
+      "bytes": 43769113,
+      "sha256": "68d1b6ac0fbefdc44f0bab7089d9ec1440a5e5656de28f1bd60b673860802fdf",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n55x50_w134x00_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n55x50_w134x00_2022v1.tif",
+      "bytes": 38841485,
+      "sha256": "7bf0d0b5c5dd9d5de3bf500c9170ae12905e015c45d7d455ab8d741fb7bf325f",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n56x50_w133x75_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n56x50_w133x75_2022v1.tif",
+      "bytes": 43404549,
+      "sha256": "7145e71640f8a1c569c8c4dc5b5eae5de77b54643152ae112af599ee05fcf925",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n56x50_w134x00_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n56x50_w134x00_2022v1.tif",
+      "bytes": 44108902,
+      "sha256": "931ef4eec6e64b8c24d97841937ae5d1f304f272fbe324251698d340d7d612ec",
+      "seaLevelM": 1.5
+    },
+    {
+      "tile": "ncei13_n61x25_w151x00_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n61x25_w151x00_2022v1.tif",
+      "bytes": 21912720,
+      "sha256": "b1cf2ca61cf5f4d07c758fbf23f3b81a08ddf3245aeafa350226d8c7be058e1d",
+      "seaLevelM": 1.3
+    },
+    {
+      "tile": "ncei13_n61x25_w151x25_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n61x25_w151x25_2022v1.tif",
+      "bytes": 22970130,
+      "sha256": "c1b88f889275df98d5cffd63118a546b932bd306dc5aa8b4930cb20c267faaff",
+      "seaLevelM": 1.3
+    },
+    {
+      "tile": "ncei13_n64x50_w164x50_2024v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n64x50_w164x50_2024v1.tif",
+      "bytes": 29487240,
+      "sha256": "a900ac017d7b61e943a89bb6b6db8f686f73ecba6a984634ae486db9f3758361",
+      "seaLevelM": 1.1
+    },
+    {
+      "tile": "ncei13_n64x50_w164x75_2024v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n64x50_w164x75_2024v1.tif",
+      "bytes": 29487240,
+      "sha256": "cf1843891d54d3f6673f6ed08ff78770e2d4ff7be930fa4479e6ab4499dbf7a0",
+      "seaLevelM": 1.1
+    },
+    {
+      "tile": "ncei13_n64x50_w165x00_2024v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n64x50_w165x00_2024v1.tif",
+      "bytes": 29487240,
+      "sha256": "b7829cb5c1027752e3a14fb674c9ad24c59094c4e13a4456023eb0117932c25c",
+      "seaLevelM": 1.1
+    },
+    {
+      "tile": "ncei13_n64x50_w165x25_2024v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n64x50_w165x25_2024v1.tif",
+      "bytes": 29487240,
+      "sha256": "88205d0fad82c576d4d3b4949559427e7ddcbcf32152bd36b9abae54c2a70f7c",
+      "seaLevelM": 1.1
+    },
+    {
+      "tile": "ncei13_n64x75_w164x50_2024v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n64x75_w164x50_2024v1.tif",
+      "bytes": 29487240,
+      "sha256": "92b5e1718c1f3d6a9bc16205e7f29a65284c50b99617013fa125f80bcf38e134",
+      "seaLevelM": 1.1
+    },
+    {
+      "tile": "ncei13_n64x75_w164x75_2024v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n64x75_w164x75_2024v1.tif",
+      "bytes": 29487240,
+      "sha256": "48046aed72a3897b80d568b424efcef0d589f3ae13a0b50b4438f3f5bb8c4b5d",
+      "seaLevelM": 1.1
+    },
+    {
+      "tile": "ncei13_n64x75_w165x00_2024v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n64x75_w165x00_2024v1.tif",
+      "bytes": 29487240,
+      "sha256": "871e71dc34c3cfcb2a3c8fb6c2d995917e1a72cd23b05361c35dea51aa06332e",
+      "seaLevelM": 1.1
+    },
+    {
+      "tile": "ncei13_n64x75_w165x25_2024v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/AK/ncei13_n64x75_w165x25_2024v1.tif",
+      "bytes": 29487240,
+      "sha256": "5bfd447564ac69ac14f2f2bdf99247d9c3aeb8c3fadcee829c99f18e0a6b1656",
+      "seaLevelM": 1.1
+    }
+  ]
+}
