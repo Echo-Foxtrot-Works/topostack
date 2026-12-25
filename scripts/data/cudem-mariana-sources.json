@@ -1,0 +1,135 @@
+{
+  "source": {
+    "id": "noaa-cudem-mariana-v1",
+    "name": "NOAA CUDEM \u2014 Guam and Northern Mariana Islands",
+    "url": "https://doi.org/10.25921/ds9v-ky35",
+    "license": "CIRES and NOAA National Centers for Environmental Information, Continuously Updated Digital Elevation Model (CUDEM). Not subject to copyright in the United States. Not for navigation. TopoStack keeps depths below local mean sea level, averages them to Web Mercator and rounds them to 0.1 m, or to whole metres below 100 m.",
+    "bounds": [
+      144.5,
+      13.0,
+      146.0,
+      15.5
+    ],
+    "encoding": "elevation-terrarium-v1",
+    "minZoom": 8,
+    "maxZoom": 12,
+    "verticalDatum": "MSL",
+    "kind": "bathymetry-grid",
+    "priority": 150,
+    "nativeResolutionM": 3
+  },
+  "listings": [
+    "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_Guam_9462/urllist9462.txt",
+    "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_Guam_9463/urllist9463.txt",
+    "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_CNMI_9560/urllist9560.txt",
+    "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_CNMI_9561/urllist9561.txt"
+  ],
+  "pin": {
+    "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_CNMI_9561/urllist9561.txt",
+    "item": "https://doi.org/10.25921/ds9v-ky35",
+    "etag": "\"7f68f5d400df474458981e15e46a787e\"",
+    "bytes": 1316,
+    "sourceResolutionM": 3,
+    "verticalDatum": "MSL",
+    "snapshotSha256": "f30da40e9a7e1515d0e567893c0be49248f282e6466b718b0e10abdfc71aa4b3",
+    "samplesSha256": "bc1e85bfd74e83ba075ae9fd1d17f4a014e11446b43b27cd298ea180d19bbd7c"
+  },
+  "tiles": [
+    {
+      "tile": "ncei19_n13x25_e144x50_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_Guam_9462/ncei19_n13x25_e144x50_2022v1.tif",
+      "bytes": 157097246,
+      "sha256": "b217d7565b7e41a3419b77505a323bc2c8e69a2e5ffcafe7c4f0286aad5df862"
+    },
+    {
+      "tile": "ncei19_n13x50_e144x50_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_Guam_9462/ncei19_n13x50_e144x50_2022v1.tif",
+      "bytes": 174436153,
+      "sha256": "c61696920060fd9d70890b6bf701ca939f231fd091870f19dc24dce918781c40"
+    },
+    {
+      "tile": "ncei19_n13x50_e144x75_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_Guam_9462/ncei19_n13x50_e144x75_2022v1.tif",
+      "bytes": 139952406,
+      "sha256": "b8c45c102565aa9996f5b826db71354e2b6d7e83c1f223df28a5435775a30e86"
+    },
+    {
+      "tile": "ncei19_n13x75_e144x75_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_Guam_9462/ncei19_n13x75_e144x75_2022v1.tif",
+      "bytes": 175388829,
+      "sha256": "c9f0e2eec507c5b405bb08d26f933da309be930d79e3e3e824d4293c360647b2"
+    },
+    {
+      "tile": "ncei19_n14x25_e145x00_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_CNMI_9560/ncei19_n14x25_e145x00_2022v1.tif",
+      "bytes": 148051792,
+      "sha256": "51d1e43adcb67cd6a234e87405c31871f0d5c62a58cc5e83b01eda946c1f4889"
+    },
+    {
+      "tile": "ncei19_n14x25_e145x25_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_CNMI_9560/ncei19_n14x25_e145x25_2022v1.tif",
+      "bytes": 127802915,
+      "sha256": "abeebce4918554ee3e6b679a2017c82bd656ded4968644557297e1f21af5ca9b"
+    },
+    {
+      "tile": "ncei19_n15x00_e145x50_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_CNMI_9560/ncei19_n15x00_e145x50_2022v1.tif",
+      "bytes": 152669991,
+      "sha256": "aa7fcd30d46baaf7c9feaa5e95cad33fff293e7d06a8cb7d3f4c7c6511adca77"
+    },
+    {
+      "tile": "ncei19_n15x25_e145x50_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_CNMI_9560/ncei19_n15x25_e145x50_2022v1.tif",
+      "bytes": 172654882,
+      "sha256": "b3b7df394bacf728397bcc910652c59056eed8bad8bc8d34f97813b3a36524bf"
+    },
+    {
+      "tile": "ncei19_n15x25_e145x75_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_CNMI_9560/ncei19_n15x25_e145x75_2022v1.tif",
+      "bytes": 137628695,
+      "sha256": "0bd240830dc12aa12f505daf2f844aaf419c690f9672ff692e47d2c7c7c66f45"
+    },
+    {
+      "tile": "ncei19_n15x50_e145x75_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_CNMI_9560/ncei19_n15x50_e145x75_2022v1.tif",
+      "bytes": 143754945,
+      "sha256": "b0d6ee11f5a2a5705ddf3a7caf2d18f7f68e25cae238d8b595b7935fc6c0da10"
+    },
+    {
+      "tile": "ncei13_n13x25_e144x75_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_Guam_9463/ncei13_n13x25_e144x75_2022v1.tif",
+      "bytes": 18465777,
+      "sha256": "60137976dc3e779894e02d875487aaf26c8664c5f23ac3bf51d5e47f16d2210c"
+    },
+    {
+      "tile": "ncei13_n13x75_e144x50_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_Guam_9463/ncei13_n13x75_e144x50_2022v1.tif",
+      "bytes": 20077856,
+      "sha256": "6c23aaec1b6356c5ab7737b40c3689224d52ec79f29a40a076c4a102aed81868"
+    },
+    {
+      "tile": "ncei13_n14x50_e145x00_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_CNMI_9561/ncei13_n14x50_e145x00_2022v1.tif",
+      "bytes": 16884816,
+      "sha256": "0d1624be8dd935dd544a17c9f43db1bd08314616b77dbb4f4a4ae0264f5b6356"
+    },
+    {
+      "tile": "ncei13_n14x50_e145x25_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_CNMI_9561/ncei13_n14x50_e145x25_2022v1.tif",
+      "bytes": 16652680,
+      "sha256": "5bd52a15703ab833e5cf3a3da15f713dafa850a3f8747166fd2b23ab9dd3f44f"
+    },
+    {
+      "tile": "ncei13_n15x00_e145x75_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_CNMI_9561/ncei13_n15x00_e145x75_2022v1.tif",
+      "bytes": 15969421,
+      "sha256": "f02726d08591e64e6b956023c7b202078761e52d6ff240889d730cf38eccd82e"
+    },
+    {
+      "tile": "ncei13_n15x50_e145x50_2022v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_CNMI_9561/ncei13_n15x50_e145x50_2022v1.tif",
+      "bytes": 18683558,
+      "sha256": "cf9c6bec1ed5f1c43e3f608f8c9a7c977c2dad3b2088fb5fb221618db4318a18"
+    }
+  ]
+}

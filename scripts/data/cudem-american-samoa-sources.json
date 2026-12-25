@@ -1,0 +1,121 @@
+{
+  "source": {
+    "id": "noaa-cudem-american-samoa-v1",
+    "name": "NOAA CUDEM \u2014 American Samoa",
+    "url": "https://doi.org/10.25921/ds9v-ky35",
+    "license": "CIRES and NOAA National Centers for Environmental Information, Continuously Updated Digital Elevation Model (CUDEM). Not subject to copyright in the United States. Not for navigation. TopoStack keeps depths below local mean sea level, averages them to Web Mercator and rounds them to 0.1 m, or to whole metres below 100 m.",
+    "bounds": [
+      -171.0,
+      -14.5,
+      -169.25,
+      -14.0
+    ],
+    "encoding": "elevation-terrarium-v1",
+    "minZoom": 8,
+    "maxZoom": 12,
+    "verticalDatum": "MSL",
+    "kind": "bathymetry-grid",
+    "priority": 150,
+    "nativeResolutionM": 3
+  },
+  "listings": [
+    "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_AmSam_9460/urllist9460.txt",
+    "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_AmSam_9461/urllist9461.txt"
+  ],
+  "pin": {
+    "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_AmSam_9461/urllist9461.txt",
+    "item": "https://doi.org/10.25921/ds9v-ky35",
+    "etag": "\"222d612538a6d60376ac2a05861edf93\"",
+    "bytes": 1837,
+    "sourceResolutionM": 3,
+    "verticalDatum": "MSL",
+    "snapshotSha256": "b7eee8a6972a9264f7991a03ffa78a4a4b786e90483f73b10ef299018e79356e",
+    "samplesSha256": "6121061fad3ffe227e76bbf76b9056ef53f5086b6dec35960335a866773267c9"
+  },
+  "tiles": [
+    {
+      "tile": "ncei19_s14x00_w169x50_2021v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_AmSam_9460/ncei19_s14x00_w169x50_2021v1.tif",
+      "bytes": 149202738,
+      "sha256": "17884de38538ac68b605f012a56f65a683b7cd3168dc3231b06a8965d75e693d"
+    },
+    {
+      "tile": "ncei19_s14x00_w169x75_2021v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_AmSam_9460/ncei19_s14x00_w169x75_2021v1.tif",
+      "bytes": 157965431,
+      "sha256": "17457b4ba811f0c05a9fe07c4e19dd83fa7c8756f81d220df78bb59d892f7f9a"
+    },
+    {
+      "tile": "ncei19_s14x00_w170x75_2021v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_AmSam_9460/ncei19_s14x00_w170x75_2021v1.tif",
+      "bytes": 155879264,
+      "sha256": "475ce1f948732835768be0a25180c4c0f028bec7943e5f99ca15c0f69f563245"
+    },
+    {
+      "tile": "ncei19_s14x25_w169x50_2021v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_AmSam_9460/ncei19_s14x25_w169x50_2021v1.tif",
+      "bytes": 147256461,
+      "sha256": "c2cd745cb26abbafe4d8ae5a143a4a45460c22c896f1573625abadbb60340f3e"
+    },
+    {
+      "tile": "ncei19_s14x25_w169x75_2021v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_AmSam_9460/ncei19_s14x25_w169x75_2021v1.tif",
+      "bytes": 142881257,
+      "sha256": "5ea8fae2af355dd62ff99dcb5bbe3b0e6b5201205f881d1eb74522dc72efa662"
+    },
+    {
+      "tile": "ncei19_s14x25_w170x75_2021v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_AmSam_9460/ncei19_s14x25_w170x75_2021v1.tif",
+      "bytes": 164260371,
+      "sha256": "53c829a9ed7c5ad425f2d20b78fe744a532e0d15061f4728928a300cbddbffba"
+    },
+    {
+      "tile": "ncei19_s14x25_w171x00_2021v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_AmSam_9460/ncei19_s14x25_w171x00_2021v1.tif",
+      "bytes": 165622419,
+      "sha256": "456dfa00f9a99e883fbd14e5f419ac33d42851cd7c512cf851a5c6a6535e9bb2"
+    },
+    {
+      "tile": "ncei13_s14x00_w170x00_2021v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_AmSam_9461/ncei13_s14x00_w170x00_2021v1.tif",
+      "bytes": 20423006,
+      "sha256": "3216b33a18e0590a7cfbc01d555db798b1a1cbc34e953e9ff1c250d146186656"
+    },
+    {
+      "tile": "ncei13_s14x00_w170x25_2021v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_AmSam_9461/ncei13_s14x00_w170x25_2021v1.tif",
+      "bytes": 19844718,
+      "sha256": "18ed10f0a73e205071e2df5af80a411a9599b018b4b3ae903ddfde2a2ed3e6dc"
+    },
+    {
+      "tile": "ncei13_s14x00_w170x50_2021v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_AmSam_9461/ncei13_s14x00_w170x50_2021v1.tif",
+      "bytes": 19034868,
+      "sha256": "b2640c5c6714320e5d641b1ffd8f33bc744cabcfef2a4c32bd4717dab15c8f96"
+    },
+    {
+      "tile": "ncei13_s14x00_w171x00_2021v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_AmSam_9461/ncei13_s14x00_w171x00_2021v1.tif",
+      "bytes": 18472639,
+      "sha256": "3fe005abdc28338c53f99e4a8e1b39eaaf946c293585c1a51d82e3a03159d447"
+    },
+    {
+      "tile": "ncei13_s14x25_w170x00_2021v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_AmSam_9461/ncei13_s14x25_w170x00_2021v1.tif",
+      "bytes": 18064752,
+      "sha256": "1840faf00eb69a739e0ee966b1c0d824f10805afa33779446c4b4a70aa19a146"
+    },
+    {
+      "tile": "ncei13_s14x25_w170x25_2021v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_AmSam_9461/ncei13_s14x25_w170x25_2021v1.tif",
+      "bytes": 20460579,
+      "sha256": "874a915570ae902ea60040dd8bc95bf6e613a3dc005d99dccc0093e1eb8139b5"
+    },
+    {
+      "tile": "ncei13_s14x25_w170x50_2021v1",
+      "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_AmSam_9461/ncei13_s14x25_w170x50_2021v1.tif",
+      "bytes": 19211948,
+      "sha256": "c632460a22f847d37746dd36fc1271c0d1afe03da088b02e60d14e33cea6fc42"
+    }
+  ]
+}

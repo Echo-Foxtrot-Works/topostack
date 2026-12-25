@@ -19,7 +19,8 @@ const bundle = new URL("../../workers/map-api/dist/index.js", import.meta.url);
 // The golf archive route, its registration and the agent golf field bring it to 91.5 kB gzip.
 // Custom outline validation and relief sampling bring the Worker to 94,842
 // bytes gzip. Polygon clipping and contour generation stay in the browser.
-const BUDGET_GZIP = 96_000;
+// The Mariana and American Samoa sea depth registrations bring it to 96,218.
+const BUDGET_GZIP = 97_500;
 
 // Identifiers that only exist in the geometry engine and its dependencies.
 const FORBIDDEN = ["ClipperLib", "contourDensity", "polygon-clipping", "generateGeometry", "buildFabricationPackage", "planSheets"];

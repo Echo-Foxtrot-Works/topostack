@@ -10,6 +10,10 @@ from unittest.mock import patch
 import numpy as np
 import rasterio
 from rasterio.transform import from_origin
+from rasterio.warp import transform_bounds
+
+import coastal_tiles
+import ocean_tiles
 
 spec = importlib.util.spec_from_file_location('bluetopo', Path(__file__).with_name('build-bluetopo-bathymetry.py'))
 bluetopo = importlib.util.module_from_spec(spec)
@@ -46,7 +50,7 @@ class BlueTopoBathymetryTest(unittest.TestCase):
             dst.write(elevation.astype('float32'), 1)
             dst.write(np.zeros((size, size), 'float32'), 2)
             dst.write(contributor.astype('float32'), 3)
-            bounds = bluetopo.transform_bounds(dst.crs, 'EPSG:4326', *dst.bounds)
+            bounds = transform_bounds(dst.crs, 'EPSG:4326', *dst.bounds)
         table = self.root / f'{name}.xml'
         table.write_text(rat([(1, 9, 'H12345', 'NOAA', '2015-01-01', '2015-02-01', 'CC0-1.0'),
                               (3, 9, 'NBS Generalization', 'NOAA', '', '', 'CC0-1.0'),
@@ -87,7 +91,7 @@ class BlueTopoBathymetryTest(unittest.TestCase):
         tile = self.tile('one', -2 * ones, ones)
         first = bluetopo.reduce_tile((tile, self.cache, 10))
         self.assertEqual(list(self.cache.glob('*.tiff')) + list(self.cache.glob('*.xml')), [])
-        with patch.object(bluetopo, 'download', side_effect=AssertionError('fetched again')):
+        with patch.object(coastal_tiles, 'download', side_effect=AssertionError('fetched again')):
             self.assertEqual(bluetopo.reduce_tile((tile, self.cache, 10)), first)
 
     def test_reports_a_tile_that_has_gone_as_text(self):
@@ -95,7 +99,7 @@ class BlueTopoBathymetryTest(unittest.TestCase):
         tile = self.tile('gone', -2 * ones, ones)
         next(self.cache.glob('gone-*.tiff')).unlink()
         missing = bluetopo.urllib.error.HTTPError(tile['url'], 404, 'Not Found', None, None)
-        with patch.object(bluetopo, 'download', side_effect=missing):
+        with patch.object(coastal_tiles, 'download', side_effect=missing):
             part, failure = pickle.loads(pickle.dumps(bluetopo.try_reduce_tile((tile, self.cache, 10))))
         self.assertIsNone(part)
         self.assertRegex(failure, 'gone: .*404')
@@ -110,7 +114,7 @@ class BlueTopoBathymetryTest(unittest.TestCase):
         self.assertTrue(kept[1]['ratUrl'].endswith('B_2027.tiff.aux.xml'))
 
     def test_keeps_decimetres_only_in_shallow_water(self):
-        rounded = bluetopo.round_depths(np.array([-5.23, -99.96, -100.04, -1234.56, np.nan]), 10, -100)
+        rounded = ocean_tiles.round_depths(np.array([-5.23, -99.96, -100.04, -1234.56, np.nan]), 10, -100)
         np.testing.assert_allclose(rounded, [-5.2, -100, -100, -1235, np.nan])
 
     def test_selects_touching_tiles_finest_first(self):
@@ -127,8 +131,8 @@ class BlueTopoBathymetryTest(unittest.TestCase):
         ones = np.ones((size, size))
         tiles = [self.tile('fine', fine, ones), self.tile('coarse', -9 * ones, ones, resolution='16m')]
         files = bluetopo.reduce_tiles(tiles, self.cache, 10, 1)
-        x, y = bluetopo.blocks(self.source['bounds'], 8)[0]
-        values = bluetopo.read_block(files, 8, x, y, 10)
+        x, y = ocean_tiles.blocks(self.source['bounds'], 8)[0]
+        values = coastal_tiles.read_block(files, 8, x, y, 10)
         finite = values[np.isfinite(values)]
         self.assertGreater(finite.size, 100)
         self.assertAlmostEqual(float(np.median(finite)), -5.23, places=4)
@@ -140,7 +144,7 @@ class BlueTopoBathymetryTest(unittest.TestCase):
 
         ones = np.ones((256, 256))
         tiles = [self.tile('one', -5.23 * ones, ones)]
-        with patch.object(bluetopo.tile_writer.subprocess, 'run', side_effect=fake_convert):
+        with patch.object(coastal_tiles.tile_writer.subprocess, 'run', side_effect=fake_convert):
             output = bluetopo.build(self.source, self.pin(tiles), tiles, self.cache, self.root / 'build', workers=1)
         database = sqlite3.connect(output)
         self.assertEqual({row[0] for row in database.execute('SELECT zoom_level FROM tiles')}, {8, 9, 10})

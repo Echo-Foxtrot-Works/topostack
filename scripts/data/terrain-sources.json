@@ -134,6 +134,198 @@
         "verticalUnits": "metre"
       }
     },
+    "noaa-cudem-american-samoa-v1": {
+      "pin": {
+        "bytes": 1837,
+        "etag": "\"222d612538a6d60376ac2a05861edf93\"",
+        "item": "https://doi.org/10.25921/ds9v-ky35",
+        "samplesSha256": "6121061fad3ffe227e76bbf76b9056ef53f5086b6dec35960335a866773267c9",
+        "snapshotSha256": "b7eee8a6972a9264f7991a03ffa78a4a4b786e90483f73b10ef299018e79356e",
+        "sourceResolutionM": 3,
+        "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_AmSam_9461/urllist9461.txt",
+        "verticalDatum": "MSL"
+      },
+      "receipt": {
+        "bytes": 7730568,
+        "coverage": {
+          "totalSamples": 33554432,
+          "validSamples": 7540972,
+          "zoom": 12
+        },
+        "dataset": "noaa-cudem-american-samoa-v1",
+        "encoding": "elevation-terrarium-v1",
+        "grids": [
+          {
+            "bounds": [
+              -171.0,
+              -14.5,
+              -169.25,
+              -14.0
+            ],
+            "name": "https://doi.org/10.25921/ds9v-ky35",
+            "tilesWritten": 209
+          }
+        ],
+        "normalization": {
+          "horizontalCrs": "EPSG:3857",
+          "mask": "elevation >= 0 m is transparent; NOAA does not mark interpolated cells, so they are kept",
+          "resampling": "mean of water cells at z12; 2x2 mean of valid samples below it",
+          "rounding": "0.1 m to 100 m depth, 1 m below",
+          "verticalTransform": "none; metres above local mean sea level"
+        },
+        "schemaVersion": 1,
+        "sha256": "3236c7b01d0a6c39e28cdb6d4ae92be9c82206db33db14a1e051d8fa99ba0715",
+        "sources": [
+          {
+            "bytes": 1837,
+            "etag": "\"222d612538a6d60376ac2a05861edf93\"",
+            "item": "https://doi.org/10.25921/ds9v-ky35",
+            "samplesSha256": "6121061fad3ffe227e76bbf76b9056ef53f5086b6dec35960335a866773267c9",
+            "snapshotSha256": "b7eee8a6972a9264f7991a03ffa78a4a4b786e90483f73b10ef299018e79356e",
+            "sourceResolutionM": 3,
+            "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_AmSam_9461/urllist9461.txt",
+            "verticalDatum": "MSL"
+          }
+        ],
+        "tiles": 209,
+        "tools": {
+          "gdal": "3.12.2",
+          "numpy": "2.5.5",
+          "python": "3.13.5",
+          "rasterio": "1.5.2"
+        },
+        "verticalDatum": "MSL",
+        "verticalUnits": "metre"
+      }
+    },
+    "noaa-cudem-hawaii-v1": {
+      "pin": {
+        "bytes": 21487,
+        "etag": "\"420aeb015317126449a46c4a85857ec9\"",
+        "item": "https://doi.org/10.25921/ds9v-ky35",
+        "samplesSha256": "8140bede6d23e6bd53a2fe3acf2e2ff601c6f1898afac315d52688d83276d203",
+        "snapshotSha256": "2d2e43f077dc8f66289ea3d2b33e5605281569516a4a3496fbf215f42d64d2b1",
+        "sourceResolutionM": 3,
+        "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_Hawaii_9429/urllist9429.txt",
+        "verticalDatum": "MSL"
+      },
+      "receipt": {
+        "bytes": 55478771,
+        "coverage": {
+          "totalSamples": 402653184,
+          "validSamples": 62531242,
+          "zoom": 12
+        },
+        "dataset": "noaa-cudem-hawaii-v1",
+        "encoding": "elevation-terrarium-v1",
+        "grids": [
+          {
+            "bounds": [
+              -160.5,
+              18.5,
+              -154.5,
+              22.5
+            ],
+            "name": "https://doi.org/10.25921/ds9v-ky35",
+            "tilesWritten": 1633
+          }
+        ],
+        "normalization": {
+          "horizontalCrs": "EPSG:3857",
+          "mask": "elevation >= 0 m is transparent; NOAA does not mark interpolated cells, so they are kept",
+          "resampling": "mean of water cells at z12; 2x2 mean of valid samples below it",
+          "rounding": "0.1 m to 100 m depth, 1 m below",
+          "verticalTransform": "none; metres above local mean sea level"
+        },
+        "schemaVersion": 1,
+        "sha256": "da58133ec58dcb7da6da0a832fc16c4ef74ce160fdf251d5a1aa211de53869b7",
+        "sources": [
+          {
+            "bytes": 21487,
+            "etag": "\"420aeb015317126449a46c4a85857ec9\"",
+            "item": "https://doi.org/10.25921/ds9v-ky35",
+            "samplesSha256": "8140bede6d23e6bd53a2fe3acf2e2ff601c6f1898afac315d52688d83276d203",
+            "snapshotSha256": "2d2e43f077dc8f66289ea3d2b33e5605281569516a4a3496fbf215f42d64d2b1",
+            "sourceResolutionM": 3,
+            "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_Hawaii_9429/urllist9429.txt",
+            "verticalDatum": "MSL"
+          }
+        ],
+        "tiles": 1633,
+        "tools": {
+          "gdal": "3.12.2",
+          "numpy": "2.5.5",
+          "python": "3.13.5",
+          "rasterio": "1.5.2"
+        },
+        "verticalDatum": "MSL",
+        "verticalUnits": "metre"
+      }
+    },
+    "noaa-cudem-mariana-v1": {
+      "pin": {
+        "bytes": 1316,
+        "etag": "\"7f68f5d400df474458981e15e46a787e\"",
+        "item": "https://doi.org/10.25921/ds9v-ky35",
+        "samplesSha256": "bc1e85bfd74e83ba075ae9fd1d17f4a014e11446b43b27cd298ea180d19bbd7c",
+        "snapshotSha256": "f30da40e9a7e1515d0e567893c0be49248f282e6466b718b0e10abdfc71aa4b3",
+        "sourceResolutionM": 3,
+        "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_CNMI_9561/urllist9561.txt",
+        "verticalDatum": "MSL"
+      },
+      "receipt": {
+        "bytes": 6107666,
+        "coverage": {
+          "totalSamples": 100663296,
+          "validSamples": 8166298,
+          "zoom": 12
+        },
+        "dataset": "noaa-cudem-mariana-v1",
+        "encoding": "elevation-terrarium-v1",
+        "grids": [
+          {
+            "bounds": [
+              144.5,
+              13.0,
+              146.0,
+              15.5
+            ],
+            "name": "https://doi.org/10.25921/ds9v-ky35",
+            "tilesWritten": 260
+          }
+        ],
+        "normalization": {
+          "horizontalCrs": "EPSG:3857",
+          "mask": "elevation >= 0 m is transparent; NOAA does not mark interpolated cells, so they are kept",
+          "resampling": "mean of water cells at z12; 2x2 mean of valid samples below it",
+          "rounding": "0.1 m to 100 m depth, 1 m below",
+          "verticalTransform": "none; metres above local mean sea level"
+        },
+        "schemaVersion": 1,
+        "sha256": "66f2fa2826020e0512ba965bdc51fcf3f8bdeac5886f916199846cb90aff9b50",
+        "sources": [
+          {
+            "bytes": 1316,
+            "etag": "\"7f68f5d400df474458981e15e46a787e\"",
+            "item": "https://doi.org/10.25921/ds9v-ky35",
+            "samplesSha256": "bc1e85bfd74e83ba075ae9fd1d17f4a014e11446b43b27cd298ea180d19bbd7c",
+            "snapshotSha256": "f30da40e9a7e1515d0e567893c0be49248f282e6466b718b0e10abdfc71aa4b3",
+            "sourceResolutionM": 3,
+            "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_CNMI_9561/urllist9561.txt",
+            "verticalDatum": "MSL"
+          }
+        ],
+        "tiles": 260,
+        "tools": {
+          "gdal": "3.12.2",
+          "numpy": "2.5.5",
+          "python": "3.13.5",
+          "rasterio": "1.5.2"
+        },
+        "verticalDatum": "MSL",
+        "verticalUnits": "metre"
+      }
+    },
     "nrcan-hrdem-alexander-v1": {
       "pin": {
         "acquisitionYear": 2020,
@@ -266,7 +458,7 @@
     }
   },
   "registryVersion": 1,
-  "releaseManifest": "terrain-releases/e51162797f7165b085467573c558617f0a552b82094b460deaad672f32b1185a.json",
+  "releaseManifest": "terrain-releases/97585745188cc3c59eac914f5b7c3e10e32af022bb743fcda3a7319f0434637f.json",
   "sources": [
     {
       "acquisitionYear": 2020,
@@ -367,6 +559,66 @@
       "priority": 150,
       "url": "https://nauticalcharts.noaa.gov/data/bluetopo.html",
       "verticalDatum": "NAVD88"
+    },
+    {
+      "availability": "all",
+      "bounds": [
+        -160.5,
+        18.5,
+        -154.5,
+        22.5
+      ],
+      "encoding": "elevation-terrarium-v1",
+      "id": "noaa-cudem-hawaii-v1",
+      "kind": "bathymetry-grid",
+      "license": "CIRES and NOAA National Centers for Environmental Information, Continuously Updated Digital Elevation Model (CUDEM). Not subject to copyright in the United States. Not for navigation. TopoStack keeps depths below local mean sea level, averages them to Web Mercator and rounds them to 0.1 m, or to whole metres below 100 m.",
+      "maxZoom": 12,
+      "minZoom": 8,
+      "name": "NOAA CUDEM \u2014 Hawaii",
+      "nativeResolutionM": 3,
+      "priority": 150,
+      "url": "https://doi.org/10.25921/ds9v-ky35",
+      "verticalDatum": "MSL"
+    },
+    {
+      "availability": "all",
+      "bounds": [
+        144.5,
+        13.0,
+        146.0,
+        15.5
+      ],
+      "encoding": "elevation-terrarium-v1",
+      "id": "noaa-cudem-mariana-v1",
+      "kind": "bathymetry-grid",
+      "license": "CIRES and NOAA National Centers for Environmental Information, Continuously Updated Digital Elevation Model (CUDEM). Not subject to copyright in the United States. Not for navigation. TopoStack keeps depths below local mean sea level, averages them to Web Mercator and rounds them to 0.1 m, or to whole metres below 100 m.",
+      "maxZoom": 12,
+      "minZoom": 8,
+      "name": "NOAA CUDEM \u2014 Guam and Northern Mariana Islands",
+      "nativeResolutionM": 3,
+      "priority": 150,
+      "url": "https://doi.org/10.25921/ds9v-ky35",
+      "verticalDatum": "MSL"
+    },
+    {
+      "availability": "all",
+      "bounds": [
+        -171.0,
+        -14.5,
+        -169.25,
+        -14.0
+      ],
+      "encoding": "elevation-terrarium-v1",
+      "id": "noaa-cudem-american-samoa-v1",
+      "kind": "bathymetry-grid",
+      "license": "CIRES and NOAA National Centers for Environmental Information, Continuously Updated Digital Elevation Model (CUDEM). Not subject to copyright in the United States. Not for navigation. TopoStack keeps depths below local mean sea level, averages them to Web Mercator and rounds them to 0.1 m, or to whole metres below 100 m.",
+      "maxZoom": 12,
+      "minZoom": 8,
+      "name": "NOAA CUDEM \u2014 American Samoa",
+      "nativeResolutionM": 3,
+      "priority": 150,
+      "url": "https://doi.org/10.25921/ds9v-ky35",
+      "verticalDatum": "MSL"
     }
   ]
 }
