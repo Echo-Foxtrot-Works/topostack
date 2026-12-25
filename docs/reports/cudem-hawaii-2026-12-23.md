@@ -1,6 +1,6 @@
 # CUDEM depths for Hawaii, 2026-12-23
 
-NOAA BlueTopo has nothing for Hawaii, so models there used GEBCO's 15 arc-second grid. This build takes the sea depths from NOAA NCEI's CUDEM grids instead. The archive is registered for `development` only, and is in the development bucket.
+NOAA BlueTopo has nothing for Hawaii, so models there used GEBCO's 15 arc-second grid. This build takes the sea depths from NOAA NCEI's CUDEM grids instead.
 
 | | |
 | --- | --- |

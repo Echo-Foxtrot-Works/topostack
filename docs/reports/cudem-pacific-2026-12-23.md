@@ -1,6 +1,6 @@
 # CUDEM depths for Guam, the Northern Marianas and American Samoa, 2026-12-23
 
-NOAA BlueTopo has nothing for these islands, so models there used GEBCO's 15 arc-second grid. This build takes the sea depths from NOAA NCEI's CUDEM grids, like the [Hawaii archive](cudem-hawaii-2026-12-23.md). Both archives are registered for `development` only and are in the development bucket.
+NOAA BlueTopo has nothing for these islands, so models there used GEBCO's 15 arc-second grid. This build takes the sea depths from NOAA NCEI's CUDEM grids, like the [Hawaii archive](cudem-hawaii-2026-12-23.md).
 
 | | Guam and Northern Marianas | American Samoa |
 | --- | --- | --- |

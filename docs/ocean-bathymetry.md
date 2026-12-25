@@ -107,11 +107,11 @@ node --env-file=.env scripts/provision/provision-lake-data.mjs .topostack/blueto
 
 Three archives hold depths around US Pacific islands, z8–12, above GEBCO at priority 150:
 
-| Source | Covers | State |
-| --- | --- | --- |
-| `noaa-cudem-hawaii-v1` | Main Hawaiian islands | `development`, in the development bucket |
-| `noaa-cudem-mariana-v1` | Guam, Rota, Tinian and Saipan | `development`, in the development bucket |
-| `noaa-cudem-american-samoa-v1` | Tutuila, Aunuu and the Manua islands | `development`, in the development bucket |
+| Source | Covers |
+| --- | --- |
+| `noaa-cudem-hawaii-v1` | Main Hawaiian islands |
+| `noaa-cudem-mariana-v1` | Guam, Rota, Tinian and Saipan |
+| `noaa-cudem-american-samoa-v1` | Tutuila, Aunuu and the Manua islands |
 
 Their source is NOAA NCEI's Continuously Updated Digital Elevation Model: seamless land and sea grids at 1/9 arc-second (about 3 m) along the coasts and 1/3 arc-second (about 10 m) offshore. Results are in [reports/cudem-hawaii-2026-12-23.md](reports/cudem-hawaii-2026-12-23.md) and [reports/cudem-pacific-2026-12-23.md](reports/cudem-pacific-2026-12-23.md).
 
@@ -119,7 +119,7 @@ Their source is NOAA NCEI's Continuously Updated Digital Elevation Model: seamle
 $REQ scripts/data-build/build-cudem-bathymetry.py --region hawaii \
   --cache .topostack/cudem/cache --out-dir .topostack/cudem/hawaii-1 [--pin] --register
 node --env-file=.env scripts/provision/provision-lake-data.mjs .topostack/cudem/hawaii-1/noaa-cudem-hawaii-v1.pmtiles \
-  --source=noaa-cudem-hawaii-v1 --provision --promote --expected-sha256=<receipt sha256>
+  --source=noaa-cudem-hawaii-v1 --provision --promote --expected-sha256=<receipt sha256> [--prod]
 ```
 
 - `scripts/data/cudem-<region>-sources.json` holds the source, NOAA's tile lists, the pin and every tile's size and SHA-256. The tiles are about 10 GB for Hawaii, 1.6 GB for the Marianas and 1.2 GB for American Samoa; each is deleted once it is reduced, and fetched again when the cache lacks it.
