@@ -4,6 +4,12 @@ User-facing changes to TopoStack, newest first. Also at https://topostack.app/ch
 
 Generated from `changelog/releases.json` by `npm run changelog:prepare`; do not edit by hand. See [docs/changelog.md](docs/changelog.md).
 
+## 0.20.0 (2026-12-26)
+
+### New
+
+- **Better sea depths at Nome, Cook Inlet and Unimak Pass**: Models around Nome, Unimak Pass and the Kenai side of Cook Inlet now use NOAA's detailed coastal grids, so the seabed slopes away from shore and channels show up where it used to look blocky or drop straight down. A few outer waters of Southeast Alaska improve too. Anchorage, Homer, Dutch Harbor and most of Alaska's coast are unchanged. Regenerate a coastal design to use the new depths. Decorative only, not for navigation. ([#377](https://github.com/Echo-Foxtrot-Works/topostack/pull/377))
+
 ## 0.19.0 (2026-12-25)
 
 ### New
