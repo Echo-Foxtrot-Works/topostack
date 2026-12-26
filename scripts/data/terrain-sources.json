@@ -134,6 +134,70 @@
         "verticalUnits": "metre"
       }
     },
+    "noaa-cudem-alaska-v1": {
+      "pin": {
+        "bytes": 96600,
+        "etag": "\"e5b6457fe91d2cccbcbc793dd83f6907\"",
+        "item": "https://doi.org/10.25921/ds9v-ky35",
+        "samplesSha256": "9b4e5e874655361bd0e4d2eafca9955609c571fbc19073325ef66d0ebf4dfe5b",
+        "snapshotSha256": "029d14ab2d8537afbae5c687a04c6cd3c763787d8a76bac0a7d407d03cfceffe",
+        "sourceResolutionM": 3,
+        "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/urllist8580.txt",
+        "verticalDatum": "MSL"
+      },
+      "receipt": {
+        "bytes": 26212882,
+        "coverage": {
+          "totalSamples": 6710886400,
+          "validSamples": 47257815,
+          "zoom": 12
+        },
+        "dataset": "noaa-cudem-alaska-v1",
+        "encoding": "elevation-terrarium-v1",
+        "grids": [
+          {
+            "bounds": [
+              -165.75,
+              53.5,
+              -131.75,
+              64.75
+            ],
+            "name": "https://doi.org/10.25921/ds9v-ky35",
+            "tilesWritten": 1412
+          }
+        ],
+        "normalization": {
+          "horizontalCrs": "EPSG:3857",
+          "mask": "elevation >= 0 m is transparent; NOAA does not mark interpolated cells, so they are kept",
+          "resampling": "mean of water cells at z12; 2x2 mean of valid samples below it",
+          "rounding": "0.1 m to 100 m depth, 1 m below",
+          "verticalTransform": "NAVD88 metres less mean sea level's height above NAVD88, 0.8 to 1.5 m by area"
+        },
+        "schemaVersion": 1,
+        "sha256": "13a5393f19d1ffd243ef387b2a746b1c153f969ab6d8c17b704e77f929285328",
+        "sources": [
+          {
+            "bytes": 96600,
+            "etag": "\"e5b6457fe91d2cccbcbc793dd83f6907\"",
+            "item": "https://doi.org/10.25921/ds9v-ky35",
+            "samplesSha256": "9b4e5e874655361bd0e4d2eafca9955609c571fbc19073325ef66d0ebf4dfe5b",
+            "snapshotSha256": "029d14ab2d8537afbae5c687a04c6cd3c763787d8a76bac0a7d407d03cfceffe",
+            "sourceResolutionM": 3,
+            "url": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_third_Topobathy_2014_8580/urllist8580.txt",
+            "verticalDatum": "MSL"
+          }
+        ],
+        "tiles": 1412,
+        "tools": {
+          "gdal": "3.12.2",
+          "numpy": "2.5.5",
+          "python": "3.13.5",
+          "rasterio": "1.5.2"
+        },
+        "verticalDatum": "MSL",
+        "verticalUnits": "metre"
+      }
+    },
     "noaa-cudem-american-samoa-v1": {
       "pin": {
         "bytes": 1837,
@@ -458,7 +522,7 @@
     }
   },
   "registryVersion": 1,
-  "releaseManifest": "terrain-releases/97585745188cc3c59eac914f5b7c3e10e32af022bb743fcda3a7319f0434637f.json",
+  "releaseManifest": "terrain-releases/76b52ce0f312522730e6541b3a544bbb648c8b7041c2c99703f6f10ac52eab5a.json",
   "sources": [
     {
       "acquisitionYear": 2020,
@@ -617,6 +681,26 @@
       "name": "NOAA CUDEM \u2014 American Samoa",
       "nativeResolutionM": 3,
       "priority": 150,
+      "url": "https://doi.org/10.25921/ds9v-ky35",
+      "verticalDatum": "MSL"
+    },
+    {
+      "availability": "development",
+      "bounds": [
+        -165.75,
+        53.5,
+        -131.75,
+        64.75
+      ],
+      "encoding": "elevation-terrarium-v1",
+      "id": "noaa-cudem-alaska-v1",
+      "kind": "bathymetry-grid",
+      "license": "CIRES and NOAA National Centers for Environmental Information, Continuously Updated Digital Elevation Model (CUDEM). Not subject to copyright in the United States. Not for navigation. TopoStack converts heights from NAVD88 to local mean sea level, keeps depths below it, averages them to Web Mercator and rounds them to 0.1 m, or to whole metres below 100 m.",
+      "maxZoom": 12,
+      "minZoom": 8,
+      "name": "NOAA CUDEM \u2014 Alaska",
+      "nativeResolutionM": 3,
+      "priority": 140,
       "url": "https://doi.org/10.25921/ds9v-ky35",
       "verticalDatum": "MSL"
     }

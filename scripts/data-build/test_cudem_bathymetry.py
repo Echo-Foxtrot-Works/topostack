@@ -59,6 +59,7 @@ class CudemBathymetryTest(unittest.TestCase):
         self.assertEqual(cudem.tile_bounds(BASE + 'ncei19_n21x50_w158x00_2021v1.tif'), [-158.0, 21.25, -157.75, 21.5])
         self.assertEqual(cudem.tile_bounds(BASE + 'ncei19_n13x50_e144x75_2022v1.tif'), [144.75, 13.25, 145.0, 13.5])
         self.assertEqual(cudem.tile_bounds(BASE + 'ncei13_s14x25_w170x50_2021v1.tif'), [-170.5, -14.5, -170.25, -14.25])
+        self.assertEqual(cudem.tile_bounds(BASE + 'ncei19_n25X75_w080X25_2018v1.tif'), [-80.25, 25.5, -80.0, 25.75])
         listings = [BASE + 'ncei13_n21x25_w158x00_2021v1.tif\n' + BASE + 'index.html\n', BASE + 'ncei19_n21x50_w158x00_2021v1.tif\r\n']
         self.assertEqual([cudem.tile_name(url)[:6] for url in cudem.tile_urls(listings)], ['ncei19', 'ncei13'])
         with self.assertRaisesRegex(ValueError, 'Not a CUDEM tile'):
@@ -67,6 +68,28 @@ class CudemBathymetryTest(unittest.TestCase):
     def test_keeps_only_cells_below_sea_level(self):
         kept = cudem.water_cells(np.array([[-1.5, 2.0, 0.0, -9999.0, np.nan]]), -9999.0)
         np.testing.assert_array_equal(np.isfinite(kept), [[True, False, False, False, False]])
+
+    def test_measures_depth_from_sea_level_where_the_datum_is_lower(self):
+        # Sea level is 1.3 m above this grid's zero, so ground at +1 m is under 0.3 m of water.
+        kept = cudem.water_cells(np.array([[-2.0, 1.0, 1.3, 2.0, -9999.0]]), -9999.0, 1.3)
+        np.testing.assert_allclose(kept[0, :2], [-3.3, -0.3], rtol=1e-6)
+        self.assertFalse(np.isfinite(kept[0, 2:]).any())
+
+    def test_a_changed_sea_level_is_not_served_from_the_cache(self):
+        tile = {**self.tile('ncei19_n21x50_w158x00_2021v1', -np.ones((64, 64))), 'seaLevelM': 1.5}
+        raw = cudem.raw_path(tile, self.cache).read_bytes()
+        for sea_level in (1.5, 0.5):
+            cudem.raw_path(tile, self.cache).write_bytes(raw)
+            with np.load(cudem.reduce_tile(({**tile, 'seaLevelM': sea_level}, self.cache, 10))[0]) as stored:
+                self.assertAlmostEqual(float(np.nanmedian(stored['values'])), -1 - sea_level, places=5)
+
+    def test_alaska_tiles_carry_their_area_sea_level_and_rank_below_bluetopo(self):
+        registration = json.loads(cudem.sources_path('alaska').read_text())
+        for tile in registration['tiles']:
+            self.assertEqual(tile['seaLevelM'], cudem.tile_area(tile['url'], registration['areas'])['seaLevelM'])
+        self.assertIsNone(cudem.tile_area(BASE + 'ncei19_n58x50_w136x00_2024v1.tif', registration['areas']))
+        bluetopo = json.loads((cudem.ROOT / 'data/bluetopo-sources.json').read_text())['source']
+        self.assertLess(registration['source']['priority'], bluetopo['priority'])
 
     def test_builds_shore_depths_from_water_only_and_deletes_the_download(self):
         def fake_convert(args, check):
