@@ -103,17 +103,18 @@ node --env-file=.env scripts/provision/provision-lake-data.mjs .topostack/blueto
 - NOAA's interpolated fill is left out, because it spreads false water along the shore, and so are cells from a source without an open licence.
 - Heights are NAVD88, except Puerto Rico and the US Virgin Islands, which NOAA publishes above mean sea level. The difference is within the tolerance of the other height systems.
 
-## Pacific islands: NOAA CUDEM
+## Pacific islands and Alaska: NOAA CUDEM
 
-Three archives hold depths around US Pacific islands, z8–12, above GEBCO at priority 150:
+Four archives hold depths where BlueTopo has none, z8–12:
 
-| Source | Covers |
-| --- | --- |
-| `noaa-cudem-hawaii-v1` | Main Hawaiian islands |
-| `noaa-cudem-mariana-v1` | Guam, Rota, Tinian and Saipan |
-| `noaa-cudem-american-samoa-v1` | Tutuila, Aunuu and the Manua islands |
+| Source | Covers | Priority |
+| --- | --- | --- |
+| `noaa-cudem-hawaii-v1` | Main Hawaiian islands | 150 |
+| `noaa-cudem-mariana-v1` | Guam, Rota, Tinian and Saipan | 150 |
+| `noaa-cudem-american-samoa-v1` | Tutuila, Aunuu and the Manua islands | 150 |
+| `noaa-cudem-alaska-v1` | Nome, Unimak Pass, eastern and upper Cook Inlet, Dixon Entrance and the outer coast of Prince of Wales Island | 140, below BlueTopo |
 
-Their source is NOAA NCEI's Continuously Updated Digital Elevation Model: seamless land and sea grids at 1/9 arc-second (about 3 m) along the coasts and 1/3 arc-second (about 10 m) offshore. Results are in [reports/cudem-hawaii-2026-12-23.md](reports/cudem-hawaii-2026-12-23.md) and [reports/cudem-pacific-2026-12-23.md](reports/cudem-pacific-2026-12-23.md).
+Their source is NOAA NCEI's Continuously Updated Digital Elevation Model: seamless land and sea grids at 1/9 arc-second (about 3 m) along the coasts and 1/3 arc-second (about 10 m) offshore. Results are in [reports/cudem-hawaii-2026-12-23.md](reports/cudem-hawaii-2026-12-23.md) [reports/cudem-pacific-2026-12-23.md](reports/cudem-pacific-2026-12-23.md) and [reports/cudem-alaska-2026-12-25.md](reports/cudem-alaska-2026-12-25.md).
 
 ```bash
 $REQ scripts/data-build/build-cudem-bathymetry.py --region hawaii \
@@ -122,7 +123,9 @@ node --env-file=.env scripts/provision/provision-lake-data.mjs .topostack/cudem/
   --source=noaa-cudem-hawaii-v1 --provision --promote --expected-sha256=<receipt sha256> [--prod]
 ```
 
-- `scripts/data/cudem-<region>-sources.json` holds the source, NOAA's tile lists, the pin and every tile's size and SHA-256. The tiles are about 10 GB for Hawaii, 1.6 GB for the Marianas and 1.2 GB for American Samoa; each is deleted once it is reduced, and fetched again when the cache lacks it.
-- Heights are above local mean sea level, like GEBCO's, so nothing is shifted. The territories' tiles name their island datums (GUVD04, NMVD03, ASVD02), which are set at mean sea level.
+- `scripts/data/cudem-<region>-sources.json` holds the source, NOAA's tile lists, the pin and every tile's size and SHA-256. The tiles are about 10 GB for Hawaii, 4.3 GB for Alaska, 1.6 GB for the Marianas and 1.2 GB for American Samoa; each is deleted once it is reduced, and fetched again when the cache lacks it.
+- The Pacific islands' heights are above local mean sea level, like GEBCO's, so nothing is shifted. The territories' tiles name their island datums (GUVD04, NMVD03, ASVD02), which are set at mean sea level.
+- Alaska's heights are above NAVD88, whose zero is 0.8 to 1.5 m below sea level there. The registration's `areas` give the height of mean sea level above NAVD88, from tide gauges and NOAA's original surveys, and the builder subtracts it. Tiles outside every area are left out, because BlueTopo already covers them.
+- NOAA publishes no such grid for Dutch Harbor, Homer or most of Alaska's coast. Those places keep GEBCO.
 - Land and dry cells are transparent. NOAA fills gaps between surveys by interpolation and does not mark the filled cells in the grid, so they are kept.
 - It shares its reduction and pyramid code with the BlueTopo builder in `scripts/data-build/coastal_tiles.py`, so depths are rounded the same way.
