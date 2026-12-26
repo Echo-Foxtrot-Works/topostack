@@ -1,6 +1,6 @@
 # CUDEM depths for Alaska, 2026-12-25
 
-BlueTopo covers Southeast Alaska's inside waters and nothing further north, so models of other Alaskan coasts used GEBCO's 15 arc-second grid. NOAA NCEI publishes [CUDEM grids](../ocean-bathymetry.md#pacific-islands-and-alaska-noaa-cudem) for parts of the state. Unlike the Pacific islands' grids they are not above sea level but above NAVD88, so this build shifts them first. The archive is registered for `development` only and is in the development bucket.
+BlueTopo covers Southeast Alaska's inside waters and nothing further north, so models of other Alaskan coasts used GEBCO's 15 arc-second grid. NOAA NCEI publishes [CUDEM grids](../ocean-bathymetry.md#pacific-islands-and-alaska-noaa-cudem) for parts of the state. Unlike the Pacific islands' grids they are not above sea level but above NAVD88, so this build shifts them first.
 
 | | |
 | --- | --- |
@@ -68,8 +68,7 @@ The new archive was served from disk to a local studio at four places, with no p
 - **Nome:** GEBCO drops straight to its deepest layer at the shore. CUDEM gives a seabed that steps down over several layers.
 - **Kenai and Ninilchik:** channels and ridges in Cook Inlet show up. Kenai needs one layer fewer.
 - **Akun:** the seabed gains detail, some of it small pieces.
-
-No Southeast Alaska model was generated.
+- **Outer Prince of Wales Island:** a 16 km model, checked later and not pictured, barely changes, because BlueTopo already covers most of its water.
 
 ## Limits
 

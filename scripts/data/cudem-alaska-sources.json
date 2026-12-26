@@ -16,8 +16,7 @@
     "verticalDatum": "MSL",
     "kind": "bathymetry-grid",
     "priority": 140,
-    "nativeResolutionM": 3,
-    "availability": "development"
+    "nativeResolutionM": 3
   },
   "areas": [
     {

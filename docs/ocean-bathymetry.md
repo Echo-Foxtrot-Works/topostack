@@ -112,7 +112,7 @@ Four archives hold depths where BlueTopo has none, z8–12:
 | `noaa-cudem-hawaii-v1` | Main Hawaiian islands | 150 |
 | `noaa-cudem-mariana-v1` | Guam, Rota, Tinian and Saipan | 150 |
 | `noaa-cudem-american-samoa-v1` | Tutuila, Aunuu and the Manua islands | 150 |
-| `noaa-cudem-alaska-v1` (`development`) | Nome, Unimak Pass, eastern and upper Cook Inlet, Dixon Entrance and the outer coast of Prince of Wales Island | 140, below BlueTopo |
+| `noaa-cudem-alaska-v1` | Nome, Unimak Pass, eastern and upper Cook Inlet, Dixon Entrance and the outer coast of Prince of Wales Island | 140, below BlueTopo |
 
 Their source is NOAA NCEI's Continuously Updated Digital Elevation Model: seamless land and sea grids at 1/9 arc-second (about 3 m) along the coasts and 1/3 arc-second (about 10 m) offshore. Results are in [reports/cudem-hawaii-2026-12-23.md](reports/cudem-hawaii-2026-12-23.md) [reports/cudem-pacific-2026-12-23.md](reports/cudem-pacific-2026-12-23.md) and [reports/cudem-alaska-2026-12-25.md](reports/cudem-alaska-2026-12-25.md).
 
